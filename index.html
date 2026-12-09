@@ -119,8 +119,21 @@
       height: 100%;
       overflow-y: auto;
     }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalPopIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .tab-pane.active {
       display: block;
+      animation: tabFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     /* Scope Viewport */
@@ -434,7 +447,10 @@
       padding: 14px;
       z-index: 90;
     }
-    .modal-bg.open { display: flex; }
+    .modal-bg.open { display: flex; animation: modalFadeIn 0.18s ease-out both; }
+    .modal-bg.open .modal-card { animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .nav-btn, .q-btn, .btn-main, .ep-btn { transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease; }
+    .nav-btn:active, .q-btn:active, .btn-main:active, .ep-btn:active { transform: scale(0.96); }
     .modal-card {
       width: 100%;
       max-width: 400px;
@@ -622,7 +638,7 @@
       <div class="brand">
         <div class="brand-icon">🔭</div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.10</span>
+        <span class="ver-pill" id="appVersionBadge">v5.15</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;">🛡️</button>
@@ -791,8 +807,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.10';
-    const LAST_UPDATED_AT = '09.12.2026 20:10';
+    const APP_VERSION = '5.15';
+    const LAST_UPDATED_AT = '09.12.2026 20:32';
 
     function isOwnerAdmin() {
       const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -2214,9 +2230,9 @@
       for (let x = 0; x < W; x++) {
         const t = x / W;
         let a = 0;
-        if (t > 0.89 && t < 0.955) {
+        if (t > 0.885 && t < 0.96) {
           // Bright sharp Epsilon ring
-          a = 0.92 * Math.sin(((t - 0.89) / 0.065) * Math.PI);
+          a = 1.0 * Math.sin(((t - 0.885) / 0.075) * Math.PI);
         } else if (t > 0.68 && t < 0.72) {
           a = 0.28;
         } else if (t > 0.50 && t < 0.54) {
@@ -2452,38 +2468,39 @@
 
     // 1D radial texture mapped onto RingGeometry (C ring -> B ring -> Cassini Division -> A ring -> Encke gap)
     function makeSaturnRingRadialTexture() {
-      const W = 512, H = 8;
+      const W = 1024, H = 8;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
       for (let x = 0; x < W; x++) {
         const t = x / W; // 0 = inner edge, 1 = outer edge
         let alpha = 0, r = 225, gr = 205, b = 165;
-        const ripple = Math.sin(t * 170) * 0.08 + Math.cos(t * 430) * 0.05;
+        const ripple = Math.sin(t * 210) * 0.05 + Math.cos(t * 520) * 0.03;
         if (t < 0.16) {
-          // C Ring (faint smoky inner ring)
-          alpha = 0.16 + t * 1.1 + ripple * 0.4;
+          // C Ring (faint inner ring)
+          alpha = 0.22 + t * 1.4;
           r = 165; gr = 152; b = 135;
         } else if (t < 0.58) {
-          // B Ring (brightest, dense icy particles)
-          alpha = 0.94 + Math.sin((t - 0.16) * 20) * 0.05 + ripple * 0.4;
-          r = 242; gr = 224; b = 182;
+          // B Ring (fully opaque dense icy particles)
+          alpha = 1.0;
+          const shade = Math.sin((t - 0.16) * 28) * 10 + ripple * 120;
+          r = 240 + shade; gr = 222 + shade; b = 182 + shade * 0.8;
         } else if (t < 0.65) {
-          // Cassini Division (dark gap)
-          alpha = 0.05;
-          r = 40; gr = 38; b = 35;
+          // Cassini Division (crisp transparent gap)
+          alpha = 0.0;
         } else if (t < 0.96) {
           // A Ring with Encke Gap at ~0.88
           if (t > 0.875 && t < 0.892) {
-            alpha = 0.12;
+            alpha = 0.06;
           } else {
-            alpha = 0.82 + ripple * 0.4;
-            r = 222; gr = 206; b = 174;
+            alpha = 0.96;
+            const shade = ripple * 110;
+            r = 220 + shade; gr = 204 + shade; b = 172 + shade * 0.8;
           }
         } else {
           // F Ring thin outer edge
-          alpha = t > 0.975 && t < 0.99 ? 0.35 : 0.0;
+          alpha = t > 0.975 && t < 0.99 ? 0.55 : 0.0;
         }
-        g.fillStyle = `rgba(${Math.round(r)},${Math.round(gr)},${Math.round(b)},${Math.max(0, Math.min(0.95, alpha)).toFixed(3)})`;
+        g.fillStyle = `rgba(${Math.max(0, Math.min(255, Math.round(r)))},${Math.max(0, Math.min(255, Math.round(gr)))},${Math.max(0, Math.min(255, Math.round(b)))},${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
         g.fillRect(x, 0, 1, H);
       }
       return new THREE.CanvasTexture(c);
@@ -2672,9 +2689,11 @@
               roughness: obj.id === 'moon' ? 0.96 : 0.92,
               metalness: 0.02,
               transparent: true,
-              blending: THREE.AdditiveBlending,
+              opacity: 1.0,
+              blending: (obj.id === 'saturn' || obj.id === 'uranus') ? THREE.NormalBlending : THREE.AdditiveBlending,
               depthWrite: false,
-              polygonOffset: true,
+              depthTest: (obj.id !== 'saturn' && obj.id !== 'uranus'),
+              polygonOffset: (obj.id !== 'saturn' && obj.id !== 'uranus'),
               polygonOffsetFactor: -4,
               polygonOffsetUnits: -4
             });
@@ -2775,7 +2794,7 @@
           new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, fog: false, polygonOffset: true, polygonOffsetFactor: 8, polygonOffsetUnits: 8 })
         );
         occ.renderOrder = -8;
-        grp.add(occ);
+        if (obj.id !== 'saturn' && obj.id !== 'uranus') grp.add(occ);
         sphere.renderOrder = 0;
         grp.add(sphere);
         if (!obj.isBlackHole && !obj.isNebula && !obj.isGalaxy) {
@@ -2867,71 +2886,65 @@
       if (obj.hasRings) {
         const innerR = obj.radius * 1.28;
         const outerR = obj.radius * 2.48;
-        const ringGeo = new THREE.RingGeometry(innerR, outerR, 96, 1);
-        // Remap UV so U goes radially from 0 (inner edge) to 1 (outer edge)
-        const posAttr = ringGeo.attributes.position;
-        const uvAttr = ringGeo.attributes.uv;
-        for (let i = 0; i < posAttr.count; i++) {
-          const vx = posAttr.getX(i), vy = posAttr.getY(i);
-          const dist = Math.sqrt(vx * vx + vy * vy);
-          const u = (dist - innerR) / (outerR - innerR);
-          uvAttr.setXY(i, u, 0.5);
-        }
-        const ringMat = new THREE.MeshStandardMaterial({
-          fog: false,
-          map: makeSaturnRingRadialTexture(),
-          color: 0xfff8eb,
-          side: THREE.DoubleSide,
-          transparent: true,
-          alphaTest: 0.08,
-          roughness: 0.58,
-          emissive: 0xf3e5c8,
-          emissiveIntensity: 0.44,
-          depthWrite: true
-        });
-        ringMat.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <map_fragment>',
-            `#include <map_fragment>
-             diffuseColor.a = clamp((diffuseColor.a - 0.08) * 3.8, 0.0, 1.0);`
-          );
+        const ringTex = makeSaturnRingRadialTexture();
+        const makeHalfRing = (thetaStart, order) => {
+          const rg = new THREE.RingGeometry(innerR, outerR, 64, 1, thetaStart, Math.PI);
+          const pa = rg.attributes.position, ua = rg.attributes.uv;
+          for (let i = 0; i < pa.count; i++) {
+            const vx = pa.getX(i), vy = pa.getY(i);
+            ua.setXY(i, (Math.sqrt(vx * vx + vy * vy) - innerR) / (outerR - innerR), 0.5);
+          }
+          const rm = new THREE.MeshStandardMaterial({
+            fog: false,
+            map: ringTex,
+            color: 0xfff8eb,
+            side: THREE.DoubleSide,
+            transparent: true,
+            alphaTest: 0.14,
+            roughness: 0.58,
+            emissive: 0xf3e5c8,
+            emissiveIntensity: 0.44,
+            depthWrite: false,
+            depthTest: false
+          });
+          const mesh = new THREE.Mesh(rg, rm);
+          mesh.renderOrder = order;
+          mesh.rotation.x = Math.PI * 0.5 + 0.27;
+          grp.add(mesh);
         };
-        const ring = new THREE.Mesh(ringGeo, ringMat);
-        ring.renderOrder = 1;
-        const rLoader = new THREE.TextureLoader();
-        rLoader.setCrossOrigin('anonymous');
-        rLoader.load('https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_saturn_rings.png', rTex => {
-          rTex.anisotropy = 4;
-          ringMat.map = rTex;
-          ringMat.needsUpdate = true;
-        });
-        // Since Saturn grp.lookAt(0,0,0), Z faces Earth and Y is up: PI/2 - 0.25 gives realistic 14 deg side-on rings!
-        ring.rotation.x = Math.PI * 0.5 - 0.25;
-        ring.rotation.y = 0.0;
-        grp.add(ring);
+        // With rotation.x = PI/2 + 0.27: [0..PI] is lower front arc, [PI..2PI] is upper back arc
+        makeHalfRing(0, -2);
+        makeHalfRing(Math.PI, 2);
       } else if (obj.id === 'uranus') {
         const uInner = obj.radius * 1.28, uOuter = obj.radius * 1.78;
-        const uGeo = new THREE.RingGeometry(uInner, uOuter, 128, 1);
-        const uPos = uGeo.attributes.position, uUv = uGeo.attributes.uv;
-        for (let i = 0; i < uPos.count; i++) {
-          const vx = uPos.getX(i), vy = uPos.getY(i);
-          uUv.setXY(i, (Math.sqrt(vx * vx + vy * vy) - uInner) / (uOuter - uInner), 0.5);
-        }
-        const uRingMat = new THREE.MeshBasicMaterial({
-          fog: false,
-          map: makeUranusRingTexture(),
-          color: 0xf8fafc,
-          transparent: true,
-          opacity: 0.96,
-          side: THREE.DoubleSide,
-          depthWrite: false
-        });
+        const uTex = makeUranusRingTexture();
         const uRingPivot = new THREE.Group();
-        const uRing = new THREE.Mesh(uGeo, uRingMat);
-        uRing.rotation.y = Math.PI * 0.5 - 0.28;
-        uRing.renderOrder = 2;
         uRingPivot.rotation.z = -0.18;
-        uRingPivot.add(uRing);
+        const makeUranusHalf = (thetaStart, order) => {
+          const ug = new THREE.RingGeometry(uInner, uOuter, 64, 1, thetaStart, Math.PI);
+          const up = ug.attributes.position, uu = ug.attributes.uv;
+          for (let i = 0; i < up.count; i++) {
+            const vx = up.getX(i), vy = up.getY(i);
+            uu.setXY(i, (Math.sqrt(vx * vx + vy * vy) - uInner) / (uOuter - uInner), 0.5);
+          }
+          const um = new THREE.MeshBasicMaterial({
+            fog: false,
+            map: uTex,
+            color: 0xf8fafc,
+            transparent: true,
+            opacity: 0.96,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            depthTest: false
+          });
+          const m = new THREE.Mesh(ug, um);
+          m.rotation.y = Math.PI * 0.5 - 0.28;
+          m.renderOrder = order;
+          uRingPivot.add(m);
+        };
+        // With rotation.y = PI/2 - 0.28: [-PI/2..PI/2] is right back arc, [PI/2..3PI/2] is left front arc
+        makeUranusHalf(Math.PI * 0.5, -2);
+        makeUranusHalf(-Math.PI * 0.5, 2);
         grp.add(uRingPivot);
       }
 
@@ -3568,6 +3581,11 @@
         <div class="card">
           <div style="font-weight:800;color:#7dd3fc;margin-bottom:6px;">📋 История обновлений</div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.15</strong> — Поменяны местами передняя и задняя полудуги колец Урана (теперь яркая белая нить кольца проходит спереди по фиолетово-розовой части диска, как на снимке).<br>
+            <strong>v5.14</strong> — Переведены сферы Сатурна и Урана в ту же прозрачную очередь рендера (transparent + NormalBlending), что и кольца, чтобы renderOrder (-2 → 0 → 2) строго соблюдался в WebGL.<br>
+            <strong>v5.13</strong> — Поменяны местами передняя и задняя полудуги колец Сатурна: теперь нижняя дуга проходит спереди перед диском планеты, а верхняя уходит за северный полюс.<br>
+            <strong>v5.12</strong> — Полностью устранено Z-конфликтное перекрытие колец Сатурна и Урана (кольца разделены на заднюю полудугу позади планеты и переднюю поверх диска без зависимости от глубины Z-буфера).<br>
+            <strong>v5.11</strong> — Исправлен баг с просвечиванием/слиянием колец Сатурна (чёткая щель Кассини и плотная передняя дуга), добавлены плавные анимации переключения вкладок (Настройки, Оптика, Атлас, Об игре), модальных окон и нажатия кнопок.<br>
             <strong>v5.10</strong> — Полностью убрано просвечивание диска Сатурна сквозь передние кольца (плотные непрозрачные A/B-кольца с чистой щелью Кассини), подключён единый космический шрифт Exo 2 для всего интерфейса и карточек снимков.<br>
             <strong>v5.9</strong> — При нажатии «Поделиться/Сохранить» теперь открывается превью карточки снимка на экране с кнопками «Поделиться», «Скачать PNG» и сохранением в галерею по долгому нажатию.<br>
             <strong>v5.8</strong> — Исправлено прорезание и засвет колец Урана (чёткая передняя дуга без потери на диске), увеличен размер Плутона и перерисовано крупное 4K-сердце Томбо + область Ктулху.<br>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SkyScope 3D — Симулятор телескопа</title>
+  <title>AgentScope 3D — Симулятор телескопа</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -140,12 +140,23 @@
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 42%, transparent 34%, rgba(2, 4, 10, 0.72) 48%, rgba(2, 4, 10, 0.97) 58%);
+      background: radial-gradient(circle at 50% 42%, transparent 33%, rgba(30, 41, 59, 0.42) 37%, rgba(15, 23, 42, 0.92) 44%, #02040a 56%);
       transition: background 0.25s ease;
     }
 
+    .eyepiece-mask.ca-strong {
+      box-shadow:
+        inset 3px 0 22px 4px rgba(168, 85, 247, 0.42),
+        inset -3px 0 22px 4px rgba(56, 189, 248, 0.24),
+        inset 0 0 42px 10px rgba(250, 204, 21, 0.10);
+    }
+    .eyepiece-mask.ca-mild {
+      box-shadow:
+        inset 2px 0 16px 2px rgba(168, 85, 247, 0.20),
+        inset -2px 0 16px 2px rgba(56, 189, 248, 0.12);
+    }
     .eyepiece-mask.wide {
-      background: radial-gradient(circle at 50% 42%, transparent 44%, rgba(2, 4, 10, 0.65) 56%, rgba(2, 4, 10, 0.96) 68%);
+      background: radial-gradient(circle at 50% 42%, transparent 43%, rgba(30, 41, 59, 0.38) 47%, rgba(15, 23, 42, 0.92) 55%, #02040a 66%);
     }
 
     .reticle {
@@ -534,6 +545,63 @@
     .anim-pull { animation: epPullOut 0.36s ease-in forwards; }
     .anim-push { animation: epPushIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
+    .eyepiece-mask {
+      transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 50% 42%;
+    }
+    .eyepiece-mask.naked-eye {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      transform: scale(0.22);
+      pointer-events: none;
+    }
+    .cmos-hud {
+      position: absolute;
+      top: 98px;
+      left: 12px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(244, 63, 94, 0.65);
+      color: #fda4af;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      display: none;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .cmos-hud.active { display: block; }
+    .eyepiece-mask.tunnel-in {
+      transform: scale(0.28);
+      opacity: 0.98;
+    }
+    .reticle { transition: opacity 0.25s ease; }
+    .reticle.hidden-reticle { opacity: 0 !important; }
+    .view-mode-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(99, 102, 241, 0.35));
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.22);
+    }
+    .view-mode-btn.in-scope {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      background: rgba(15, 23, 42, 0.78);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #cbd5e1;
+      box-shadow: none;
+    }
     .swap-caption {
       margin-top: 10px;
       font-family: 'JetBrains Mono', monospace;
@@ -552,8 +620,8 @@
     <div class="topbar">
       <div class="brand">
         <div class="brand-icon">🔭</div>
-        <span>SkyScope 3D</span>
-        <span class="ver-pill">v1.3</span>
+        <span>AgentScope 3D</span>
+        <span class="ver-pill">v4.0</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;">🛡️</button>
@@ -565,8 +633,10 @@
       <!-- 1. TELESCOPE 3D VIEW -->
       <div class="tab-pane active" id="tab-scope">
         <canvas id="skyCanvas"></canvas>
+
         <div class="eyepiece-mask wide" id="eyepieceMask"></div>
         <div class="reticle"></div>
+        <div class="cmos-hud" id="cmosHud">🔴 LIVE CMOS • GAIN 180 • +45% ✨</div>
 
         <div class="scope-hud-top">
           <div class="hud-box" id="hudCoords">Az: 0° • Alt: 25°<br>50mm • 12x</div>
@@ -585,16 +655,24 @@
         </div>
 
         <div class="scope-controls">
-          <div class="eyepiece-row" id="eyepieceBar"></div>
+          <button class="view-mode-btn" id="toggleViewModeBtn">🔭 Смотреть в телескоп</button>
+          <div id="scopeOnlyControls" style="display:flex;flex-direction:column;gap:7px;">
+            <div class="eyepiece-row" id="eyepieceBar"></div>
 
-          <div class="focuser-row">
-            <span class="focuser-lbl" id="focuserLabel">🎯 Фокус: 50%</span>
-            <input type="range" class="focus-slider" id="focusSlider" min="0" max="100" value="50" />
-          </div>
+            <div class="focuser-row">
+              <span class="focuser-lbl" id="focuserLabel">🎯 Фокус: 50%</span>
+              <input type="range" class="focus-slider" id="focusSlider" min="0" max="100" value="50" />
+            </div>
 
-          <div class="shoot-row">
-            <button class="primary-btn" id="capturePhotoBtn">📸 Снять кадр (наведи на объект)</button>
-            <button class="sec-btn" id="toggleBarlowBtn">2x Барлоу</button>
+            <div class="shoot-row">
+              <button class="primary-btn" id="capturePhotoBtn">📸 Снять кадр (наведи на объект)</button>
+              <button class="sec-btn" id="shareShotBtn" title="Поделиться кадром" style="flex:0 0 auto;padding:10px 11px;">📤</button>
+              <button class="sec-btn" id="toggleBarlowBtn">Барлоу</button>
+            </div>
+            <div class="shoot-row">
+              <button class="sec-btn" id="toggleVideoEpBtn" style="flex:1;padding:7px 8px;font-size:11.5px;">📹 Видео-окуляр</button>
+              <button class="sec-btn" id="openGoToBtn" style="flex:1;padding:7px 8px;font-size:11.5px;">🎯 Автонаводка GoTo</button>
+            </div>
           </div>
         </div>
       </div>
@@ -624,6 +702,14 @@
           <button class="q-btn" id="toggleGuideBtn" style="width:100%;padding:9px;">🧭 Подсказка: ВКЛ</button>
         </div>
         <div class="card">
+          <div style="font-size:13px;font-weight:800;margin-bottom:6px;" id="lblPhaseTitle">🌓 Фаза Луны</div>
+          <div style="font-size:11.5px;color:#7dd3fc;margin-bottom:8px;" id="moonPhaseInfoText">Загрузка фазы...</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="q-btn" id="moonPhaseRealBtn" style="flex:1;padding:8px;">📅 Реальная (сегодня)</button>
+          </div>
+          <input type="range" class="focus-slider" id="moonPhaseSlider" min="0" max="295" value="0" style="width:100%;margin-top:9px;" />
+        </div>
+        <div class="card">
           <button class="q-btn" id="resetGameBtn" style="width:100%;padding:9px;color:#fca5a5;border-color:rgba(239,68,68,0.35);">🗑️ Сбросить прогресс</button>
         </div>
       </div>
@@ -643,19 +729,34 @@
     </div>
   </div>
 
+  <!-- GoTo Slew Modal -->
+  <div class="modal-bg" id="gotoModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;color:#38bdf8;">🎯 Автонаводка GoTo</div>
+        <button class="q-btn" id="closeGotoBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">Выбери цель — монтировка сама наведёт телескоп:</div>
+      <div id="gotoTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
+    </div>
+  </div>
+
   <!-- Admin Modal -->
   <div class="modal-bg" id="adminModal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#fde047;">🛡️ Админка SkyScope 3D</div>
+        <div style="font-weight:900;color:#fde047;">🛡️ Админка AgentScope 3D</div>
         <button class="q-btn" id="closeAdminBtn" style="padding:4px 9px;">✕</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
         <button class="q-btn" id="admAddPtsBtn">+10 000 ✨</button>
         <button class="q-btn" id="admUnlockAllBtn">🔓 Всё оборудование</button>
         <button class="q-btn" id="admSnapFocusBtn">🎯 Идеальный фокус</button>
-        <button class="q-btn" id="admNextTargetBtn">🪐 Навести на объект</button>
+        <button class="q-btn" id="admNextTargetBtn">🎲 Случайный объект</button>
+        <button class="q-btn" id="admSpawnEventBtn" style="grid-column:1 / -1;">🌠 Вызвать редкое событие</button>
       </div>
+      <div style="margin-top:10px;font-size:11.5px;font-weight:800;color:#7dd3fc;">🔭 Навести на объект:</div>
+      <div id="admTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;"></div>
     </div>
   </div>
 
@@ -668,8 +769,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '1.4';
-    const LAST_UPDATED_AT = '09.12.2026 09:46';
+    const APP_VERSION = '4.8';
+    const LAST_UPDATED_AT = '09.12.2026 18:52';
 
     function isOwnerAdmin() {
       const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -682,65 +783,230 @@
       { id: 'binoc', aperture: 50, focal: 300, cost: 0, tier: 1,
         name: { ru: 'Труба 50/300', ua: 'Труба 50/300', en: 'Scope 50/300' },
         desc: { ru: 'D=50мм • F=300мм • Базовая оптика для Луны', ua: 'D=50мм • F=300мм • Базова оптика для Місяця', en: 'D=50mm • F=300mm • Starter Moon optics' } },
-      { id: 'ref70', aperture: 70, focal: 700, cost: 300, tier: 2,
+      { id: 'f30070m', aperture: 70, focal: 300, cost: 180, tier: 1,
+        name: { ru: 'F30070M (70/300)', ua: 'F30070M (70/300)', en: 'F30070M (70/300)' },
+        desc: { ru: 'D=70мм • F=300мм • Компактный светосильный рефрактор', ua: 'D=70мм • F=300мм • Компактний світлосильний рефрактор', en: 'D=70mm • F=300mm • Compact wide-field refractor' } },
+      { id: 'ref70', aperture: 70, focal: 700, cost: 350, tier: 2,
         name: { ru: 'Рефрактор 70/700', ua: 'Рефрактор 70/700', en: 'Refractor 70/700' },
-        desc: { ru: 'D=70мм • F=700мм • Чёткие кратеры Луны и Марс', ua: 'D=70мм • F=700мм • Чіткі кратери Місяця і Марс', en: 'D=70mm • F=700mm • Crisp Moon craters & Mars' } },
-      { id: 'newt150', aperture: 150, focal: 750, cost: 1100, tier: 3,
-        name: { ru: 'Ньютон 150/750', ua: 'Ньютон 150/750', en: 'Newtonian 150/750' },
+        desc: { ru: 'D=70мм • F=700мм • Чёткие кратеры Луны, Марс и Венера', ua: 'D=70мм • F=700мм • Чіткі кратери Місяця, Марс і Венера', en: 'D=70mm • F=700mm • Crisp Moon craters, Mars & Venus' } },
+      { id: 'ref90', aperture: 90, focal: 900, cost: 680, tier: 2,
+        name: { ru: 'Рефрактор 90/900 EQ2', ua: 'Рефрактор 90/900 EQ2', en: 'Refractor 90/900 EQ2' },
+        desc: { ru: 'D=90мм • F=900мм • Контрастный ахромат на экваториальной монтировке', ua: 'D=90мм • F=900мм • Контрастний ахромат на екваторіальній монтировці', en: 'D=90mm • F=900mm • High-contrast EQ2 achromat' } },
+      { id: 'newt130', aperture: 130, focal: 650, cost: 1150, tier: 3,
+        name: { ru: 'Ньютон 130/650', ua: 'Ньютон 130/650', en: 'Newtonian 130/650' },
+        desc: { ru: 'D=130мм • F=650мм • Зеркальный телескоп для планет и туманностей', ua: 'D=130мм • F=650мм • Дзеркальний телескоп для планет і туманностей', en: 'D=130mm • F=650mm • Mirror reflector for planets & nebulae' } },
+      { id: 'newt150', aperture: 150, focal: 750, cost: 1850, tier: 3,
+        name: { ru: 'Ньютон 150/750 EQ3', ua: 'Ньютон 150/750 EQ3', en: 'Newtonian 150/750 EQ3' },
         desc: { ru: 'D=150мм • F=750мм • Кольца Сатурна и спутники Юпитера', ua: 'D=150мм • F=750мм • Кільця Сатурна та супутники Юпітера', en: 'D=150mm • F=750mm • Saturn rings & Jupiter moons' } },
-      { id: 'dob250', aperture: 250, focal: 1200, cost: 3200, tier: 4,
+      { id: 'mak127', aperture: 127, focal: 1500, cost: 2900, tier: 4,
+        name: { ru: 'Максутов 127/1500', ua: 'Максутов 127/1500', en: 'Maksutov 127/1500' },
+        desc: { ru: 'D=127мм • F=1500мм • Планетный телескоп с огромным фокусом', ua: 'D=127мм • F=1500мм • Планетний телескоп з великим фокусом', en: 'D=127mm • F=1500mm • Long-focus planetary killer' } },
+      { id: 'dob250', aperture: 250, focal: 1200, cost: 4600, tier: 4,
         name: { ru: 'Добсон 250/1200', ua: 'Добсон 250/1200', en: 'Dobsonian 250/1200' },
-        desc: { ru: 'D=250мм • F=1200мм • Туманности и далёкие галактики', ua: 'D=250мм • F=1200мм • Туманності та далекі галактики', en: 'D=250mm • F=1200mm • Nebulae & deep galaxies' } },
-      { id: 'astro350', aperture: 350, focal: 1600, cost: 7800, tier: 5,
+        desc: { ru: 'D=250мм • F=1200мм • Туманности, Уран, Нептун и галактики', ua: 'D=250мм • F=1200мм • Туманності, Уран, Нептун і галактики', en: 'D=250mm • F=1200mm • Deep sky, Uranus & Neptune' } },
+      { id: 'astro350', aperture: 350, focal: 1600, cost: 8500, tier: 5,
         name: { ru: 'Астрограф 350/1600', ua: 'Астрограф 350/1600', en: 'Astrograph 350/1600' },
-        desc: { ru: 'D=350мм • F=1600мм • Максимальная глубина космоса', ua: 'D=350мм • F=1600мм • Максимальна глибина космосу', en: 'D=350mm • F=1600mm • Maximum deep-sky detail' } }
+        desc: { ru: 'D=350мм • F=1600мм • Максимальная детализация Плутона и туманностей', ua: 'D=350мм • F=1600мм • Максимальна деталізація Плутона і туманностей', en: 'D=350mm • F=1600mm • Extreme deep-sky & Pluto detail' } },
+      { id: 'rc500', aperture: 500, focal: 4000, cost: 16000, tier: 5,
+        name: { ru: 'Ричи-Кретьен 500/4000', ua: 'Річі-Кретьєн 500/4000', en: 'Ritchey-Chretien 500/4000' },
+        desc: { ru: 'D=500мм • F=4000мм • Обсерваторный гигант для сверхдальнего космоса', ua: 'D=500мм • F=4000мм • Обсерваторний гігант для далекого космосу', en: 'D=500mm • F=4000mm • Observatory-grade giant telescope' } }
     ];
-
     const EYEPIECES = [
+      { id: 'ep60', focal: 60, cost: 180, label: '60mm', fovMult: 2.2 },
+      { id: 'ep50', focal: 50, cost: 140, label: '50mm', fovMult: 1.8 },
+      { id: 'ep40', focal: 40, cost: 100, label: '40mm', fovMult: 1.5 },
       { id: 'ep25', focal: 25, cost: 0, label: '25mm', fovMult: 1.0 },
       { id: 'ep10', focal: 10, cost: 200, label: '10mm', fovMult: 0.45 },
-      { id: 'ep4', focal: 4, cost: 750, label: '4mm', fovMult: 0.2 },
-      { id: 'barlow2', isBarlow: true, cost: 500, label: '2x Barlow' },
-      { id: 'uhc', isFilter: true, cost: 1200, label: 'UHC Filter' }
+      { id: 'ep6', focal: 6, cost: 450, label: '6mm', fovMult: 0.30 },
+      { id: 'ep4', focal: 4, cost: 750, label: '4mm', fovMult: 0.20 },
+      { id: 'ep3', focal: 3, cost: 1200, label: '3mm', fovMult: 0.15 },
+      { id: 'ep2', focal: 2, cost: 2200, label: '2mm', fovMult: 0.10 },
+      { id: 'ep1', focal: 1, cost: 4000, label: '1mm', fovMult: 0.05 },
+      { id: 'barlow2', isBarlow: true, factor: 2, cost: 500, label: '2x Barlow' },
+      { id: 'barlow3', isBarlow: true, factor: 3, cost: 1400, label: '3x Barlow' },
+      { id: 'barlow5', isBarlow: true, factor: 5, cost: 3500, label: '5x Barlow' },
+      { id: 'uhc', isFilter: true, cost: 1200, label: 'UHC Filter' },
+      { id: 'videocam', isGear: true, cost: 2800, label: '📹 Видео-окуляр (CMOS)', desc: 'Камера вместо окуляра + провод к ноутбуку, +45% ✨ за кадр' },
+      { id: 'laptop', isGear: true, cost: 1900, label: '💻 Полевой ноутбук + 12V АКБ', desc: 'Столик с ноутбуком, провода питания и автотрекинг неба' },
+      { id: 'goto_mount', isGear: true, cost: 3500, label: '🎯 Автонаводка GoTo (моторы)', desc: 'Моторизованная наводка на любой объект + пульт и кабели' }
+    ];
+
+    const LOCATIONS = [
+      { id: 'meadow', cost: 0, bonus: 1.0, skyTint: 0x02050e, fogDensity: 0.012,
+        name: { ru: 'Ночная поляна', ua: 'Нічна галявина', en: 'Night Meadow' },
+        desc: { ru: 'Тихая поляна за городом с деревянным настилом', ua: 'Тиха галявина за містом з деревʼяним настилом', en: 'Quiet country clearing with wooden deck' } },
+      { id: 'balcony', cost: 400, bonus: 0.95, skyTint: 0x0d090b, fogDensity: 0.018,
+        name: { ru: 'Балкон в городе', ua: 'Балкон у місті', en: 'City Balcony' },
+        desc: { ru: 'Городские огни и засветка горизонта, но удобно наблюдать', ua: 'Міські вогні та засвітка горизонту', en: 'Urban skyline with sodium horizon glow' } },
+      { id: 'mountain', cost: 3200, bonus: 1.25, skyTint: 0x010308, fogDensity: 0.006,
+        name: { ru: 'Горная обсерватория', ua: 'Гірська обсерваторія', en: 'Mountain Observatory' },
+        desc: { ru: 'Альпийское плато, чистейший Млечный Путь и +25% ✨', ua: 'Альпійське плато, чистий Чумацький Шлях і +25% ✨', en: 'Alpine Bortle-1 sky with +25% ✨ bonus' } },
+      { id: 'orbit', cost: 12000, bonus: 1.60, skyTint: 0x000105, fogDensity: 0.0,
+        name: { ru: 'Орбита «Джеймс Уэбб»', ua: 'Орбіта «Джеймс Вебб»', en: 'JWST Orbit' },
+        desc: { ru: 'Космос над Землёй, золотые зеркала JWST, без атмосферы и +60% ✨', ua: 'Космос над Землею, золоті дзеркала JWST і +60% ✨', en: 'Deep space above Earth, JWST gold mirrors, +60% ✨' } }
+    ];
+
+    const RARE_EVENTS_TEMPLATES = [
+      { id: 'comet', reward: 450, idealFocus: 78, durMs: 75000, azSpeed: 0.08, altSpeed: 0.03, color: 0x38bdf8, radius: 0.045,
+        name: { ru: 'Комета C/2026', ua: 'Комета C/2026', en: 'Comet C/2026' },
+        fact: { ru: 'Редкая комета с яркой изумрудной комой и газовым хвостом.', ua: 'Рідкісна комета з яскравою комою і газовим хвостом.', en: 'Rare comet with glowing coma and ion tail.' } },
+      { id: 'iss', reward: 350, idealFocus: 62, durMs: 50000, azSpeed: 0.35, altSpeed: 0.08, color: 0xfef08a, radius: 0.025,
+        name: { ru: 'МКС (Орбитальная станция)', ua: 'МКС (Орбітальна станція)', en: 'ISS (Space Station)' },
+        fact: { ru: 'Международная космическая станция на высоте 408 км.', ua: 'Міжнародна космічна станція на висоті 408 км.', en: 'International Space Station at 408 km altitude.' } },
+      { id: 'supernova', reward: 600, idealFocus: 88, durMs: 65000, azSpeed: 0.0, altSpeed: 0.0, color: 0xe0f2fe, radius: 0.040,
+        name: { ru: 'Сверхновая SN 2026', ua: 'Наднова SN 2026', en: 'Supernova SN 2026' },
+        fact: { ru: 'Вспышка далёкой сверхновой звезды с дифракционными лучами.', ua: 'Спалах далекої наднової зірки.', en: 'Brilliant exploding star with diffraction spikes.' } }
     ];
 
     // Realistic angular sizes at dist=180: at 25mm wide view planets look like bright pinpoint stars!
     // Only zooming with 10mm / 4mm / 2x Barlow reveals discs, rings, and moons.
     const CELESTIAL_OBJECTS = [
-      { id: 'moon', az: 18, alt: 32, reqTier: 1, idealFocus: 42, reward: 80, color: 0xe2e8f0, radius: 1.15,
+      { id: 'moon', az: 18, alt: 32, reqTier: 1, idealFocus: 42, reward: 80, color: 0xe2e8f0, radius: 0.78,
         name: { ru: 'Луна', ua: 'Місяць', en: 'The Moon' },
         fact: { ru: 'Единственный спутник Земли (384 400 км).', ua: 'Єдиний супутник Землі (384 400 км).', en: 'Earth’s only natural satellite (384,400 km).' } },
-      { id: 'mars', az: -32, alt: 24, reqTier: 2, idealFocus: 58, reward: 160, color: 0xf87171, radius: 0.16,
+      { id: 'venus', az: -14, alt: 22, reqTier: 1, idealFocus: 49, reward: 115, color: 0xfef3c7, radius: 0.018,
+        name: { ru: 'Венера', ua: 'Венера', en: 'Venus' },
+        fact: { ru: 'Ярчайшая планета — в телескоп отлично видны её серпы и фазы.', ua: 'Найяскравіша планета — у телескоп добре видно її серпи та фази.', en: 'Brightest planet — shows clear phases like the Moon.' } },
+      { id: 'mercury', az: -24, alt: 14, reqTier: 2, idealFocus: 54, reward: 150, color: 0xcbd5e1, radius: 0.005,
+        name: { ru: 'Меркурий', ua: 'Меркурій', en: 'Mercury' },
+        fact: { ru: 'Ближайшая к Солнцу планета с кратерами и быстрой сменой фаз.', ua: 'Найближча до Сонця планета з кратерами та швидкою зміною фаз.', en: 'Closest planet to the Sun with craters and rapid phases.' } },
+      { id: 'mars', az: -38, alt: 28, reqTier: 2, idealFocus: 58, reward: 165, color: 0xf87171, radius: 0.010,
         name: { ru: 'Марс', ua: 'Марс', en: 'Mars' },
-        fact: { ru: 'На широком поле выглядит как яркая красная звезда; диск виден на 100x+.', ua: 'На широкому полі виглядає як яскрава червона зірка; диск видно на 100x+.', en: 'Looks like a bright red star at wide FOV; disc resolves at 100x+.' } },
-      { id: 'jupiter', az: 48, alt: 44, reqTier: 3, idealFocus: 68, reward: 290, color: 0xfdba74, radius: 0.24, hasMoons: true,
+        fact: { ru: 'Красная планета с полярными шапками и тёмными плато.', ua: 'Червона планета з полярними шапками та темними плато.', en: 'The Red Planet with polar ice caps and dark plains.' } },
+      { id: 'jupiter', az: 48, alt: 44, reqTier: 3, idealFocus: 68, reward: 290, color: 0xfdba74, radius: 0.020, hasMoons: true,
         name: { ru: 'Юпитер', ua: 'Юпітер', en: 'Jupiter' },
-        fact: { ru: 'Крупнейшая планета с 4 Галилеевыми спутниками рядом.', ua: 'Найбільша планета з 4 супутниками Галілея поруч.', en: 'Largest planet with 4 Galilean moons nearby.' } },
-      { id: 'saturn', az: -55, alt: 48, reqTier: 3, idealFocus: 74, reward: 380, color: 0xfde047, radius: 0.20, hasRings: true,
+        fact: { ru: 'Крупнейшая планета с облачными поясами и 4 спутниками Галилея.', ua: 'Найбільша планета з хмарними поясами та 4 супутниками Галілея.', en: 'Largest planet with cloud belts and 4 Galilean moons.' } },
+      { id: 'saturn', az: -55, alt: 48, reqTier: 3, idealFocus: 74, reward: 380, color: 0xfde047, radius: 0.010, hasRings: true,
         name: { ru: 'Сатурн', ua: 'Сатурн', en: 'Saturn' },
-        fact: { ru: 'В 25мм — золотистая звёздочка, в 10мм/4мм видны кольца.', ua: 'У 25мм — золотиста зірочка, у 10мм/4мм видно кільця.', en: 'Golden star at 25mm; icy rings appear at 10mm/4mm.' } },
-      { id: 'orion', az: 6, alt: 58, reqTier: 4, idealFocus: 83, reward: 650, color: 0xc084fc, radius: 0.55, isNebula: true,
+        fact: { ru: 'В 25мм — золотистая звёздочка, в 10мм/4мм видны кольца и щель Кассини.', ua: 'У 25мм — золотиста зірочка, у 10мм/4мм видно кільця та щілину Кассіні.', en: 'Golden star at 25mm; icy rings & Cassini Division at 10mm/4mm.' } },
+      { id: 'uranus', az: 32, alt: 54, reqTier: 4, idealFocus: 79, reward: 520, color: 0x67e8f9, radius: 0.0045,
+        name: { ru: 'Уран', ua: 'Уран', en: 'Uranus' },
+        fact: { ru: 'Ледяной гигант бирюзового цвета, вращающийся «на боку».', ua: 'Крижаний гігант бірюзового кольору, що обертається «на боці».', en: 'Pale cyan ice giant tilted sideways on its axis.' } },
+      { id: 'neptune', az: -42, alt: 58, reqTier: 4, idealFocus: 83, reward: 620, color: 0x3b82f6, radius: 0.0032,
+        name: { ru: 'Нептун', ua: 'Нептун', en: 'Neptune' },
+        fact: { ru: 'Самая далёкая крупная планета с глубоким синим цветом и штормами.', ua: 'Найдальша велика планета з глибоким синім кольором і штормами.', en: 'Deep-blue ice giant with supersonic winds.' } },
+      { id: 'pluto', az: 64, alt: 50, reqTier: 5, idealFocus: 89, reward: 1100, color: 0xd6d3d1, radius: 0.0022,
+        name: { ru: 'Плутон', ua: 'Плутон', en: 'Pluto' },
+        fact: { ru: 'Карликовая планета пояса Койпера со светлым ледяным «сердцем» Томбо.', ua: 'Карликова планета поясу Койпера зі світлим крижаним «серцем» Томбо.', en: 'Kuiper belt dwarf planet with the bright Tombaugh Regio heart.' } },
+      { id: 'orion', az: 6, alt: 62, reqTier: 4, idealFocus: 85, reward: 650, color: 0xc084fc, radius: 0.55, isNebula: true,
         name: { ru: 'Туманность Ориона (M42)', ua: 'Туманність Оріона (M42)', en: 'Orion Nebula (M42)' },
         fact: { ru: 'Дымчатое облако в 1 344 св. годах от Земли.', ua: 'Димчаста хмара за 1 344 св. роки від Землі.', en: 'Glowing gas cloud 1,344 light-years away.' } },
-      { id: 'andromeda', az: -78, alt: 62, reqTier: 4, idealFocus: 88, reward: 900, color: 0x93c5fd, radius: 0.65, isGalaxy: true,
+      { id: 'andromeda', az: -78, alt: 64, reqTier: 4, idealFocus: 90, reward: 900, color: 0x93c5fd, radius: 0.65, isGalaxy: true,
         name: { ru: 'Галактика Андромеды (M31)', ua: 'Галактика Андромеди (M31)', en: 'Andromeda Galaxy (M31)' },
         fact: { ru: 'Спиральная галактика в 2.5 млн световых лет.', ua: 'Спіральна галактика за 2.5 млн світлових років.', en: 'Spiral galaxy 2.5 million light-years away.' } },
-      { id: 'blackhole', az: 76, alt: 65, reqTier: 5, idealFocus: 94, reward: 1800, color: 0xf97316, radius: 0.30, isBlackHole: true,
+      { id: 'blackhole', az: 78, alt: 67, reqTier: 5, idealFocus: 95, reward: 1800, color: 0xf97316, radius: 0.045, isBlackHole: true,
         name: { ru: 'Чёрная дыра (Стрелец A*)', ua: 'Чорна діра (Стрілець A*)', en: 'Black Hole (Sagittarius A*)' },
         fact: { ru: 'Сверхмассивный центр Млечного Пути.', ua: 'Надмасивний центр Чумацького Шляху.', en: 'Supermassive core of the Milky Way.' } }
     ];
-
     // State
     let points = parseInt(localStorage.getItem('ss_points'), 10);
     if (isNaN(points)) points = 150;
     let ownedScopes = JSON.parse(localStorage.getItem('ss_scopes') || '["binoc"]');
+    let ownedLocations = JSON.parse(localStorage.getItem('ss_locs') || '["meadow"]');
+    let equippedLocation = localStorage.getItem('ss_eq_loc') || 'meadow';
+    function getLocation() { return LOCATIONS.find(l => l.id === equippedLocation) || LOCATIONS[0]; }
     let equippedScope = localStorage.getItem('ss_eq_scope') || 'binoc';
     let ownedOptics = JSON.parse(localStorage.getItem('ss_optics') || '["ep25"]');
     let equippedEp = localStorage.getItem('ss_eq_ep') || 'ep25';
-    let barlowActive = localStorage.getItem('ss_barlow') === '1';
+    let equippedBarlow = localStorage.getItem('ss_eq_barlow') || (localStorage.getItem('ss_barlow') === '1' ? 'barlow2' : 'none');
+    function getBarlowFactor() {
+      if (!equippedBarlow || equippedBarlow === 'none') return 1;
+      const b = EYEPIECES.find(e => e.id === equippedBarlow && e.isBarlow);
+      return (b && ownedOptics.includes(b.id)) ? b.factor : 1;
+    }
     let uhcActive = localStorage.getItem('ss_uhc') === '1';
+    let videoCamActive = localStorage.getItem('ss_vcam') === '1';
     let atlas = JSON.parse(localStorage.getItem('ss_atlas') || '{}');
     let guideEnabled = localStorage.getItem('ss_guide') !== '0';
+    let moonPhaseMode = localStorage.getItem('ss_phase_mode') || 'real'; // 'real' | 'manual'
+    let manualMoonDay = parseFloat(localStorage.getItem('ss_phase_day') || '7.4');
+    if (isNaN(manualMoonDay)) manualMoonDay = 7.4;
+
+    const SYNODIC_MONTH = 29.53058867;
+    function getMoonPhaseData() {
+      let ageDays;
+      if (moonPhaseMode === 'real') {
+        const refNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
+        const diffDays = (Date.now() - refNewMoonMs) / 86400000;
+        ageDays = ((diffDays % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
+      } else {
+        ageDays = manualMoonDay;
+      }
+      const angle = (ageDays / SYNODIC_MONTH) * Math.PI * 2; // 0 = New Moon, PI = Full Moon
+      const illum = Math.round(((1 - Math.cos(angle)) / 2) * 100);
+      let phaseName = 'Полнолуние';
+      if (ageDays < 1.8 || ageDays > 27.7) phaseName = currentLang === 'en' ? 'New Moon' : currentLang === 'ua' ? 'Молодик' : 'Новолуние';
+      else if (ageDays < 6.4) phaseName = currentLang === 'en' ? 'Waxing Crescent' : currentLang === 'ua' ? 'Молодий серп' : 'Растущий серп';
+      else if (ageDays < 8.4) phaseName = currentLang === 'en' ? 'First Quarter' : currentLang === 'ua' ? 'Перша чверть' : 'Первая четверть';
+      else if (ageDays < 13.8) phaseName = currentLang === 'en' ? 'Waxing Gibbous' : currentLang === 'ua' ? 'Прибуваючий Місяць' : 'Прибывающая Луна';
+      else if (ageDays < 15.8) phaseName = currentLang === 'en' ? 'Full Moon' : currentLang === 'ua' ? 'Повня' : 'Полнолуние';
+      else if (ageDays < 21.1) phaseName = currentLang === 'en' ? 'Waning Gibbous' : currentLang === 'ua' ? 'Спадаючий Місяць' : 'Убывающая Луна';
+      else if (ageDays < 23.1) phaseName = currentLang === 'en' ? 'Last Quarter' : currentLang === 'ua' ? 'Остання чверть' : 'Последняя четверть';
+      else phaseName = currentLang === 'en' ? 'Waning Crescent' : currentLang === 'ua' ? 'Старіючий серп' : 'Стареющий серп';
+      return { ageDays, angle, illum, phaseName };
+    }
+
+    const PLANET_ORBITS = {
+      mercury: { a: 0.3871, L0: 252.25, period: 87.969 },
+      venus:   { a: 0.7233, L0: 181.98, period: 224.701 },
+      earth:   { a: 1.0000, L0: 100.46, period: 365.256 },
+      mars:    { a: 1.5237, L0: 355.45, period: 686.980 },
+      jupiter: { a: 5.2034, L0: 34.40,  period: 4332.59 },
+      saturn:  { a: 9.5371, L0: 49.94,  period: 10759.22 },
+      uranus:  { a: 19.191, L0: 313.23, period: 30688.5 },
+      neptune: { a: 30.069, L0: 304.88, period: 60182.0 },
+      pluto:   { a: 39.482, L0: 238.93, period: 90560.0 }
+    };
+
+    function getObjectCoords(obj) {
+      if (obj && obj.isRareEvent) {
+        const dt = (Date.now() - obj.startMs) / 1000;
+        return {
+          az: Math.max(-88, Math.min(88, obj.az0 + dt * obj.azSpeed)),
+          alt: Math.max(12, Math.min(76, obj.alt0 + dt * obj.altSpeed))
+        };
+      }
+      if (!obj) return { az: 0, alt: 30 };
+      const nowSec = Date.now() / 1000;
+      // Real Earth sidereal rotation drift (~15 deg/hour -> ~0.001-0.002 deg/sec smooth sky arc)
+      const siderealRate = 0.000072722; // 2*PI / 86400 rad/s
+      const driftAz = Math.sin(nowSec * siderealRate + obj.az * 0.13) * 14;
+      const driftAlt = Math.cos(nowSec * siderealRate + obj.alt * 0.17) * 6.5;
+      // Subtle orbital shift by date for planets
+      let orbShift = 0;
+      if (PLANET_ORBITS[obj.id]) {
+        const dJ2000 = (Date.now() - Date.UTC(2000, 0, 1, 12, 0, 0)) / 86400000;
+        const orb = PLANET_ORBITS[obj.id];
+        orbShift = Math.sin(((orb.L0 + (360 / orb.period) * dJ2000) * Math.PI) / 180) * 4.5;
+      }
+      return {
+        az: Math.max(-88, Math.min(88, obj.az + driftAz + orbShift)),
+        alt: Math.max(10, Math.min(75, obj.alt + driftAlt))
+      };
+    }
+
+    function getRealPlanetPhaseData(id) {
+      if (id === 'moon') return getMoonPhaseData();
+      const orb = PLANET_ORBITS[id];
+      const earth = PLANET_ORBITS.earth;
+      if (!orb) return null;
+      const dJ2000 = (Date.now() - Date.UTC(2000, 0, 1, 12, 0, 0)) / 86400000;
+      const lonE = ((earth.L0 + (360 / earth.period) * dJ2000) * Math.PI) / 180;
+      const lonP = ((orb.L0 + (360 / orb.period) * dJ2000) * Math.PI) / 180;
+      const xe = earth.a * Math.cos(lonE), ye = earth.a * Math.sin(lonE);
+      const xp = orb.a * Math.cos(lonP), yp = orb.a * Math.sin(lonP);
+      // Vector Planet -> Sun (-xp, -yp) and Planet -> Earth (xe-xp, ye-yp)
+      const sx = -xp, sy = -yp;
+      const ex = xe - xp, ey = ye - yp;
+      const sLen = Math.hypot(sx, sy), eLen = Math.hypot(ex, ey);
+      const dot = (sx * ex + sy * ey) / (sLen * eLen);
+      const cross = (sx * ey - sy * ex) / (sLen * eLen);
+      const phaseAngleFromEarth = Math.atan2(cross, dot); // 0 = Full (Sun behind Earth), PI = New (Sun behind planet)
+      const illum = Math.round(((1 + Math.max(-1, Math.min(1, dot))) / 2) * 100);
+      // Convert to light angle convention: 0 = behind target, PI = from Earth
+      const lightAngle = Math.PI - phaseAngleFromEarth;
+      return { angle: lightAngle, illum };
+    }
 
     function detectLang() {
       const saved = localStorage.getItem('ss_lang');
@@ -753,11 +1019,15 @@
     function saveState() {
       localStorage.setItem('ss_points', String(Math.floor(points)));
       localStorage.setItem('ss_scopes', JSON.stringify(ownedScopes));
+      localStorage.setItem('ss_locs', JSON.stringify(ownedLocations));
+      localStorage.setItem('ss_eq_loc', equippedLocation);
       localStorage.setItem('ss_eq_scope', equippedScope);
       localStorage.setItem('ss_optics', JSON.stringify(ownedOptics));
       localStorage.setItem('ss_eq_ep', equippedEp);
-      localStorage.setItem('ss_barlow', barlowActive ? '1' : '0');
+      localStorage.setItem('ss_eq_barlow', equippedBarlow);
+      localStorage.setItem('ss_barlow', getBarlowFactor() > 1 ? '1' : '0');
       localStorage.setItem('ss_uhc', uhcActive ? '1' : '0');
+      localStorage.setItem('ss_vcam', videoCamActive ? '1' : '0');
       localStorage.setItem('ss_atlas', JSON.stringify(atlas));
       localStorage.setItem('ss_guide', guideEnabled ? '1' : '0');
       localStorage.setItem('ss_lang', currentLang);
@@ -771,61 +1041,835 @@
       window._tt = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
+
     function getScope() { return TELESCOPES.find(s => s.id === equippedScope) || TELESCOPES[0]; }
     function getEp() { return EYEPIECES.find(e => e.id === equippedEp) || EYEPIECES[0]; }
 
     function getMagnification() {
       const sc = getScope();
       const ep = getEp();
-      return Math.round((sc.focal / ep.focal) * (barlowActive ? 2 : 1));
+      return Math.round((sc.focal / ep.focal) * getBarlowFactor());
     }
 
     // ================= THREE.JS 3D SKY ENGINE =================
     const skyCanvas = document.getElementById('skyCanvas');
     const renderer = new THREE.WebGLRenderer({ canvas: skyCanvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.96;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x020510);
+    scene.background = new THREE.Color(0x030816);
+    scene.fog = new THREE.FogExp2(0x030816, 0.032);
 
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
     let camAz = 14;   // degrees (-110 .. 110)
-    let camAlt = 30;  // degrees (8 .. 78)
+    let camAlt = 14;  // degrees (8 .. 78)
     let focusVal = 50;
+    let nakedEyeMode = true; // Start looking at the night sky with naked eye!
 
-    // 3D Starfield
+    // Realistic Atmospheric Sky Dome + Milky Way Band
+    function getSkyShaderColors(locId) {
+      if (locId === 'orbit') {
+        return { top: 0x000103, mid: 0x000206, hor: 0x000208, mw: 1.05 };
+      } else if (locId === 'balcony') {
+        return { top: 0x03050d, mid: 0x090c18, hor: 0x26150e, mw: 0.14 };
+      } else if (locId === 'mountain') {
+        return { top: 0x000104, mid: 0x020612, hor: 0x060e20, mw: 0.95 };
+      }
+      return { top: 0x010308, mid: 0x030816, hor: 0x081326, mw: 0.62 };
+    }
+    const initSkyCols = getSkyShaderColors(equippedLocation);
+    const skyDomeMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTop: { value: new THREE.Color(initSkyCols.top) },
+        uMid: { value: new THREE.Color(initSkyCols.mid) },
+        uHor: { value: new THREE.Color(initSkyCols.hor) },
+        uMwStrength: { value: initSkyCols.mw }
+      },
+      vertexShader: `
+        precision highp float;
+        varying vec3 vWorldDir;
+        void main() {
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        precision highp float;
+        uniform vec3 uTop;
+        uniform vec3 uMid;
+        uniform vec3 uHor;
+        uniform float uMwStrength;
+        varying vec3 vWorldDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float noise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        void main() {
+          vec3 d = normalize(vWorldDir);
+          float h = clamp(d.y, -0.2, 1.0);
+          vec3 col = h >= 0.0
+            ? mix(uHor, mix(uMid, uTop, smoothstep(0.08, 0.72, h)), smoothstep(0.0, 0.22, h))
+            : mix(uHor, uTop, smoothstep(0.0, -0.2, h));
+
+          // Seamless tilted galactic plane
+          vec3 galNormal = normalize(vec3(0.42, 0.82, 0.39));
+          float planeDist = abs(dot(d, galNormal));
+          float band = exp(-planeDist * planeDist * 34.0);
+          float core = exp(-dot(d - normalize(vec3(0.15, 0.32, -0.93)), d - normalize(vec3(0.15, 0.32, -0.93))) * 4.5);
+
+          float n1 = noise3(d * 5.5);
+          float n2 = noise3(d * 13.0 + 4.2);
+          float clouds = n1 * 0.65 + n2 * 0.35;
+          float rift = smoothstep(0.0, 0.09, planeDist + (n2 - 0.5) * 0.06);
+
+          vec3 mwColor = mix(vec3(0.42, 0.54, 0.78), vec3(0.95, 0.84, 0.68), core * 0.72);
+          float mwIntensity = band * (0.25 + 0.75 * clouds) * (0.35 + 0.65 * rift) * (0.55 + 0.85 * core);
+          col += mwColor * mwIntensity * 0.16 * uMwStrength * smoothstep(-0.02, 0.14, h);
+
+          // Fine highp dithering to eliminate 8-bit banding completely
+          float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+          gl_FragColor = vec4(max(col + dither, 0.0), 1.0);
+        }
+      `,
+      side: THREE.BackSide,
+      fog: false,
+      depthWrite: false
+    });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(260, 32, 24), skyDomeMat);
+    skyDome.renderOrder = -10;
+    scene.add(skyDome);
+
+    // Circular Soft-Glow Colored Starfield (no square pixels!)
+    function makeRoundStarTexture() {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.22, 'rgba(255,255,255,0.88)');
+      grad.addColorStop(0.55, 'rgba(200,225,255,0.22)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
     const starGeo = new THREE.BufferGeometry();
-    const starPos = [];
-    for (let i = 0; i < 900; i++) {
+    const starPos = [], starCols = [];
+    const starPalette = [
+      new THREE.Color(0x9bb8ff),
+      new THREE.Color(0xeef2ff),
+      new THREE.Color(0xfef9c3),
+      new THREE.Color(0xfed7aa)
+    ];
+    for (let i = 0; i < 1600; i++) {
       const theta = Math.random() * Math.PI * 2;
-      const phi = Math.random() * Math.PI * 0.55;
-      const r = 180;
+      const phi = Math.random() * Math.PI * 0.72;
+      const r = 185 + Math.random() * 15;
       starPos.push(
         r * Math.sin(phi) * Math.sin(theta),
         r * Math.cos(phi),
         -r * Math.sin(phi) * Math.cos(theta)
       );
+      const col = starPalette[i % starPalette.length];
+      const bright = 0.55 + Math.random() * 0.45;
+      starCols.push(col.r * bright, col.g * bright, col.b * bright);
     }
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 1.15, sizeAttenuation: true });
-    scene.add(new THREE.Points(starGeo, starMat));
+    starGeo.setAttribute('color', new THREE.Float32BufferAttribute(starCols, 3));
+    const starMat = new THREE.PointsMaterial({
+      map: makeRoundStarTexture(),
+      size: 1.55,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+      fog: false
+    });
+    const starPoints = new THREE.Points(starGeo, starMat);
+    starPoints.renderOrder = -5;
+    scene.add(starPoints);
 
-    // Distant Earth horizon silhouette
-    const groundGeo = new THREE.RingGeometry(40, 220, 48);
-    const groundMat = new THREE.MeshBasicMaterial({ color: 0x050914, side: THREE.DoubleSide });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = Math.PI / 2;
-    ground.position.y = -4;
-    scene.add(ground);
+    function makeGrassTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#07130d';
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 8000; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256;
+        g.fillStyle = i % 3 === 0 ? 'rgba(18, 48, 32, 0.55)' : i % 2 === 0 ? 'rgba(9, 26, 17, 0.6)' : 'rgba(28, 64, 42, 0.35)';
+        g.fillRect(x, y, 1.3, 2.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(55, 55);
+      return tex;
+    }
+
+    function makeWoodDeckTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#24170f';
+      g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 28) {
+        g.fillStyle = (y / 28) % 2 === 0 ? '#2e1e13' : '#261810';
+        g.fillRect(0, y + 2, 256, 25);
+        g.fillStyle = 'rgba(255,220,180,0.04)';
+        for (let k = 0; k < 12; k++) g.fillRect(Math.random() * 256, y + 4 + Math.random() * 20, 28, 1);
+        g.fillStyle = '#0f0a06';
+        g.fillRect(0, y, 256, 2);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeEarthOrbitTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0a2554';
+      g.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 45; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(34, 95, 62, 0.72)' : 'rgba(130, 115, 78, 0.55)';
+        g.beginPath();
+        g.ellipse(Math.random() * 512, 35 + Math.random() * 186, 15 + Math.random() * 48, 8 + Math.random() * 26, Math.random() * Math.PI, 0, Math.PI * 2);
+        g.fill();
+      }
+      for (let i = 0; i < 70; i++) {
+        g.fillStyle = `rgba(255,255,255,${(0.18 + Math.random() * 0.35).toFixed(2)})`;
+        g.beginPath();
+        g.ellipse(Math.random() * 512, Math.random() * 256, 18 + Math.random() * 55, 4 + Math.random() * 12, Math.random() * 0.4, 0, Math.PI * 2);
+        g.fill();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    const groundGroup = new THREE.Group();
+    scene.add(groundGroup);
+
+    const hemiLight = new THREE.HemisphereLight(0x60a5fa, 0x0f172a, 0.75);
+    scene.add(hemiLight);
+    const moonDirLight = new THREE.DirectionalLight(0xe2e8f0, 1.35);
+    moonDirLight.position.set(8, 14, 6);
+    scene.add(moonDirLight);
+    const scopeGroundLight = new THREE.PointLight(0x93c5fd, 2.4, 14);
+    scopeGroundLight.position.set(1.6, 0.55, -0.9);
+    scene.add(scopeGroundLight);
+    const warmRimLight = new THREE.PointLight(0xfde68a, 0.75, 10);
+    warmRimLight.position.set(-1.2, -0.5, -1.6);
+    scene.add(warmRimLight);
+
+    function buildEnvironment() {
+      while (groundGroup.children.length > 0) groundGroup.remove(groundGroup.children[0]);
+      const loc = getLocation();
+      scene.background = new THREE.Color(loc.skyTint);
+      scene.fog = loc.fogDensity > 0 ? new THREE.FogExp2(loc.skyTint, loc.fogDensity) : null;
+      const sc = getSkyShaderColors(loc.id);
+      skyDomeMat.uniforms.uTop.value.setHex(sc.top);
+      skyDomeMat.uniforms.uMid.value.setHex(sc.mid);
+      skyDomeMat.uniforms.uHor.value.setHex(sc.hor);
+      skyDomeMat.uniforms.uMwStrength.value = sc.mw;
+      starMat.opacity = loc.id === 'balcony' ? 0.55 : loc.id === 'meadow' ? 0.88 : 1.0;
+
+      if (loc.id === 'orbit') {
+        const earthMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(15, 48, 48),
+          new THREE.MeshStandardMaterial({ map: makeEarthOrbitTexture(), roughness: 0.72, metalness: 0.08 })
+        );
+        earthMesh.position.set(0, -17.8, -5);
+        earthMesh.rotation.z = 0.25;
+        groundGroup.add(earthMesh);
+        const atmo = new THREE.Mesh(
+          new THREE.SphereGeometry(15.32, 48, 48),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.BackSide })
+        );
+        atmo.position.copy(earthMesh.position);
+        groundGroup.add(atmo);
+
+        const shieldMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85, side: THREE.DoubleSide });
+        for (let l = 0; l < 3; l++) {
+          const shield = new THREE.Mesh(new THREE.BoxGeometry(2.6 - l * 0.14, 0.015, 3.6 - l * 0.16), shieldMat);
+          shield.position.set(0.62, -1.68 - l * 0.05, -2.05);
+          groundGroup.add(shield);
+        }
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.16, metalness: 0.95 });
+        for (let hx = -1; hx <= 1; hx++) {
+          for (let hy = -1; hy <= 1; hy++) {
+            if (hx === 0 && hy === 0) continue;
+            const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 6), goldMat);
+            hex.rotation.x = Math.PI / 2;
+            hex.position.set(0.62 + hx * 0.30, -0.45 + hy * 0.28, -2.68);
+            groundGroup.add(hex);
+          }
+        }
+        return;
+      }
+
+      if (loc.id === 'balcony') {
+        const floor = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 0.12, 3.8),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.92 })
+        );
+        floor.position.set(0.4, -1.68, -2.1);
+        groundGroup.add(floor);
+
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.7 });
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 0.05), railMat);
+        topRail.position.set(0.4, -0.78, -3.95);
+        groundGroup.add(topRail);
+        for (let rx = -1.5; rx <= 2.3; rx += 0.28) {
+          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.9, 8), railMat);
+          bar.position.set(rx, -1.23, -3.95);
+          groundGroup.add(bar);
+        }
+
+        const cityGround = new THREE.Mesh(
+          new THREE.PlaneGeometry(180, 180),
+          new THREE.MeshStandardMaterial({ color: 0x05070e, roughness: 0.98 })
+        );
+        cityGround.rotation.x = -Math.PI / 2;
+        cityGround.position.y = -2.2;
+        groundGroup.add(cityGround);
+
+        const bc = document.createElement('canvas'); bc.width = 128; bc.height = 256;
+        const bg = bc.getContext('2d');
+        bg.fillStyle = '#070b14';
+        bg.fillRect(0, 0, 128, 256);
+        for (let row = 12; row < 244; row += 16) {
+          for (let col = 10; col < 118; col += 16) {
+            if (Math.random() < 0.38) {
+              bg.fillStyle = Math.random() < 0.72 ? 'rgba(253, 224, 71, 0.78)' : 'rgba(186, 230, 253, 0.65)';
+              bg.fillRect(col, row, 7, 9);
+            } else {
+              bg.fillStyle = 'rgba(15, 23, 42, 0.6)';
+              bg.fillRect(col, row, 7, 9);
+            }
+          }
+        }
+        const bldgTex = new THREE.CanvasTexture(bc);
+        const bldgMat = new THREE.MeshStandardMaterial({ map: bldgTex, roughness: 0.92, metalness: 0.1 });
+        for (let i = 0; i < 28; i++) {
+          const ang = -2.4 + (i / 27) * 4.8;
+          const dist = 24 + (i % 4) * 6;
+          const h = 6 + ((i * 7) % 14);
+          const w = 2.4 + (i % 3) * 0.9;
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), bldgMat);
+          b.position.set(Math.sin(ang) * dist, -2.2 + h * 0.5, -Math.cos(ang) * dist);
+          b.lookAt(0, b.position.y, 0);
+          groundGroup.add(b);
+        }
+        return;
+      }
+
+      const terrainGeo = new THREE.PlaneGeometry(140, 140, 48, 48);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const pos = terrainGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vz = pos.getZ(i);
+        const d = Math.hypot(vx - 0.62, vz + 2.05);
+        if (d > 2.4) {
+          const amp = loc.id === 'mountain' ? 2.6 : 0.75;
+          const hill = (Math.sin(vx * 0.14) * Math.cos(vz * 0.14) + Math.sin(vx * 0.07 + vz * 0.09)) * amp;
+          pos.setY(i, Math.max(-0.5, hill * Math.min(1, (d - 2.4) / 14)));
+        }
+      }
+      terrainGeo.computeVertexNormals();
+      const terrainMat = loc.id === 'mountain'
+        ? new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.95, metalness: 0.05 })
+        : new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.96, metalness: 0.0 });
+      const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+      terrain.position.y = -1.65;
+      groundGroup.add(terrain);
+
+      const deck = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.18, 1.24, 0.07, 32),
+        new THREE.MeshStandardMaterial({ map: makeWoodDeckTexture(), roughness: 0.82 })
+      );
+      deck.position.set(0.62, -1.63, -2.05);
+      groundGroup.add(deck);
+
+      if (loc.id === 'meadow') {
+        const pineMat = new THREE.MeshStandardMaterial({ color: 0x04120c, roughness: 0.98 });
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2;
+          const dist = 16 + (i % 3) * 4.5;
+          const tx = Math.sin(ang) * dist, tz = -Math.cos(ang) * dist;
+          if (Math.abs(tx) < 4.5 && tz < -10) continue;
+          const tree = new THREE.Group();
+          for (let tier = 0; tier < 3; tier++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15 - tier * 0.25, 2.2 - tier * 0.3, 8), pineMat);
+            cone.position.y = 1.0 + tier * 1.15;
+            tree.add(cone);
+          }
+          tree.position.set(tx, -1.65, tz);
+          groundGroup.add(tree);
+        }
+      } else if (loc.id === 'mountain') {
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.92 });
+        const snowMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+        for (let i = 0; i < 14; i++) {
+          const ang = -2.2 + (i / 13) * 4.4;
+          const dist = 34 + (i % 2) * 8;
+          const h = 8 + (i * 5 % 7);
+          const peak = new THREE.Mesh(new THREE.ConeGeometry(7, h, 6), rockMat);
+          peak.position.set(Math.sin(ang) * dist, -1.8 + h * 0.45, -Math.cos(ang) * dist);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(2.8, h * 0.36, 6), snowMat);
+          cap.position.y = h * 0.32;
+          peak.add(cap);
+          groundGroup.add(peak);
+        }
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(2.6, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.35 })
+        );
+        dome.position.set(-6.5, -1.5, -9.5);
+        groundGroup.add(dome);
+      }
+    }
+    buildEnvironment();
+
+    const scopeRig = new THREE.Group();
+    scopeRig.position.set(0.62, -1.60, -2.05);
+    scene.add(scopeRig);
+
+    let scopeTubePivot = null;
+    let scopeFocuserEpMesh = null;
+    let scopeFocuserBarlowMesh = null;
+    let ep3DSwapAnim = null;
+
+    function build3DTelescopeModel() {
+      while (scopeRig.children.length > 0) scopeRig.remove(scopeRig.children[0]);
+      const sc = getScope();
+      const ep = getEp();
+
+      const metalDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.72 });
+      const metalSilver = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.88 });
+      const metalOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3, metalness: 0.65 });
+      const tubeColors = {
+        binoc: 0x334155,
+        f30070m: 0xcbd5e1,
+        ref70: 0xf1f5f9,
+        ref90: 0xe2e8f0,
+        newt130: 0x0f766e,
+        newt150: 0x1e3a8a,
+        mak127: 0x020617,
+        dob250: 0xf8fafc,
+        astro350: 0x1e293b,
+        rc500: 0x27272a
+      };
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: tubeColors[sc.id] || 0x94a3b8,
+        roughness: 0.34,
+        metalness: 0.48
+      });
+
+      if (sc.id === 'dob250') {
+        const dobBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.31, 0.78, 24),
+          new THREE.MeshStandardMaterial({ color: 0x3b1c0a, roughness: 0.82 })
+        );
+        dobBase.position.y = 0.39;
+        scopeRig.add(dobBase);
+      } else {
+        // Detailed two-section stainless tripod legs + spreader struts + tray!
+        const trayY = 0.50;
+        const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.018, 18), metalDark);
+        tray.position.y = trayY;
+        scopeRig.add(tray);
+
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2 + 0.45;
+          const legPivot = new THREE.Group();
+          legPivot.position.set(0, 0.96, 0);
+          legPivot.rotation.y = -a;
+          // Upper thicker leg + clamp + lower thinner leg angled outward
+          const legGroup = new THREE.Group();
+          legGroup.rotation.z = -0.30;
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.020, 0.52, 10), metalSilver);
+          upper.position.y = -0.26;
+          const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.055, 10), metalDark);
+          clamp.position.y = -0.52;
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.52, 10), metalSilver);
+          lower.position.y = -0.76;
+          legGroup.add(upper, clamp, lower);
+          legPivot.add(legGroup);
+          scopeRig.add(legPivot);
+
+          // Connecting strut from tray to each leg
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.13, 8), metalDark);
+          strut.position.set(Math.cos(a) * 0.075, trayY, Math.sin(a) * 0.075);
+          strut.rotation.y = -a;
+          strut.rotation.z = Math.PI / 2;
+          scopeRig.add(strut);
+        }
+
+        // Spare eyepieces resting on the tray
+        [-0.05, 0.05].forEach((ox, idx) => {
+          const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.045, 10), idx === 0 ? metalDark : metalOrange);
+          spare.position.set(ox, trayY + 0.03, 0.02);
+          scopeRig.add(spare);
+        });
+      }
+
+      // Equatorial / Alt-Az Mount head (with polar axis housing & dual counterweight discs!)
+      const mountBase = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.12, 18), metalDark);
+      mountBase.position.y = sc.id === 'dob250' ? 0.84 : 0.98;
+      scopeRig.add(mountBase);
+
+      if (sc.id !== 'dob250' && sc.id !== 'binoc') {
+        const raHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.20, 16), metalDark);
+        raHousing.position.set(0, 1.08, 0);
+        raHousing.rotation.x = 0.65;
+        scopeRig.add(raHousing);
+
+        const cwGroup = new THREE.Group();
+        cwGroup.position.set(0, 1.07, 0);
+        cwGroup.rotation.z = 2.48;
+        const cwRod = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.42, 10), metalSilver);
+        cwRod.position.y = 0.21;
+        cwGroup.add(cwRod);
+        [0.26, 0.34].forEach(wy => {
+          const cwWeight = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.045, 18), metalDark);
+          cwWeight.position.y = wy;
+          cwGroup.add(cwWeight);
+        });
+        scopeRig.add(cwGroup);
+      }
+
+      scopeTubePivot = new THREE.Group();
+      scopeTubePivot.position.y = sc.id === 'dob250' ? 0.94 : 1.14;
+      scopeRig.add(scopeTubePivot);
+
+      const tRadius = Math.min(0.18, 0.042 + (sc.aperture / 350) * 0.092);
+      const tLen = Math.min(1.45, 0.38 + (sc.focal / 1600) * 0.72);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(tRadius, tRadius, tLen, 28), tubeMat);
+      tube.rotation.x = Math.PI / 2;
+      scopeTubePivot.add(tube);
+
+      // Anodized accent rings + tube clamps + dovetail rail
+      [-tLen * 0.20, tLen * 0.20].forEach(zPos => {
+        const ringClamp = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.06, tRadius * 1.06, 0.026, 24), metalSilver);
+        ringClamp.rotation.x = Math.PI / 2;
+        ringClamp.position.z = zPos;
+        scopeTubePivot.add(ringClamp);
+      });
+      const dovetail = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.024, tLen * 0.46), metalOrange);
+      dovetail.position.set(0, -tRadius - 0.01, 0);
+      scopeTubePivot.add(dovetail);
+
+      const frontRing = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.06, tRadius * 1.06, 0.075, 24), metalOrange);
+      frontRing.rotation.x = Math.PI / 2;
+      frontRing.position.z = -tLen * 0.5;
+      scopeTubePivot.add(frontRing);
+
+      const isReflector = (sc.id === 'newt130' || sc.id === 'newt150' || sc.id === 'dob250' || sc.id === 'rc500');
+      const lensMat = new THREE.MeshStandardMaterial({
+        color: isReflector ? 0x0f172a : 0x064e3b,
+        emissive: isReflector ? 0x1e293b : 0x047857,
+        emissiveIntensity: 0.35,
+        roughness: 0.08,
+        metalness: 0.92
+      });
+      const frontOptic = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.92, 24), lensMat);
+      frontOptic.rotation.y = Math.PI;
+      frontOptic.position.z = -tLen * 0.502;
+      scopeTubePivot.add(frontOptic);
+      if (isReflector) {
+        const spiderMat = new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.6 });
+        const v1 = new THREE.Mesh(new THREE.BoxGeometry(tRadius * 1.85, 0.004, 0.015), spiderMat);
+        const v2 = new THREE.Mesh(new THREE.BoxGeometry(0.004, tRadius * 1.85, 0.015), spiderMat);
+        const sec = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.24, tRadius * 0.24, 0.025, 16), metalDark);
+        sec.rotation.x = Math.PI / 2;
+        v1.position.z = v2.position.z = sec.position.z = -tLen * 0.506;
+        scopeTubePivot.add(v1, v2, sec);
+      }
+
+      // Finder scope with two sturdy silver brackets
+      const fOff = tRadius + 0.042;
+      const finder = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.013, 0.24, 12), metalDark);
+      finder.rotation.x = Math.PI / 2;
+      finder.position.set(fOff * 0.72, fOff * 0.72, -tLen * 0.12);
+      scopeTubePivot.add(finder);
+
+      [-tLen * 0.18, -tLen * 0.06].forEach(fz => {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.055, 8), metalSilver);
+        stalk.rotation.z = -Math.PI / 4;
+        stalk.position.set((tRadius + 0.02) * 0.71, (tRadius + 0.02) * 0.71, fz);
+        scopeTubePivot.add(stalk);
+      });
+
+      const isNewt = (sc.id === 'newt130' || sc.id === 'newt150' || sc.id === 'dob250');
+      const focuser = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 0.095, 16), metalDark);
+      if (isNewt) {
+        focuser.rotation.z = Math.PI / 2;
+        focuser.position.set(-tRadius - 0.03, 0.02, -tLen * 0.34);
+      } else {
+        focuser.rotation.x = Math.PI / 2;
+        focuser.position.set(0, 0, tLen * 0.5 + 0.04);
+      }
+      scopeTubePivot.add(focuser);
+
+      // 90-degree Star Diagonal prism for refractors / astrograph (just like real scopes!)
+      if (!isNewt) {
+        const diag = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.052), metalDark);
+        diag.position.set(0, 0, tLen * 0.5 + 0.095);
+        scopeTubePivot.add(diag);
+      }
+
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.075, 12), metalSilver);
+      if (isNewt) {
+        knob.rotation.x = Math.PI / 2;
+        knob.position.set(-tRadius - 0.035, 0.02, -tLen * 0.34);
+      } else {
+        knob.rotation.z = Math.PI / 2;
+        knob.position.set(0, -0.025, tLen * 0.5 + 0.04);
+      }
+      scopeTubePivot.add(knob);
+
+      scopeFocuserBarlowMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.020, 0.020, 0.080, 14),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3, metalness: 0.75 })
+      );
+      if (isNewt) {
+        scopeFocuserBarlowMesh.rotation.z = Math.PI / 2;
+        scopeFocuserBarlowMesh.position.set(-tRadius - 0.09, 0.02, -tLen * 0.34);
+      } else {
+        scopeFocuserBarlowMesh.position.set(0, 0.055, tLen * 0.5 + 0.095);
+      }
+      const bf3d = getBarlowFactor();
+      scopeFocuserBarlowMesh.visible = bf3d > 1;
+      scopeTubePivot.add(scopeFocuserBarlowMesh);
+
+      const epR = ep.focal >= 40 ? 0.030 : ep.focal >= 20 ? 0.024 : ep.focal >= 10 ? 0.019 : ep.focal >= 4 ? 0.015 : 0.012;
+      const epAccent = ep.focal >= 40 ? 0xfbbf24 : ep.focal >= 20 ? 0x38bdf8 : ep.focal >= 10 ? 0x4ade80 : ep.focal >= 4 ? 0xf43f5e : 0xa855f7;
+      scopeFocuserEpMesh = new THREE.Group();
+      const epBody = new THREE.Mesh(new THREE.CylinderGeometry(epR, epR * 0.85, 0.065, 14), metalDark);
+      const epBand = new THREE.Mesh(new THREE.CylinderGeometry(epR * 1.04, epR * 1.04, 0.014, 14), new THREE.MeshBasicMaterial({ color: epAccent }));
+      epBand.position.y = 0.01;
+      scopeFocuserEpMesh.add(epBody, epBand);
+
+      const barlowOff = bf3d > 1 ? 0.065 + (bf3d - 2) * 0.006 : 0;
+      if (isNewt) {
+        scopeFocuserEpMesh.rotation.z = Math.PI / 2;
+        scopeFocuserEpMesh.position.set(-tRadius - 0.08 - barlowOff, 0.02, -tLen * 0.34);
+      } else {
+        scopeFocuserEpMesh.position.set(0, 0.05 + barlowOff, tLen * 0.5 + 0.095);
+      }
+      scopeFocuserEpMesh.userData.basePos = scopeFocuserEpMesh.position.clone();
+      scopeFocuserEpMesh.userData.isNewt = isNewt;
+      scopeTubePivot.add(scopeFocuserEpMesh);
+
+      const hasVideoCam = ownedOptics.includes('videocam') && videoCamActive;
+      const hasLaptop = ownedOptics.includes('laptop');
+      const hasGoTo = ownedOptics.includes('goto_mount');
+
+      // Video-Eyepiece (Red anodized CMOS AstroCam cylinder) replacing visual cup when active
+      if (hasVideoCam) {
+        const cmosMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.28, metalness: 0.72 });
+        const cmosBody = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.075, 18), cmosMat);
+        const cmosRing = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.012, 18), metalDark);
+        cmosRing.position.y = 0.02;
+        scopeFocuserEpMesh.add(cmosBody, cmosRing);
+      }
+
+      // GoTo Stepper Motors + Hand Controller on tripod leg
+      if (hasGoTo && sc.id !== 'binoc') {
+        const motorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
+        const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.075, 0.095), motorMat);
+        m1.position.set(0.095, 1.05, 0.02);
+        const mLed = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+        mLed.position.set(0.138, 1.06, 0.04);
+        const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.085), motorMat);
+        m2.position.set(-0.085, 1.12, -0.02);
+        const handCtrl = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.13, 0.022), motorMat);
+        handCtrl.position.set(-0.22, 0.68, 0.14);
+        handCtrl.rotation.z = 0.25;
+        const hcScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.045), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        hcScreen.position.set(-0.22, 0.71, 0.153);
+        hcScreen.rotation.z = 0.25;
+        scopeRig.add(m1, mLed, m2, handCtrl, hcScreen);
+
+        // Coiled GoTo cable from hand controller to RA motor
+        const hcCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.22, 0.74, 0.14),
+          new THREE.Vector3(-0.18, 0.88, 0.12),
+          new THREE.Vector3(-0.05, 0.96, 0.08),
+          new THREE.Vector3(0.09, 1.04, 0.03)
+        ]);
+        const hcCable = new THREE.Mesh(
+          new THREE.TubeGeometry(hcCurve, 18, 0.0045, 6, false),
+          new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.7 })
+        );
+        scopeRig.add(hcCable);
+      }
+
+      // Field Table + Glowing 3D Laptop + 12V Battery Box + Cables!
+      if (hasLaptop || hasVideoCam || hasGoTo) {
+        const cableMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.65 });
+        const usbMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+
+        // 12V LiFePO4 Power Box on the deck beside tripod
+        const batBox = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.14, 0.16),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.4 })
+        );
+        batBox.position.set(-0.34, 0.07, 0.22);
+        const batLed = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        batLed.position.set(-0.23, 0.10, 0.22);
+        scopeRig.add(batBox, batLed);
+
+        if (hasGoTo) {
+          const pwrCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.32, 0.14, 0.20),
+            new THREE.Vector3(-0.24, 0.35, 0.15),
+            new THREE.Vector3(-0.06, 0.65, 0.06),
+            new THREE.Vector3(0.09, 1.03, 0.02)
+          ]);
+          scopeRig.add(new THREE.Mesh(new THREE.TubeGeometry(pwrCurve, 20, 0.005, 6, false), cableMat));
+        }
+
+        if (hasLaptop) {
+          // Folding field table beside telescope
+          const tblX = -0.82, tblZ = 0.26, tblY = 0.68;
+          const tblTop = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.024, 0.38), metalDark);
+          tblTop.position.set(tblX, tblY, tblZ);
+          scopeRig.add(tblTop);
+          [[-0.22, -0.15], [0.22, -0.15], [-0.22, 0.15], [0.22, 0.15]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, tblY, 8), metalSilver);
+            leg.position.set(tblX + lx, tblY * 0.5, tblZ + lz);
+            scopeRig.add(leg);
+          });
+
+          // 3D Laptop base + glowing astrophotography screen
+          const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.016, 0.22), metalSilver);
+          lapBase.position.set(tblX, tblY + 0.02, tblZ);
+          const lapScreenBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.21, 0.012), metalSilver);
+          lapScreenBack.position.set(tblX, tblY + 0.125, tblZ - 0.115);
+          lapScreenBack.rotation.x = -0.18;
+          if (!window._laptopScreenTex) {
+            const lc = document.createElement('canvas'); lc.width = 256; lc.height = 160;
+            const lg = lc.getContext('2d');
+            lg.fillStyle = '#020617'; lg.fillRect(0, 0, 256, 160);
+            lg.strokeStyle = '#0ea5e9'; lg.lineWidth = 2; lg.strokeRect(8, 8, 240, 144);
+            lg.fillStyle = '#38bdf8'; lg.font = 'bold 14px monospace'; lg.fillText('AGENTSCOPE ASTRO-LINK', 18, 28);
+            lg.strokeStyle = 'rgba(56,189,248,0.45)';
+            lg.beginPath(); lg.arc(92, 92, 42, 0, Math.PI * 2); lg.stroke();
+            lg.fillStyle = '#fde047'; lg.beginPath(); lg.arc(92, 92, 9, 0, Math.PI * 2); lg.fill();
+            lg.fillStyle = '#4ade80'; lg.font = '11px monospace';
+            lg.fillText('CMOS: LIVE', 150, 62);
+            lg.fillText('GOTO: LOCKED', 150, 82);
+            lg.fillText('TRACK: SIDEREAL', 150, 102);
+            window._laptopScreenTex = new THREE.CanvasTexture(lc);
+          }
+          const lapScreen = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.29, 0.185),
+            new THREE.MeshBasicMaterial({ map: window._laptopScreenTex })
+          );
+          lapScreen.position.set(tblX, tblY + 0.125, tblZ - 0.107);
+          lapScreen.rotation.x = -0.18;
+          scopeRig.add(lapBase, lapScreenBack, lapScreen);
+
+          // Power cable from 12V battery to Laptop
+          const batLapCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.34, 0.14, 0.22),
+            new THREE.Vector3(-0.50, 0.30, 0.25),
+            new THREE.Vector3(tblX + 0.16, tblY + 0.02, tblZ + 0.04)
+          ]);
+          scopeRig.add(new THREE.Mesh(new THREE.TubeGeometry(batLapCurve, 16, 0.005, 6, false), cableMat));
+
+          // Red USB-3.0 cable from Laptop to Video-Eyepiece / Focuser!
+          if (hasVideoCam) {
+            const usbCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(tblX + 0.15, tblY + 0.025, tblZ - 0.02),
+              new THREE.Vector3(-0.48, 0.55, 0.18),
+              new THREE.Vector3(-0.22, 0.85, 0.16),
+              new THREE.Vector3(0.0, 1.15, 0.24)
+            ]);
+            scopeRig.add(new THREE.Mesh(new THREE.TubeGeometry(usbCurve, 22, 0.0045, 6, false), usbMat));
+          }
+        }
+      }
+    }
 
     // Realistic space lighting: near-zero ambient so planets show real terminator shadows & phase
-    scene.add(new THREE.AmbientLight(0xcbd5e1, 0.08));
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.25);
+    const ambientSpaceLight = new THREE.AmbientLight(0xcbd5e1, 0.0);
+    scene.add(ambientSpaceLight);
+    const sunLight = new THREE.DirectionalLight(0xfffef5, 2.75);
     sunLight.position.set(85, 35, 25);
     scene.add(sunLight);
 
     // Build 3D Celestial Meshes
     const celestialMeshes = {};
+    let activeRareEvent = null;
+    let rareEventMesh = null;
+
+    function buildRareEventMesh(ev) {
+      if (rareEventMesh) { scene.remove(rareEventMesh); rareEventMesh = null; }
+      const grp = new THREE.Group();
+      if (ev.id === 'comet') {
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), new THREE.MeshBasicMaterial({ color: 0xa5f3fc, fog: false }));
+        const coma = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0x22d3ee), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, fog: false }));
+        coma.scale.set(1.2, 1.2, 1);
+        const tailGeo = new THREE.ConeGeometry(0.28, 3.6, 16, 1, true);
+        const tailMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+        const tail = new THREE.Mesh(tailGeo, tailMat);
+        tail.position.set(1.5, 1.1, 0);
+        tail.rotation.z = 0.85;
+        grp.add(core, coma, tail);
+      } else if (ev.id === 'iss') {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.14, 10), new THREE.MeshBasicMaterial({ color: 0xf8fafc, fog: false }));
+        body.rotation.z = Math.PI / 2;
+        const wingMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, fog: false });
+        const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.24), wingMat); w1.position.x = -0.06;
+        const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.24), wingMat); w2.position.x = 0.06;
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0xfef08a), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, fog: false }));
+        glow.scale.set(0.85, 0.85, 1);
+        grp.add(body, w1, w2, glow);
+      } else {
+        const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0xe0f2fe), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, fog: false }));
+        star.scale.set(1.6, 1.6, 1);
+        const s1 = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.025), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, fog: false }));
+        const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.025, 1.9), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, fog: false }));
+        grp.add(star, s1, s2);
+      }
+      scene.add(grp);
+      rareEventMesh = grp;
+    }
+
+    function spawnRareEvent(forceIdx) {
+      const tpl = RARE_EVENTS_TEMPLATES[typeof forceIdx === 'number' ? forceIdx % RARE_EVENTS_TEMPLATES.length : Math.floor(Math.random() * RARE_EVENTS_TEMPLATES.length)];
+      activeRareEvent = {
+        ...tpl,
+        isRareEvent: true,
+        reqTier: 1,
+        az0: -38 + Math.random() * 76,
+        alt0: 26 + Math.random() * 34,
+        startMs: Date.now()
+      };
+      buildRareEventMesh(activeRareEvent);
+      const c = getObjectCoords(activeRareEvent);
+      showToast(`🌠 ${activeRareEvent.name[currentLang]}! Az ${c.az.toFixed(0)}° / Alt ${c.alt.toFixed(0)}°`);
+      updateAllUI();
+    }
+    setInterval(() => {
+      if (!activeRareEvent) spawnRareEvent();
+    }, 95000);
     function azAltToVec(azDeg, altDeg, dist = 110) {
       const az = THREE.MathUtils.degToRad(azDeg);
       const alt = THREE.MathUtils.degToRad(altDeg);
@@ -850,6 +1894,26 @@
       g.fillStyle = grad;
       g.fillRect(0, 0, 64, 64);
       return new THREE.CanvasTexture(c);
+    }
+
+
+    const moonSunDirUniform = { value: new THREE.Vector3(0.7, 0.2, 0.7) };
+    function updateSunLightForPhase(targetObj) {
+      const obj = targetObj || CELESTIAL_OBJECTS.find(o => o.id === 'moon');
+      if (!obj || obj.isNebula || obj.isGalaxy || obj.isBlackHole) return;
+      const pData = obj.id === 'moon' ? getMoonPhaseData() : getRealPlanetPhaseData(obj.id);
+      if (!pData) return;
+      const oc = getObjectCoords(obj);
+      const toObj = azAltToVec(oc.az, oc.alt, 1).normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(toObj, up).normalize();
+      const sunDir = new THREE.Vector3()
+        .addScaledVector(toObj, Math.cos(pData.angle))
+        .addScaledVector(right, Math.sin(pData.angle))
+        .addScaledVector(up, obj.id === 'moon' ? 0.14 : 0.08)
+        .normalize();
+      if (obj.id === 'moon') moonSunDirUniform.value.copy(sunDir);
+      sunLight.position.copy(sunDir.clone().multiplyScalar(120));
     }
 
     // Fast seamless 2D Noise + FBM for photorealistic planetary surfaces & bump maps
@@ -1011,6 +2075,55 @@
               b = b * (1 - spotMask) + sb * spotMask;
             }
             h = 0.5 + (zoneMix - 0.5) * 0.15;
+          } else if (id === 'mercury') {
+            const terrain = fbmSeamless(u, v, 10, 4, 301);
+            const micro = fbmSeamless(u, v, 30, 3, 317);
+            const lum = 108 + terrain * 68 + (micro - 0.5) * 32;
+            r = lum * 0.98; gr = lum * 0.96; b = lum * 0.94;
+            h = terrain * 0.65 + micro * 0.35;
+          } else if (id === 'venus') {
+            const turb = fbmSeamless(u, v, 6, 4, 401);
+            const wv = v + (turb - 0.5) * 0.06;
+            const swirl = Math.sin(wv * Math.PI * 6 + turb * 2.5) * 0.5 + 0.5;
+            // Real visual appearance of Venus in a telescope: dazzling white / faintest ivory clouds
+            r = 242 + swirl * 13; gr = 241 + swirl * 13; b = 234 + swirl * 16;
+            h = 0.5;
+          } else if (id === 'uranus') {
+            const band = Math.sin(v * Math.PI * 6) * 0.5 + 0.5;
+            r = 128 + band * 24; gr = 212 + band * 22; b = 224 + band * 20;
+            h = 0.5;
+          } else if (id === 'neptune') {
+            const turb = fbmSeamless(u, v, 8, 3, 501);
+            const band = Math.sin((v + (turb - 0.5) * 0.03) * Math.PI * 10) * 0.5 + 0.5;
+            r = 42 + band * 28; gr = 92 + band * 48; b = 206 + band * 38;
+            h = 0.5;
+          } else if (id === 'pluto') {
+            const terrain = fbmSeamless(u, v, 8, 5, 601);
+            const detail = fbmSeamless(u, v, 28, 3, 619);
+            // Pale tan-ochre icy crust
+            r = 178 + terrain * 46 + (detail - 0.5) * 24;
+            gr = 152 + terrain * 42 + (detail - 0.5) * 20;
+            b = 132 + terrain * 38 + (detail - 0.5) * 18;
+            // Dark reddish-brown Cthulhu Macula belt along southern equator
+            let duBelt = u - 0.36; if (duBelt > 0.5) duBelt -= 1; if (duBelt < -0.5) duBelt += 1;
+            const beltMask = Math.max(0, 1 - Math.hypot(duBelt * 2.6, (v - 0.60) * 6.5));
+            const tholin = Math.pow(beltMask, 1.3) * (0.7 + terrain * 0.3);
+            r = r * (1 - tholin) + 86 * tholin;
+            gr = gr * (1 - tholin) + 42 * tholin;
+            b = b * (1 - tholin) + 32 * tholin;
+            // Iconic bright nitrogen-ice Heart (Sputnik Planitia / Tombaugh Regio)
+            let du = u - 0.50; if (du > 0.5) du -= 1; if (du < -0.5) du += 1;
+            const dv = v - 0.49;
+            const lobeL = Math.hypot((du + 0.035) * 8.5, (dv - 0.01) * 6.2);
+            const lobeR = Math.hypot((du - 0.04) * 7.8, (dv + 0.015) * 6.8);
+            const heartMask = Math.max(0, 1 - Math.min(lobeL, lobeR));
+            if (heartMask > 0) {
+              const m = Math.pow(heartMask, 0.55);
+              r = r * (1 - m) + 242 * m;
+              gr = gr * (1 - m) + 234 * m;
+              b = b * (1 - m) + 216 * m;
+            }
+            h = 0.4 + terrain * 0.4 + (detail - 0.5) * 0.2;
           } else if (id === 'saturn') {
             const turb = fbmSeamless(u, v, 8, 3, 211);
             const wv = v + (turb - 0.5) * 0.025;
@@ -1126,77 +2239,310 @@
 
     CELESTIAL_OBJECTS.forEach(obj => {
       const grp = new THREE.Group();
-      const pos = azAltToVec(obj.az, obj.alt, 170);
+      const oc0 = getObjectCoords(obj);
+      const pos = azAltToVec(oc0.az, oc0.alt, 170);
+      grp.userData.objRef = obj;
       grp.position.copy(pos);
 
       if (obj.isNebula || obj.isGalaxy) {
-        const count = obj.isGalaxy ? 520 : 340;
+        grp.lookAt(0, 0, 0);
+        // Soft glowing nebula/galaxy sprite texture
+        const gCanvas = document.createElement('canvas'); gCanvas.width = 256; gCanvas.height = 256;
+        const gg = gCanvas.getContext('2d');
+        if (obj.isGalaxy) {
+          // Andromeda M31: bright oval core + faint dusty spiral disc tilted naturally
+          gg.save();
+          gg.translate(128, 128);
+          gg.rotate(-0.42);
+          gg.scale(1.0, 0.36);
+          const outer = gg.createRadialGradient(0, 0, 4, 0, 0, 120);
+          outer.addColorStop(0, 'rgba(255, 248, 225, 0.98)');
+          outer.addColorStop(0.14, 'rgba(254, 235, 195, 0.78)');
+          outer.addColorStop(0.38, 'rgba(186, 210, 245, 0.32)');
+          outer.addColorStop(0.7, 'rgba(120, 165, 225, 0.12)');
+          outer.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          gg.fillStyle = outer;
+          gg.beginPath(); gg.arc(0, 0, 120, 0, Math.PI * 2); gg.fill();
+          // Subtle dark dust lane
+          gg.strokeStyle = 'rgba(8, 12, 24, 0.32)';
+          gg.lineWidth = 6;
+          gg.beginPath(); gg.ellipse(0, 16, 78, 36, 0, 0.1, Math.PI - 0.1); gg.stroke();
+          gg.restore();
+        } else {
+          // Orion Nebula M42: wispy luminous gas cloud + bright Trapezium core
+          // Realistic Orion Nebula (M42): sweeping bat-wing filaments, dark Fish Mouth dust bay & 4 Trapezium stars
+          gg.save();
+          gg.translate(128, 128);
+          // Left & Right sweeping wings
+          [[-36, -12, -0.55], [38, -8, 0.52], [0, 32, 0.05]].forEach(([wx, wy, rot], idx) => {
+            gg.save();
+            gg.translate(wx, wy);
+            gg.rotate(rot);
+            gg.scale(1.45, 0.65);
+            const wg = gg.createRadialGradient(0, 0, 4, 0, 0, 62);
+            wg.addColorStop(0, idx < 2 ? 'rgba(175, 225, 240, 0.52)' : 'rgba(145, 195, 220, 0.34)');
+            wg.addColorStop(0.55, 'rgba(110, 165, 200, 0.16)');
+            wg.addColorStop(1, 'rgba(0,0,0,0)');
+            gg.fillStyle = wg;
+            gg.beginPath(); gg.arc(0, 0, 62, 0, Math.PI * 2); gg.fill();
+            gg.restore();
+          });
+          // Bright Huygens central region
+          const core = gg.createRadialGradient(0, -2, 2, 0, -2, 42);
+          core.addColorStop(0, 'rgba(235, 252, 255, 0.95)');
+          core.addColorStop(0.35, 'rgba(165, 225, 238, 0.55)');
+          core.addColorStop(1, 'rgba(0,0,0,0)');
+          gg.fillStyle = core;
+          gg.beginPath(); gg.arc(0, -2, 42, 0, Math.PI * 2); gg.fill();
+
+          // Soft organic dark dust lane (no hard polygon edges!)
+          gg.save();
+          gg.globalCompositeOperation = 'destination-out';
+          [[-18, -10, 18], [-32, -18, 24], [-46, -26, 28]].forEach(([dx, dy, dr]) => {
+            const dg = gg.createRadialGradient(dx, dy, 1, dx, dy, dr);
+            dg.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+            dg.addColorStop(0.55, 'rgba(0, 0, 0, 0.35)');
+            dg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            gg.fillStyle = dg;
+            gg.beginPath(); gg.arc(dx, dy, dr, 0, Math.PI * 2); gg.fill();
+          });
+          gg.restore();
+
+          // 4 Trapezium stars at the heart of M42
+          [[-4, -3], [5, -5], [3, 4], [-5, 3]].forEach(([sx, sy]) => {
+            gg.fillStyle = '#ffffff';
+            gg.beginPath(); gg.arc(sx, sy, 1.7, 0, Math.PI * 2); gg.fill();
+          });
+          gg.restore();
+        }
+        const dsSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          fog: false,
+          map: new THREE.CanvasTexture(gCanvas),
+          transparent: true,
+          opacity: 0.95,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        }));
+        const sSize = obj.isGalaxy ? obj.radius * 5.2 : obj.radius * 4.4;
+        dsSprite.scale.set(sSize, sSize, 1);
+        grp.add(dsSprite);
+
+        // Fine pinpoint stars inside nebula/galaxy
+        const starCount = obj.isGalaxy ? 180 : 90;
         const pGeo = new THREE.BufferGeometry();
-        const pPos = [];
-        const pCol = [];
-        const c1 = new THREE.Color(obj.isGalaxy ? 0xfef3c7 : 0xe879f9);
-        const c2 = new THREE.Color(obj.isGalaxy ? 0x60a5fa : 0x38bdf8);
-        for (let i = 0; i < count; i++) {
-          let x, y, z, t;
-          if (obj.isGalaxy) {
-            const arm = i % 2;
-            const dist = Math.pow(Math.random(), 0.72) * obj.radius * 2.2;
-            const ang = dist * 2.7 + arm * Math.PI + (Math.random() - 0.5) * 0.55;
-            x = Math.cos(ang) * dist;
-            y = (Math.random() - 0.5) * 0.18;
-            z = Math.sin(ang) * dist;
-            t = Math.min(1, dist / (obj.radius * 2));
-          } else {
-            const r = Math.random() * obj.radius * 1.65;
-            const a = Math.random() * Math.PI * 2;
-            const b = (Math.random() - 0.5) * Math.PI;
-            x = r * Math.cos(b) * Math.cos(a);
-            y = r * Math.sin(b) * 0.7;
-            z = r * Math.cos(b) * Math.sin(a);
-            t = Math.random();
-          }
-          pPos.push(x, y, z);
-          const mix = c1.clone().lerp(c2, t);
-          pCol.push(mix.r, mix.g, mix.b);
+        const pPos = [], pCol = [];
+        for (let i = 0; i < starCount; i++) {
+          const r = Math.pow(Math.random(), 0.8) * obj.radius * 2.0;
+          const a = Math.random() * Math.PI * 2;
+          pPos.push(Math.cos(a) * r, (Math.random() - 0.5) * obj.radius * 0.7, (Math.random() - 0.5) * 0.2);
+          pCol.push(0.85, 0.92, 1.0);
         }
         pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
         pGeo.setAttribute('color', new THREE.Float32BufferAttribute(pCol, 3));
-        const pMat = new THREE.PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, opacity: 0.85 });
-        const pts = new THREE.Points(pGeo, pMat);
-        if (obj.isGalaxy) pts.rotation.x = 0.65;
-        grp.add(pts);
-        grp.userData.spinTarget = pts;
+        grp.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.035, vertexColors: true, transparent: true, opacity: 0.75, fog: false })));
       } else {
-        const maps = (obj.id === 'moon' || obj.id === 'mars' || obj.id === 'jupiter' || obj.id === 'saturn')
+        const maps = (!obj.isBlackHole)
           ? makePlanetMaps(obj.id)
           : null;
+        const isRockyDetail = (obj.id === 'mars' || obj.id === 'mercury' || obj.id === 'pluto');
+        const sphereMat = obj.isBlackHole
+          ? new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })
+          : new THREE.MeshStandardMaterial({
+              fog: false,
+              map: maps ? maps.map : null,
+              bumpMap: (obj.id === 'moon' || !maps) ? null : maps.bumpMap,
+              bumpScale: obj.id === 'mars' ? 0.012 : 0.006,
+              color: maps ? 0xffffff : obj.color,
+              emissive: obj.color,
+              emissiveIntensity: 0.0,
+              roughness: obj.id === 'moon' ? 0.96 : 0.92,
+              metalness: 0.02,
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -4,
+              polygonOffsetUnits: -4
+            });
+        if (obj.id === 'moon') {
+          sphereMat.onBeforeCompile = (shader) => {
+            shader.uniforms.uMoonSunDir = moonSunDirUniform;
+            shader.vertexShader = 'uniform vec3 uMoonSunDir;\nvarying float vMoonNdotL;\nvarying vec2 vMoonUv;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\n  vMoonUv = uv;\n  vMoonNdotL = dot(normalize(mat3(modelMatrix) * normal), normalize(uMoonSunDir));'
+            );
+            shader.fragmentShader = 'varying float vMoonNdotL;\nvarying vec2 vMoonUv;\n' + shader.fragmentShader.replace(
+              '#include <emissivemap_fragment>',
+              `#include <emissivemap_fragment>
+               #ifdef USE_MAP
+                 float mElev = texture2D(map, vMoonUv).r;
+                 float rimCatch = smoothstep(-0.13 + (1.0 - mElev) * 0.14, 0.03, vMoonNdotL)
+                                * smoothstep(0.50, 0.80, mElev)
+                                * (1.0 - smoothstep(0.0, 0.09, vMoonNdotL));
+                 totalEmissiveRadiance += diffuseColor.rgb * rimCatch * 0.95;
+               #endif`
+            );
+          };
+        }
+        if (!obj.isBlackHole && isRockyDetail) {
+          if (!window._rockyDetailTex) {
+            const dc = document.createElement('canvas'); dc.width = 512; dc.height = 512;
+            const dg = dc.getContext('2d');
+            dg.fillStyle = '#808080';
+            dg.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 6500; i++) {
+              const x = Math.random() * 512, y = Math.random() * 512;
+              const v = i % 2 === 0 ? 155 + Math.random() * 45 : 70 + Math.random() * 40;
+              dg.fillStyle = `rgb(${v|0},${v|0},${v|0})`;
+              dg.fillRect(x, y, 1.5, 1.5);
+            }
+            for (let i = 0; i < 75; i++) {
+              const cx = Math.random() * 512, cy = Math.random() * 512, cr = 3 + Math.pow(Math.random(), 2) * 24;
+              for (const ox of [-512, 0, 512]) {
+                for (const oy of [-512, 0, 512]) {
+                  if (cx + ox < -cr || cx + ox > 512 + cr || cy + oy < -cr || cy + oy > 512 + cr) continue;
+                  const cg = dg.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, cr);
+                  cg.addColorStop(0, 'rgba(90,90,90,0.45)');
+                  cg.addColorStop(0.76, 'rgba(115,115,115,0.28)');
+                  cg.addColorStop(0.90, 'rgba(205,205,205,0.40)');
+                  cg.addColorStop(1, 'rgba(128,128,128,0)');
+                  dg.fillStyle = cg;
+                  dg.beginPath(); dg.arc(cx + ox, cy + oy, cr, 0, Math.PI * 2); dg.fill();
+                }
+              }
+            }
+            const dt = new THREE.CanvasTexture(dc);
+            dt.wrapS = THREE.RepeatWrapping;
+            dt.wrapT = THREE.RepeatWrapping;
+            dt.minFilter = THREE.LinearMipmapLinearFilter;
+            dt.magFilter = THREE.LinearFilter;
+            window._rockyDetailTex = dt;
+          }
+          sphereMat.onBeforeCompile = (shader) => {
+            shader.uniforms.uDetMap = { value: window._rockyDetailTex };
+            shader.vertexShader = 'varying vec2 vDetUv;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\n  vDetUv = uv * 22.0;'
+            );
+            shader.fragmentShader = 'uniform sampler2D uDetMap;\nvarying vec2 vDetUv;\n' + shader.fragmentShader.replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+               float det = texture2D(uDetMap, vDetUv).r;
+               diffuseColor.rgb *= (0.72 + 0.56 * det);`
+            );
+          };
+        }
         const sphere = new THREE.Mesh(
-          new THREE.SphereGeometry(obj.radius, 48, 48),
-          new THREE.MeshStandardMaterial({
-            map: maps ? maps.map : null,
-            bumpMap: maps ? maps.bumpMap : null,
-            bumpScale: obj.id === 'moon' ? 0.055 : (obj.id === 'mars' ? 0.025 : 0.008),
-            color: obj.isBlackHole ? 0x000000 : (maps ? 0xffffff : obj.color),
-            emissive: obj.isBlackHole ? 0x000000 : obj.color,
-            emissiveIntensity: obj.id === 'moon' ? 0.03 : 0.04,
-            roughness: obj.id === 'moon' ? 0.95 : 0.82,
-            metalness: 0.02
-          })
+          new THREE.SphereGeometry(obj.radius, 64, 64),
+          sphereMat
         );
-        if (obj.id === 'saturn') sphere.rotation.z = 0.28;
-        if (obj.id === 'jupiter') sphere.rotation.z = 0.06;
+        grp.lookAt(0, 0, 0);
+        if (obj.id === 'moon') {
+          sphere.rotation.y = -Math.PI * 0.5;
+        } else if (obj.id === 'saturn') {
+          grp.rotateZ(0.28);
+          sphere.rotation.x = 0.24;
+          grp.userData.spinTarget = sphere;
+        } else if (obj.id === 'jupiter') {
+          grp.rotateZ(0.14);
+          sphere.rotation.x = 0.05;
+          grp.userData.spinTarget = sphere;
+        } else if (obj.id === 'uranus') {
+          // Uranus is famously tilted sideways (~98 deg)
+          sphere.rotation.z = 1.65;
+          grp.userData.spinTarget = sphere;
+        } else if (obj.id === 'pluto') {
+          sphere.rotation.y = -Math.PI * 0.5;
+          sphere.rotation.z = 0.18;
+          grp.userData.spinTarget = sphere;
+        } else {
+          sphere.rotation.z = 0.12;
+          grp.userData.spinTarget = sphere;
+        }
+        const occ = new THREE.Mesh(
+          new THREE.SphereGeometry(obj.radius * (obj.id === 'moon' ? 0.96 : 0.996), 48, 48),
+          new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, fog: false, polygonOffset: true, polygonOffsetFactor: 8, polygonOffsetUnits: 8 })
+        );
+        occ.renderOrder = -8;
+        grp.add(occ);
+        sphere.renderOrder = 0;
         grp.add(sphere);
-        grp.userData.spinTarget = sphere;
+        if (!obj.isBlackHole && !obj.isNebula && !obj.isGalaxy) {
+          const caViolet = new THREE.Mesh(
+            new THREE.SphereGeometry(obj.radius * 1.032, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })
+          );
+          caViolet.position.set(obj.radius * 0.028, obj.radius * 0.012, 0);
+          caViolet.visible = false;
+          const caCyan = new THREE.Mesh(
+            new THREE.SphereGeometry(obj.radius * 1.028, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })
+          );
+          caCyan.position.set(-obj.radius * 0.025, -obj.radius * 0.010, 0);
+          caCyan.visible = false;
+          grp.add(caViolet);
+          grp.add(caCyan);
+          grp.userData.caMeshes = [caViolet, caCyan];
+        }
 
-        // Subtle atmospheric limb glow for real planets
-        if (obj.id === 'mars') grp.add(makeAtmosphereMesh(obj.radius, 0xfb923c, 0.35));
-        if (obj.id === 'jupiter') grp.add(makeAtmosphereMesh(obj.radius, 0xfde68a, 0.25));
-        if (obj.id === 'saturn') grp.add(makeAtmosphereMesh(obj.radius, 0xfef08a, 0.22));
+        const REAL_TEX_URLS = {
+          moon: 'https://cdn.jsdelivr.net/gh/Shriisoot/Planets-texture@main/2k_moon.jpg',
+          mercury: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_mercury.jpg',
+          mars: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_mars.jpg',
+          jupiter: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_jupiter.jpg',
+          saturn: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_saturn.jpg',
+          uranus: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_uranus.jpg',
+          neptune: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_neptune.jpg',
+          pluto: 'https://cdn.jsdelivr.net/gh/tbirdpower3000/planet-packs-sol@main/textures/hires/pluto.jpg'
+        };
+        const HIRES_8K_URLS = {
+          moon: 'https://cdn.jsdelivr.net/gh/smithcg1/DigitalSolarSystem@master/8k_moon.jpg',
+          mercury: 'https://cdn.jsdelivr.net/gh/smithcg1/DigitalSolarSystem@master/8k_mercury.jpg',
+          mars: 'https://cdn.jsdelivr.net/gh/smithcg1/DigitalSolarSystem@master/8k_mars.jpg',
+          jupiter: 'https://cdn.jsdelivr.net/gh/smithcg1/DigitalSolarSystem@master/8k_jupiter.jpg'
+        };
+        if (REAL_TEX_URLS[obj.id]) {
+          const tl = new THREE.TextureLoader();
+          tl.setCrossOrigin('anonymous');
+          const applyHiRes = (tex, is8k) => {
+            tex.anisotropy = 8;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            sphereMat.map = tex;
+            if (obj.id === 'moon') {
+              sphereMat.bumpMap = tex;
+              sphereMat.bumpScale = is8k ? 0.022 : 0.012;
+            } else {
+              sphereMat.bumpScale = obj.id === 'mars' ? 0.010 : 0.006;
+            }
+            sphereMat.needsUpdate = true;
+          };
+          tl.load(REAL_TEX_URLS[obj.id], realTex => {
+            applyHiRes(realTex, false);
+            if (HIRES_8K_URLS[obj.id]) {
+              tl.load(HIRES_8K_URLS[obj.id], tex8k => applyHiRes(tex8k, true));
+            }
+          }, undefined, () => {
+            if (obj.id === 'moon') {
+              tl.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@dev/examples/textures/planets/moon_1024.jpg', fbTex => applyHiRes(fbTex, false));
+            }
+          });
+        }
+
+        if (obj.id === 'mars') {
+          // Distinct white CO2/water ice polar caps on North & South poles of Mars
+          const capMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85, fog: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+          const northCap = new THREE.Mesh(new THREE.SphereGeometry(obj.radius * 1.006, 24, 12, 0, Math.PI * 2, 0, 0.34), capMat);
+          const southCap = new THREE.Mesh(new THREE.SphereGeometry(obj.radius * 1.006, 24, 12, 0, Math.PI * 2, Math.PI - 0.28, 0.28), capMat);
+          sphere.add(northCap);
+          sphere.add(southCap);
+        }
       }
 
       // Pinpoint star-like glint visible ONLY when zoomed out
       if (obj.id !== 'moon') {
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          fog: false,
           map: makeStarGlowTexture(obj.color),
           transparent: true,
           opacity: 0.92,
@@ -1220,49 +2566,147 @@
           const u = (dist - innerR) / (outerR - innerR);
           uvAttr.setXY(i, u, 0.5);
         }
-        const ring = new THREE.Mesh(
-          ringGeo,
-          new THREE.MeshStandardMaterial({
-            map: makeSaturnRingRadialTexture(),
-            side: THREE.DoubleSide,
-            transparent: true,
-            roughness: 0.75,
-            emissive: 0xd9b36e,
-            emissiveIntensity: 0.22,
-            depthWrite: false
-          })
-        );
-        ring.rotation.x = Math.PI * 0.37;
-        ring.rotation.y = 0.22;
+        const ringMat = new THREE.MeshStandardMaterial({
+          fog: false,
+          map: makeSaturnRingRadialTexture(),
+          color: 0xfff8eb,
+          side: THREE.DoubleSide,
+          transparent: true,
+          roughness: 0.62,
+          emissive: 0xf3e5c8,
+          emissiveIntensity: 0.42,
+          depthWrite: false
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.renderOrder = 1;
+        const rLoader = new THREE.TextureLoader();
+        rLoader.setCrossOrigin('anonymous');
+        rLoader.load('https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_saturn_rings.png', rTex => {
+          rTex.anisotropy = 4;
+          ringMat.map = rTex;
+          ringMat.needsUpdate = true;
+        });
+        // Since Saturn grp.lookAt(0,0,0), Z faces Earth and Y is up: PI/2 - 0.25 gives realistic 14 deg side-on rings!
+        ring.rotation.x = Math.PI * 0.5 - 0.25;
+        ring.rotation.y = 0.0;
         grp.add(ring);
       }
 
-      if (obj.hasMoons) {
-        const moonColors = [0xfef08a, 0xe2e8f0, 0xcbd5e1, 0x94a3b8];
-        const moonOffsets = [-0.72, -0.40, 0.44, 0.82];
-        for (let m = 0; m < 4; m++) {
+      const PLANET_MOONS = {
+        mars: [
+          { name: 'Phobos', color: 0x9ca3af, orbitR: obj.radius * 1.55, periodDays: 0.319, phase0: 0.7, size: obj.radius * 0.05, tilt: 0.04 },
+          { name: 'Deimos', color: 0xd1d5db, orbitR: obj.radius * 2.25, periodDays: 1.263, phase0: 3.1, size: obj.radius * 0.04, tilt: 0.05 }
+        ],
+        jupiter: [
+          { name: 'Io', color: 0xfef08a, orbitR: obj.radius * 1.55, periodDays: 1.7691, phase0: 0.4, size: obj.radius * 0.06, tilt: 0.05 },
+          { name: 'Europa', color: 0xe2e8f0, orbitR: obj.radius * 2.05, periodDays: 3.5512, phase0: 2.1, size: obj.radius * 0.055, tilt: 0.05 },
+          { name: 'Ganymede', color: 0xcbd5e1, orbitR: obj.radius * 2.75, periodDays: 7.1546, phase0: 4.0, size: obj.radius * 0.08, tilt: 0.05 },
+          { name: 'Callisto', color: 0x94a3b8, orbitR: obj.radius * 3.85, periodDays: 16.689, phase0: 5.3, size: obj.radius * 0.07, tilt: 0.05 }
+        ],
+        saturn: [
+          { name: 'Enceladus', color: 0xf8fafc, orbitR: obj.radius * 2.68, periodDays: 1.370, phase0: 1.2, size: obj.radius * 0.05, tilt: 0.25 },
+          { name: 'Rhea', color: 0xe2e8f0, orbitR: obj.radius * 3.25, periodDays: 4.518, phase0: 4.5, size: obj.radius * 0.065, tilt: 0.25 },
+          { name: 'Titan', color: 0xfdba74, orbitR: obj.radius * 4.35, periodDays: 15.945, phase0: 0.9, size: obj.radius * 0.11, tilt: 0.25 },
+          { name: 'Iapetus', color: 0x94a3b8, orbitR: obj.radius * 5.60, periodDays: 79.321, phase0: 2.8, size: obj.radius * 0.055, tilt: 0.35 }
+        ],
+        uranus: [
+          { name: 'Titania', color: 0xcbd5e1, orbitR: obj.radius * 2.10, periodDays: 8.706, phase0: 1.5, size: obj.radius * 0.07, vertical: true },
+          { name: 'Oberon', color: 0x94a3b8, orbitR: obj.radius * 2.75, periodDays: 13.463, phase0: 4.1, size: obj.radius * 0.07, vertical: true }
+        ],
+        neptune: [
+          { name: 'Triton', color: 0xf1f5f9, orbitR: obj.radius * 2.25, periodDays: -5.877, phase0: 2.2, size: obj.radius * 0.10, tilt: 0.32 }
+        ],
+        pluto: [
+          { name: 'Charon', color: 0x94a3b8, orbitR: obj.radius * 2.35, periodDays: 6.387, phase0: 0.5, size: obj.radius * 0.45, tilt: 0.18 }
+        ]
+      };
+      if (PLANET_MOONS[obj.id]) {
+        const shC = document.createElement('canvas'); shC.width = 32; shC.height = 32;
+        const shG = shC.getContext('2d');
+        const shGrad = shG.createRadialGradient(16, 16, 2, 16, 16, 15);
+        shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.96)');
+        shGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.85)');
+        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        shG.fillStyle = shGrad;
+        shG.fillRect(0, 0, 32, 32);
+        const shadowTex = new THREE.CanvasTexture(shC);
+
+        grp.userData.planetRadius = obj.radius;
+        grp.userData.moons = PLANET_MOONS[obj.id].map(gm => {
           const moon = new THREE.Mesh(
-            new THREE.SphereGeometry(0.022 + (m % 2) * 0.006, 12, 12),
-            new THREE.MeshBasicMaterial({ color: moonColors[m] })
+            new THREE.SphereGeometry(gm.size, 12, 12),
+            new THREE.MeshBasicMaterial({ color: gm.color, fog: false })
           );
-          const off = moonOffsets[m];
-          moon.position.set(off, off * 0.12, (m % 2 === 0 ? 0.08 : -0.08));
+          const shadow = new THREE.Sprite(new THREE.SpriteMaterial({
+            fog: false,
+            map: shadowTex,
+            transparent: true,
+            depthWrite: false
+          }));
+          shadow.scale.set(gm.size * 3.4, gm.size * 3.4, 1);
+          shadow.visible = false;
+          gm.shadow = shadow;
+          moon.userData = gm;
           grp.add(moon);
-        }
+          grp.add(shadow);
+          return moon;
+        });
       }
 
       if (obj.isBlackHole) {
+        grp.lookAt(0, 0, 0);
+        // Relativistic accretion disk texture (hot inner plasma + Doppler asymmetry + soft fade)
+        const bhC = document.createElement('canvas'); bhC.width = 512; bhC.height = 16;
+        const bhG = bhC.getContext('2d');
+        for (let x = 0; x < 512; x++) {
+          const t = x / 512;
+          const a = Math.sin(t * Math.PI) * (0.95 - t * 0.45);
+          const rr = 255;
+          const gg = Math.round(245 - t * 145);
+          const bb = Math.round(180 - t * 165);
+          bhG.fillStyle = `rgba(${rr},${gg},${bb},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+          bhG.fillRect(x, 0, 1, 16);
+        }
+        const innerB = obj.radius * 1.22, outerB = obj.radius * 3.1;
+        const dGeo = new THREE.RingGeometry(innerB, outerB, 96, 1);
+        const pAttr = dGeo.attributes.position, uAttr = dGeo.attributes.uv;
+        for (let i = 0; i < pAttr.count; i++) {
+          const dist = Math.hypot(pAttr.getX(i), pAttr.getY(i));
+          uAttr.setXY(i, (dist - innerB) / (outerB - innerB), 0.5);
+        }
         const disk = new THREE.Mesh(
-          new THREE.RingGeometry(obj.radius * 1.25, obj.radius * 2.7, 64),
-          new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+          dGeo,
+          new THREE.MeshBasicMaterial({
+            map: new THREE.CanvasTexture(bhC),
+            side: THREE.DoubleSide,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
         );
-        disk.rotation.x = Math.PI * 0.38;
+        disk.rotation.x = Math.PI * 0.5 - 0.22;
+        disk.rotation.y = 0.12;
         grp.add(disk);
-        const halo = new THREE.Mesh(
-          new THREE.RingGeometry(obj.radius * 1.02, obj.radius * 1.26, 64),
-          new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
-        );
-        grp.add(halo);
+
+        // Photon ring / gravitational lensing halo facing camera
+        const lCanvas = document.createElement('canvas'); lCanvas.width = 256; lCanvas.height = 256;
+        const lg = lCanvas.getContext('2d');
+        const lGrad = lg.createRadialGradient(128, 128, 48, 128, 128, 118);
+        lGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        lGrad.addColorStop(0.24, 'rgba(255, 225, 145, 0.92)');
+        lGrad.addColorStop(0.34, 'rgba(249, 115, 22, 0.55)');
+        lGrad.addColorStop(0.65, 'rgba(234, 88, 12, 0.14)');
+        lGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        lg.fillStyle = lGrad;
+        lg.beginPath(); lg.arc(128, 128, 118, 0, Math.PI * 2); lg.fill();
+        const lensSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: new THREE.CanvasTexture(lCanvas),
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        lensSprite.scale.set(obj.radius * 4.4, obj.radius * 4.4, 1);
+        grp.add(lensSprite);
       }
 
       scene.add(grp);
@@ -1290,21 +2734,26 @@
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      const mag = getMagnification();
-      const sens = Math.max(0.03, 0.24 / Math.sqrt(mag / 12));
+      const mag = nakedEyeMode ? 1 : getMagnification();
+      const curFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+      const sens = Math.max(0.0008, curFov * 0.0028);
       camAz = Math.max(-95, Math.min(95, camAz - dx * sens));
-      camAlt = Math.max(8, Math.min(78, camAlt + dy * sens));
+      const minAlt = nakedEyeMode ? -18 : 6;
+      camAlt = Math.max(minAlt, Math.min(78, camAlt + dy * sens));
       updateScopeHUD();
     });
     window.addEventListener('pointerup', () => { dragging = false; });
 
     function getNearestObjectInView() {
       const mag = getMagnification();
-      const fovDeg = Math.max(1.2, 52 / Math.sqrt(mag));
+      const curFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+      const lockRadius = Math.max(nakedEyeMode ? 4.0 : 0.45, curFov * 0.45);
       let best = null, bestDist = 999;
-      CELESTIAL_OBJECTS.forEach(obj => {
-        const d = Math.hypot(obj.az - camAz, obj.alt - camAlt);
-        if (d < Math.max(3.5, fovDeg * 0.32) && d < bestDist) {
+      const allTargets = activeRareEvent ? [...CELESTIAL_OBJECTS, activeRareEvent] : CELESTIAL_OBJECTS;
+      allTargets.forEach(obj => {
+        const oc = getObjectCoords(obj);
+        const d = Math.hypot(oc.az - camAz, oc.alt - camAlt);
+        if (d < lockRadius && d < bestDist) {
           best = obj;
           bestDist = d;
         }
@@ -1314,7 +2763,8 @@
 
     function getFocusQuality(obj) {
       if (!obj) return 0;
-      const barlowShift = barlowActive ? 4 : 0;
+      const bf = getBarlowFactor();
+      const barlowShift = bf > 1 ? (bf === 5 ? 8 : bf === 3 ? 6 : 4) : 0;
       const targetF = Math.min(100, obj.idealFocus + barlowShift);
       const diff = Math.abs(focusVal - targetF);
       return Math.max(0, Math.round(100 - diff * 3.2));
@@ -1323,18 +2773,30 @@
     function updateScopeHUD() {
       const sc = getScope();
       const ep = getEp();
-      const mag = getMagnification();
-      const fov = (52 / mag).toFixed(1);
+      const mag = nakedEyeMode ? 1 : getMagnification();
+      const fov = nakedEyeMode ? '58.0' : (52 / mag).toFixed(1);
 
       const lookAtVec = azAltToVec(camAz, camAlt, 160);
-      camera.position.set(0, 0, 0);
+      if (!window._fovAnimActive) {
+        camera.position.set(0, 0, 0);
+      }
       camera.lookAt(lookAtVec);
-      // Realistic FOV scaling: 12x -> ~36°, 175x -> ~2.6°, 350x -> ~1.3°
-      camera.fov = Math.max(0.95, Math.min(44, 430 / Math.max(10, mag)));
-      camera.updateProjectionMatrix();
+      if (scopeRig) {
+        scopeRig.visible = nakedEyeMode || !!window._3dSwapViewing;
+      }
+      if (scopeTubePivot) {
+        scopeTubePivot.rotation.order = 'YXZ';
+        scopeTubePivot.rotation.y = THREE.MathUtils.degToRad(-camAz * 0.55);
+        scopeTubePivot.rotation.x = THREE.MathUtils.degToRad(Math.max(8, camAlt) * 0.75);
+      }
+      const targetFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+      if (!window._fovAnimActive) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
 
       // Fade out pinpoint star glare when zoomed in so planets show crisp surface detail!
-      const glintAlpha = Math.max(0, Math.min(0.95, 1 - (mag - 20) / 55));
+      const glintAlpha = nakedEyeMode ? 0.98 : Math.max(0, Math.min(0.95, 1 - (mag - 20) / 55));
       Object.values(celestialMeshes).forEach(grp => {
         if (grp.userData && grp.userData.glintSprite) {
           grp.userData.glintSprite.material.opacity = glintAlpha;
@@ -1343,25 +2805,79 @@
       });
 
       // Update optical blur on canvas based on nearest object's focus
+      const banner = document.getElementById('targetBanner');
       const { obj } = getNearestObjectInView();
+      updateSunLightForPhase(obj);
+      const showGroundLights = nakedEyeMode || !!window._3dSwapViewing;
+      hemiLight.intensity = showGroundLights ? 0.30 : 0.0;
+      moonDirLight.intensity = showGroundLights ? 0.52 : 0.0;
+      scopeGroundLight.intensity = showGroundLights ? 1.35 : 0.0;
+      warmRimLight.intensity = showGroundLights ? 0.45 : 0.0;
+      ambientSpaceLight.intensity = showGroundLights ? 0.04 : 0.0;
+      sunLight.intensity = showGroundLights ? 1.35 : 1.48;
       let blurPx = 0;
-      if (obj) {
+      if (obj && nakedEyeMode) {
+        banner.style.display = 'block';
+        banner.style.borderColor = 'rgba(56,189,248,0.5)';
+        banner.style.color = '#7dd3fc';
+        banner.textContent = `👁️ ${obj.name[currentLang]} — ${currentLang === 'en' ? 'tap "Look through telescope"' : 'нажми «Смотреть в телескоп»'}`;
+      } else if (obj) {
         const q = getFocusQuality(obj);
-        blurPx = ((100 - q) / 100) * 6.5;
+        blurPx = q >= 98 ? 0 : ((100 - q) / 100) * 6.5;
       } else {
         blurPx = Math.abs(focusVal - 50) * 0.05;
       }
-      skyCanvas.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+      let caShift = 0;
+      if (!nakedEyeMode && sc.tier <= 2) {
+        const fRatio = sc.focal / sc.aperture;
+        const baseCa = fRatio < 6.5 ? 2.6 : sc.tier === 1 ? 2.2 : 1.2;
+        caShift = baseCa * (1 + (getBarlowFactor() - 1) * 0.25);
+      }
+      Object.values(celestialMeshes).forEach(g => {
+        if (g.userData && g.userData.caMeshes) {
+          const showCa = !nakedEyeMode && caShift > 0;
+          g.userData.caMeshes.forEach((m, idx) => {
+            m.visible = showCa;
+            if (showCa) m.material.opacity = (idx === 0 ? 0.14 : 0.10) * Math.min(1.6, caShift / 1.8);
+          });
+        }
+      });
+      skyCanvas.style.filter = (!nakedEyeMode && blurPx > 0.05) ? `blur(${blurPx.toFixed(1)}px)` : 'none';
 
       const mask = document.getElementById('eyepieceMask');
-      mask.classList.toggle('wide', ep.id === 'ep25' && !barlowActive);
+      mask.classList.toggle('naked-eye', nakedEyeMode);
+      mask.classList.toggle('wide', !nakedEyeMode && ep.focal >= 25 && getBarlowFactor() === 1);
+      mask.classList.toggle('ca-strong', !nakedEyeMode && caShift >= 2.0);
+      mask.classList.toggle('ca-mild', !nakedEyeMode && caShift > 0 && caShift < 2.0);
+      const ret = document.querySelector('.reticle');
+      if (ret) {
+        ret.classList.toggle('hidden-reticle', nakedEyeMode);
+        ret.style.display = nakedEyeMode ? 'none' : 'block';
+      }
+      const hasVcam = ownedOptics.includes('videocam') && videoCamActive;
+      const cmosEl = document.getElementById('cmosHud');
+      if (cmosEl) cmosEl.classList.toggle('active', !nakedEyeMode && hasVcam);
 
-      document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">${sc.name[currentLang]}</strong><br>D=${sc.aperture}мм • F=${sc.focal}мм • ${mag}x`;
-      document.getElementById('hudOptics').innerHTML = `Az:${camAz.toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}° • ${currentLang === 'en' ? 'Focus' : 'Фокус'}:${focusVal}%`;
+      const scopeControlsEl = document.getElementById('scopeOnlyControls');
+      if (scopeControlsEl) scopeControlsEl.style.display = nakedEyeMode ? 'none' : 'flex';
+      const vmBtn = document.getElementById('toggleViewModeBtn');
+      if (vmBtn) {
+        vmBtn.classList.toggle('in-scope', !nakedEyeMode);
+        vmBtn.innerHTML = nakedEyeMode
+          ? (currentLang === 'en' ? '🔭 Look through telescope' : currentLang === 'ua' ? '🔭 Дивитися в телескоп' : '🔭 Смотреть в телескоп')
+          : (currentLang === 'en' ? '👁️ Step back (Naked eye 1x)' : currentLang === 'ua' ? '👁️ Відійти від телескопа (небо 1x)' : '👁️ Отойти от телескопа (небо 1x)');
+      }
 
-      const banner = document.getElementById('targetBanner');
+      if (nakedEyeMode) {
+        document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">👁️ ${currentLang === 'en' ? 'Night Sky' : currentLang === 'ua' ? 'Нічне небо' : 'Ночное небо'}</strong><br>${currentLang === 'en' ? 'Naked eye • 1x' : currentLang === 'ua' ? 'Неозброєним оком • 1x' : 'Без телескопа • 1x'}`;
+        document.getElementById('hudOptics').innerHTML = `Az:${camAz.toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}°`;
+      } else {
+        document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">${sc.name[currentLang]}</strong><br>D=${sc.aperture}мм • F=${sc.focal}мм • ${mag}x`;
+        document.getElementById('hudOptics').innerHTML = `Az:${camAz.toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}° • ${currentLang === 'en' ? 'Focus' : 'Фокус'}:${focusVal}%`;
+      }
+
       const capBtn = document.getElementById('capturePhotoBtn');
-      if (obj) {
+      if (obj && !nakedEyeMode) {
         const locked = sc.tier < obj.reqTier;
         const q = getFocusQuality(obj);
         banner.style.display = 'block';
@@ -1374,7 +2890,16 @@
         } else {
           banner.style.borderColor = q >= 85 ? 'rgba(74,222,128,0.6)' : 'rgba(250,204,21,0.5)';
           banner.style.color = q >= 85 ? '#86efac' : '#fde047';
-          banner.textContent = `🎯 ${obj.name[currentLang]} • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`;
+          if (obj.id === 'moon') {
+            const mp = getMoonPhaseData();
+            banner.textContent = `🌙 ${obj.name[currentLang]} • ${mp.phaseName} (${mp.illum}%) • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`;
+          } else if (PLANET_ORBITS[obj.id]) {
+            const pp = getRealPlanetPhaseData(obj.id);
+            const phLbl = currentLang === 'en' ? 'Phase' : 'Фаза';
+            banner.textContent = `🪐 ${obj.name[currentLang]} • ${phLbl}: ${pp.illum}% • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`;
+          } else {
+            banner.textContent = `🎯 ${obj.name[currentLang]} • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`;
+          }
           capBtn.disabled = false;
           capBtn.textContent = currentLang === 'en' ? `📸 Capture (+${Math.round(obj.reward * (q / 100))} ✨)` : `📸 Снять кадр (+${Math.round(obj.reward * Math.max(0.2, q / 100))} ✨)`;
         }
@@ -1384,7 +2909,8 @@
           banner.style.display = 'block';
           banner.style.borderColor = 'rgba(56,189,248,0.4)';
           banner.style.color = '#7dd3fc';
-          banner.textContent = `🧭 ${nextObj.name[currentLang]}: Az ${nextObj.az}° / Alt ${nextObj.alt}°`;
+          const noc = getObjectCoords(nextObj);
+          banner.textContent = `🧭 ${nextObj.name[currentLang]}: Az ${noc.az.toFixed(1)}° / Alt ${noc.alt.toFixed(1)}°`;
         } else {
           banner.style.display = 'none';
         }
@@ -1413,7 +2939,9 @@
       const q = getFocusQuality(obj);
       const isFirst = !atlas[obj.id];
       const magBonus = getMagnification() >= 60 ? 1.25 : 1.0;
-      const mult = Math.max(0.25, q / 100) * (uhcActive && (obj.isNebula || obj.isGalaxy) ? 1.35 : 1) * (isFirst ? 2.5 : 1) * magBonus;
+      const locBonus = getLocation().bonus;
+      const vcamBonus = (ownedOptics.includes('videocam') && videoCamActive) ? 1.45 : 1.0;
+      const mult = Math.max(0.25, q / 100) * locBonus * vcamBonus * (uhcActive && (obj.isNebula || obj.isGalaxy) ? 1.35 : 1) * (isFirst ? 2.5 : 1) * magBonus;
       const earned = Math.round(obj.reward * mult);
       points += earned;
       const prevBest = (atlas[obj.id] && atlas[obj.id].bestQ) || 0;
@@ -1441,60 +2969,48 @@
     function playOpticSwapAnim(oldLabel, newLabel, showBarlow, captionText, onDone) {
       if (isSwappingOptic) return;
       isSwappingOptic = true;
-      const overlay = document.getElementById('opticSwapOverlay');
-      const epProp = document.getElementById('eyepieceProp');
-      const barlowProp = document.getElementById('barlowProp');
-      const cap = document.getElementById('swapCaption');
+      playMechClick(220, 0.045);
 
-      cap.textContent = captionText;
-      epProp.textContent = oldLabel;
-      epProp.className = 'eyepiece-prop anim-pull';
-      barlowProp.className = 'barlow-prop' + (showBarlow ? ' show' : '');
-      overlay.classList.add('active');
-      playMechClick(220, 0.05);
+      const wasNaked = nakedEyeMode;
+      window._3dSwapViewing = true;
+      if (scopeRig) scopeRig.visible = true;
+      const mask = document.getElementById('eyepieceMask');
+      if (mask && !wasNaked) mask.classList.add('naked-eye');
 
+      const startFov = camera.fov;
+      if (!wasNaked) {
+        animateEyeTransition(startFov, 44, new THREE.Vector3(0.18, -0.15, -0.55));
+      }
+
+      ep3DSwapAnim = { phase: 'out', start: Date.now(), dur: 320 };
       setTimeout(() => {
-        // Real focus shift when swapping optics!
-        focusVal = Math.max(10, Math.min(90, focusVal + (Math.random() > 0.5 ? 14 : -14)));
-        document.getElementById('focusSlider').value = focusVal;
-        document.getElementById('focuserLabel').textContent = `🎯 ${currentLang === 'en' ? 'Focus' : 'Фокус'}: ${focusVal}%`;
-
-        if (onDone) onDone();
-        epProp.textContent = newLabel;
-        epProp.className = 'eyepiece-prop anim-push';
-        if (showBarlow) {
-          barlowProp.className = 'barlow-prop show anim-push';
-        }
-        playMechClick(420, 0.06);
+        onDone();
+        build3DTelescopeModel();
+        playMechClick(440, 0.055);
+        ep3DSwapAnim = { phase: 'in', start: Date.now(), dur: 340 };
 
         setTimeout(() => {
-          overlay.classList.remove('active');
+          ep3DSwapAnim = null;
+          window._3dSwapViewing = false;
+          if (!wasNaked && mask) mask.classList.remove('naked-eye');
+          const mag = getMagnification();
+          const backFov = wasNaked ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+          if (!wasNaked) {
+            animateEyeTransition(camera.fov, backFov, new THREE.Vector3(0, 0, 0));
+          }
+          focusVal = Math.max(5, Math.min(95, focusVal + (Math.random() > 0.5 ? 7 : -7)));
+          const fSlider = document.getElementById('focusSlider');
+          if (fSlider) fSlider.value = focusVal;
+          document.getElementById('focuserLabel').textContent = `🎯 ${currentLang === 'en' ? 'Focus' : 'Фокус'}: ${focusVal}%`;
           isSwappingOptic = false;
-        }, 440);
-      }, 360);
+          updateAllUI();
+        }, 360);
+      }, 340);
     }
-
-    document.getElementById('toggleBarlowBtn').addEventListener('click', () => {
-      if (isSwappingOptic) return;
-      if (!ownedOptics.includes('barlow2')) {
-        showToast(currentLang === 'en' ? 'Buy 2x Barlow in Optics shop' : 'Купи 2x Барлоу в магазине Оптики');
-        return;
-      }
-      const nextState = !barlowActive;
-      const epLbl = getEp().label;
-      const cap = nextState
-        ? (currentLang === 'en' ? 'Inserting 2x Barlow...' : 'Вставляем 2x Барлоу...')
-        : (currentLang === 'en' ? 'Removing 2x Barlow...' : 'Вынимаем 2x Барлоу...');
-      playOpticSwapAnim(epLbl, epLbl, nextState, cap, () => {
-        barlowActive = nextState;
-        saveState();
-        updateAllUI();
-      });
-    });
 
     function renderEyepieceBar() {
       const bar = document.getElementById('eyepieceBar');
-      bar.innerHTML = EYEPIECES.filter(e => !e.isBarlow && !e.isFilter).map(ep => {
+      bar.innerHTML = EYEPIECES.filter(e => !e.isBarlow && !e.isFilter && !e.isGear).map(ep => {
         const owned = ownedOptics.includes(ep.id);
         const active = equippedEp === ep.id;
         return `<button class="ep-btn ${active ? 'active' : ''} ${!owned ? 'locked' : ''}" data-ep="${ep.id}">${ep.label}${!owned ? ' 🔒' : ''}</button>`;
@@ -1507,7 +3023,7 @@
           const oldLbl = getEp().label;
           const newLbl = (EYEPIECES.find(e => e.id === id) || {}).label || id;
           const cap = currentLang === 'en' ? `Swapping ${oldLbl} → ${newLbl}` : `Меняем ${oldLbl} → ${newLbl}`;
-          playOpticSwapAnim(oldLbl, newLbl, barlowActive, cap, () => {
+          playOpticSwapAnim(oldLbl, newLbl, getBarlowFactor() > 1, cap, () => {
             equippedEp = id;
             saveState();
             updateAllUI();
@@ -1516,8 +3032,28 @@
       });
 
       const bBtn = document.getElementById('toggleBarlowBtn');
-      bBtn.classList.toggle('active', barlowActive);
-      bBtn.textContent = ownedOptics.includes('barlow2') ? (barlowActive ? '2x Барлоу: ВКЛ' : '2x Барлоу: ВЫКЛ') : '🔒 2x Барлоу';
+      const ownedBarlows = EYEPIECES.filter(e => e.isBarlow && ownedOptics.includes(e.id));
+      const bf = getBarlowFactor();
+      bBtn.classList.toggle('active', bf > 1);
+      if (ownedBarlows.length === 0) {
+        bBtn.textContent = '🔒 Барлоу';
+      } else if (bf > 1) {
+        bBtn.textContent = `${bf}x Барлоу: ВКЛ`;
+      } else {
+        bBtn.textContent = 'Барлоу: ВЫКЛ';
+      }
+      const vBtn = document.getElementById('toggleVideoEpBtn');
+      if (vBtn) {
+        const ownV = ownedOptics.includes('videocam');
+        vBtn.classList.toggle('active', ownV && videoCamActive);
+        vBtn.textContent = ownV ? (videoCamActive ? '📹 Видео-окуляр: ВКЛ' : '📹 Видео-окуляр: ВЫКЛ') : '🔒 Видео-окуляр';
+      }
+      const gBtn = document.getElementById('openGoToBtn');
+      if (gBtn) {
+        const ownG = ownedOptics.includes('goto_mount');
+        gBtn.classList.toggle('active', ownG);
+        gBtn.textContent = ownG ? '🎯 Автонаводка GoTo' : '🔒 Автонаводка GoTo';
+      }
     }
 
     function renderShop() {
@@ -1533,16 +3069,31 @@
         return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div></div>${btn}</div>`;
       }).join('');
 
-      const opHtml = EYEPIECES.filter(e => e.cost > 0).map(op => {
+      const opHtml = EYEPIECES.filter(e => e.cost > 0 && !e.isGear).map(op => {
         const owned = ownedOptics.includes(op.id);
         const btn = owned
           ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Owned' : 'Куплено'}</button>`
           : `<button class="buy-btn" data-buyop="${op.id}" ${points < op.cost ? 'disabled' : ''}>${op.cost} ✨</button>`;
-        const desc = op.isBarlow ? 'Удваивает зум любого окуляра' : op.isFilter ? '+35% к награде за туманности и галактики' : `Фокусное ${op.label} — больше зум`;
+        const desc = op.isBarlow ? `${op.factor}x увеличение к любому окуляру` : op.isFilter ? '+35% к награде за туманности и галактики' : (op.focal >= 40 ? `Широкоугольный ${op.label} — широкий обзор неба` : `Фокусное ${op.label} — больше зум`);
         return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">🔍 ${op.label}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${desc}</div></div>${btn}</div>`;
       }).join('');
 
-      el.innerHTML = `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#7dd3fc;">🔭 Телескопы</div>${scHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">🔍 Окуляры и фильтры</div>${opHtml}`;
+      const locHtml = LOCATIONS.map(loc => {
+        const owned = ownedLocations.includes(loc.id);
+        const eq = equippedLocation === loc.id;
+        const btn = eq
+          ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Active' : 'Выбрано'}</button>`
+          : owned
+            ? `<button class="buy-btn" data-eqloc="${loc.id}">${currentLang === 'en' ? 'Travel' : 'Перейти'}</button>`
+            : `<button class="buy-btn" data-buyloc="${loc.id}" ${points < loc.cost ? 'disabled' : ''}>${loc.cost} ✨</button>`;
+        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">📍 ${loc.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${loc.desc[currentLang]}</div></div>${btn}</div>`;
+      }).join('');
+
+      el.innerHTML = `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#7dd3fc;">🔭 Телескопы</div>${scHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">🔍 Окуляры и фильтры</div>${opHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#f472b6;">💻 Астрофото и автоматика (CMOS, Ноутбук, GoTo)</div>${EYEPIECES.filter(e => e.isGear).map(op => {
+        const owned = ownedOptics.includes(op.id);
+        const btn = owned ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Owned' : 'Куплено'}</button>` : `<button class="buy-btn" data-buyop="${op.id}" ${points < op.cost ? 'disabled' : ''}>${op.cost} ✨</button>`;
+        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">${op.label}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${op.desc}</div></div>${btn}</div>`;
+      }).join('')}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#4ade80;">🌍 Локации наблюдения</div>${locHtml}`;
 
       el.querySelectorAll('[data-buyscope]').forEach(b => b.addEventListener('click', () => {
         const s = TELESCOPES.find(x => x.id === b.dataset.buyscope);
@@ -1557,12 +3108,29 @@
         equippedScope = b.dataset.eqscope;
         saveState(); updateAllUI();
       }));
+      el.querySelectorAll('[data-buyloc]').forEach(b => b.addEventListener('click', () => {
+        const loc = LOCATIONS.find(x => x.id === b.dataset.buyloc);
+        if (!loc || points < loc.cost) return;
+        points -= loc.cost;
+        ownedLocations.push(loc.id);
+        equippedLocation = loc.id;
+        buildEnvironment();
+        saveState(); updateAllUI();
+        showToast(`📍 Локация: ${loc.name[currentLang]}`);
+      }));
+      el.querySelectorAll('[data-eqloc]').forEach(b => b.addEventListener('click', () => {
+        equippedLocation = b.dataset.eqloc;
+        buildEnvironment();
+        saveState(); updateAllUI();
+        showToast(`📍 Перемещено: ${getLocation().name[currentLang]}`);
+      }));
       el.querySelectorAll('[data-buyop]').forEach(b => b.addEventListener('click', () => {
         const op = EYEPIECES.find(x => x.id === b.dataset.buyop);
         if (!op || points < op.cost) return;
         points -= op.cost;
         ownedOptics.push(op.id);
         if (op.isFilter) uhcActive = true;
+        if (op.id === 'videocam') videoCamActive = true;
         saveState(); updateAllUI();
         showToast(`🔍 Куплено: ${op.label}`);
       }));
@@ -1577,7 +3145,7 @@
           return `<div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div style="font-weight:800;font-size:13px;">${rec ? '✅' : '🔒'} ${obj.name[currentLang]}</div>
-              <span style="font-size:11px;color:${rec ? '#4ade80' : '#94a3b8'};font-weight:800;">${rec ? `Фокус ${rec.bestQ}%` : `Az ${obj.az}° / Alt ${obj.alt}°`}</span>
+              <span style="font-size:11px;color:${rec ? '#4ade80' : '#94a3b8'};font-weight:800;">${rec ? `Фокус ${rec.bestQ}%` : `Az ${getObjectCoords(obj).az.toFixed(1)}° / Alt ${getObjectCoords(obj).alt.toFixed(1)}°`}</span>
             </div>
             <div style="font-size:11px;color:#94a3b8;margin-top:4px;">${obj.fact[currentLang]}</div>
           </div>`;
@@ -1587,27 +3155,83 @@
     function renderAbout() {
       document.getElementById('aboutContent').innerHTML = `
         <div class="card">
-          <div style="font-weight:900;font-size:14px;">ℹ️ SkyScope 3D (v${APP_VERSION})</div>
+          <div style="font-weight:900;font-size:14px;">ℹ️ AgentScope 3D (v${APP_VERSION})</div>
           <div style="font-size:11.5px;color:#7dd3fc;margin-top:3px;">🕒 Обновлено: ${LAST_UPDATED_AT}</div>
         </div>
         <div class="card">
           <div style="font-weight:800;color:#4ade80;margin-bottom:5px;">📖 Как играть</div>
           <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">
-            • На широком окуляре <strong>25mm</strong> планеты выглядят как яркие звёзды — наведи перекрестие на нужную «звезду» по координатам.<br>
-            • Переключи окуляр на <strong>10mm / 4mm</strong> и включи <strong>2x Барлоу</strong>, чтобы увидеть кольца, спутники и туманности.<br>
-            • Настрой фокус до 90%+ и нажми <strong>📸 Снять кадр</strong>: первое открытие даёт <strong>x2.5 ✨</strong>, а повторные кадры (раз в 8 сек) стабильно приносят очки на новые телескопы!
+            • Сначала огляди ночное небо глазами (<strong>1x</strong>), затем нажми <strong>🔭 Смотреть в телескоп</strong>.<br>
+            • На окуляре <strong>25mm</strong> планеты выглядят как яркие звёзды — наведи перекрестие и переключай на <strong>10mm / 4mm + 2x Барлоу</strong>.<br>
+            • Настрой фокус до 90%+ и нажми <strong>📸 Снять кадр</strong>: первое открытие даёт <strong>x2.5 ✨</strong>, а повторные кадры (раз в 8 сек) приносят очки на новые телескопы.
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-weight:800;color:#7dd3fc;margin-bottom:6px;">📋 История обновлений</div>
+          <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v4.8</strong> — Исправлен критический баг при нажатии «Смотреть в телескоп» (ReferenceError: scope is not defined в updateScopeHUD).<br>
+            <strong>v4.7</strong> — Полностью переписан купол неба на чистый GLSL-шейдер (убрана пиксельная сетка, квадраты и полосы градиента, идеальный плавный Млечный Путь).<br>
+            <strong>v4.6</strong> — Убран тормозящий SVG-фильтр на канвасе (хроматизм перенесён в лёгкие 3D-ореолы и край окуляра на 60 FPS), кеш текстур неба без утечек памяти, плавное GoTo-наведение по кратчайшему углу.<br>
+            <strong>v4.5</strong> — Игра переименована в AgentScope 3D (шапка, заголовок, экран ноутбука и карточка кадра).<br>
+            <strong>v4.4</strong> — Фотореалистичный Млечный Путь по всему небу (без швов, серебристо-золотистое свечение, пылевые разломы и 4200+ микрозвёзд).<br>
+            <strong>v4.3</strong> — Реалистичный Млечный Путь (золотистое ядро, пылевые разломы, россыпь звёзд) и хроматическая аберрация (фиолетово-синяя и красно-жёлтая кайма) на слабых рефракторах (tier 1–2).<br>
+            <strong>v4.2</strong> — Исправлены кольца Сатурна (задняя часть больше не врезается в край диска, кольца светлые и ледяные вместо мутно-коричневых).<br>
+            <strong>v4.1</strong> — Убран пересвет планет (Сатурн, Юпитер и др.), тёмное ночное небо без белой засветки и полос, городские дома стоят на земле со светящимися окнами.<br>
+            <strong>v4.0</strong> — Видео-окуляр (CMOS AstroCam +45% ✨), 3D-столик с полевым ноутбуком, 12V АКБ и проводами, автонаводка GoTo с моторами и плавным наведением, исправлен чёрный квадрат маски в режиме 1x.<br>
+            <strong>v3.12</strong> — Добавлены широкоугольные окуляры 60mm, 50mm и 40mm.<br>
+            <strong>v3.11</strong> — Высокие валы кратеров и горные вершины Луны теперь подсвечиваются скользящим солнцем прямо за линией терминатора на тёмной стороне.<br>
+            <strong>v3.10</strong> — Убран Z-fighting (тёмные треугольники) на поверхности Луны и планет.<br>
+            <strong>v3.9</strong> — Тёмная сторона Луны и планет теперь всегда идеально сливается с цветом ночного неба (аддитивное наложение + окклюзия звёзд за диском).<br>
+            <strong>v3.8</strong> — Удалены искусственные светящиеся обводки вокруг планет (чистый серп Венеры и чёткие диски планет без ореола).<br>
+            <strong>v3.7</strong> — Убрана фоновая засветка ночной стороны Луны, Венеры и Меркурия в окуляре (теперь серп светится на абсолютно чёрном небе, как в жизни).<br>
+            <strong>v3.6</strong> — Настоящие 8K-текстуры Луны (8192×4096), Марса, Юпитера и Меркурия (с быстрой 2K-предзагрузкой) + чёткий рельеф реальных кратеров.<br>
+            <strong>v3.5</strong> — Убраны все лаги (60 FPS: убран тяжёлый 3D-шейдер и лишний буфер кадра) + быстрая тайловая 2D-карта микрократеров и реголита для чёткости на 4000x.<br>
+            <strong>v3.4</strong> — Естественный разноразмерный рельеф Луны (убрана сетка одинаковых колец, добавлена зернистость реголита на 4000x).<br>
+            <strong>v3.3</strong> — GPU-шейдер бесконечной детализации (onBeforeCompile) для Луны и планет: чёткие микрократеры, рельеф и полосы облаков без мыла и квадратов даже на 1333x+.<br>
+            <strong>v3.2</strong> — Убрана квадратная сетка JPEG-артефактов на Луне и планетах при сверхбольшом зуме (1333x+), подключена 2K-карта Луны и гладкий процедурный рельеф.<br>
+            <strong>v3.1</strong> — Исправлена критическая ошибка запуска (TDZ ReferenceError при наведении на объект при старте).<br>
+            <strong>v3.0</strong> — Большое графическое обновление: объёмный рельеф, звёздное небо с Млечным Путём и круглыми цветными звёздами, 4 локации (вплоть до орбиты «Джеймс Уэбб»), редкие события (Комета, МКС, Сверхновая) и карточка «Поделиться кадром».<br>
+            <strong>v2.12</strong> — Луна повёрнута к Земле видимой стороной (с морями, Тихо и Коперником) вместо обратной стороны.<br>
+            <strong>v2.11</strong> — Честная оптика: реальный угол зрения 52°/увеличение (Луна на 50x занимает пол-окуляра, на 160x — крупно кратеры) и реальные угловые размеры планет.<br>
+            <strong>v2.10</strong> — Добавлены линзы Барлоу 3x и 5x, окуляры 6mm, 3mm, 2mm и 1mm, переключение Барлоу прямо в окуляре и увеличенный предел зума.<br>
+            <strong>v2.9</strong> — 10 телескопов (добавлены F30070M, 90/900, 130/650, Максутов 127/1500, RC 500/4000), белые полюса Марса, Плутон и спутники всех планет Солнечной системы.<br>
+            <strong>v2.8</strong> — Плавный ночной туман на горизонте, деревянный настил с досками, телескоп с 90° диагональю, EQ-монтировкой и распорками треноги.<br>
+            <strong>v2.7</strong> — Натуральный газон без полос, точный противовес на штанге, ярко-белая Венера, мягкие пылевые облака Ориона (M42).<br>
+            <strong>v2.6</strong> — Травяная площадка, плавный горизонт, детальный 3D-телескоп, чёрная тень серпа Венеры, реалистичный Плутон и крылья M42.<br>
+            <strong>v2.5</strong> — 3D-телескоп на ночной поляне на Земле (следит за небом и меняет модели/окуляры в 3D!).<br>
+            <strong>v2.4</strong> — Плавный зум-переход глаза без скачков на Android, добавлена история обновлений.<br>
+            <strong>v2.3</strong> — Быстрый переход от первого лица «Небо (1x) ↔ Окуляр телескопа».<br>
+            <strong>v2.1</strong> — Реалистичные размеры дисков в окуляре, влияние апертуры, визуальные цвета M42.<br>
+            <strong>v2.0</strong> — Движение всех планет и Луны в реальном времени + тени от спутников на Юпитере.<br>
+            <strong>v1.9</strong> — Убрано шатание на большом зуме, орбиты 4 спутников Юпитера в реальном времени.<br>
+            <strong>v1.8</strong> — Ровный вид экваторов всех планет, наклон Урана 98°, аккуратные спутники.<br>
+            <strong>v1.7</strong> — Реалистичный наклон колец Сатурна (~14°), аккреционный диск Чёрной дыры, ядро M31.<br>
+            <strong>v1.6</strong> — Добавлены Меркурий, Венера, Уран, Нептун, Плутон и расчёт фаз планет на дату.<br>
+            <strong>v1.5</strong> — Реальные 2K-карты NASA, Луна лицом к Земле и фазы Луны в Настройках.<br>
+            <strong>v1.3</strong> — Анимация замены окуляров и линзы Барлоу с фокусом и щелчками.
           </div>
         </div>
       `;
     }
 
     function updateAllUI() {
+      build3DTelescopeModel();
       document.getElementById('pointsPill').textContent = `✨ ${points.toLocaleString('ru-RU')}`;
       renderEyepieceBar();
       updateScopeHUD();
       renderShop();
       renderAtlas();
       renderAbout();
+      updateSunLightForPhase();
+      const mp = getMoonPhaseData();
+      const phaseTxt = document.getElementById('moonPhaseInfoText');
+      if (phaseTxt) {
+        phaseTxt.textContent = `${mp.phaseName} • ${mp.illum}% (${mp.ageDays.toFixed(1)} дн.) • ${moonPhaseMode === 'real' ? 'Реальная дата' : 'Ручной выбор'}`;
+      }
+      const pSlider = document.getElementById('moonPhaseSlider');
+      if (pSlider) pSlider.value = Math.round(mp.ageDays * 10);
+      const pRealBtn = document.getElementById('moonPhaseRealBtn');
+      if (pRealBtn) pRealBtn.style.borderColor = moonPhaseMode === 'real' ? '#38bdf8' : 'rgba(255,255,255,0.14)';
       document.getElementById('toggleGuideBtn').textContent = `🧭 Подсказка: ${guideEnabled ? 'ВКЛ' : 'ВЫКЛ'}`;
       document.querySelectorAll('.lang-btn').forEach(b => {
         const act = b.dataset.lang === currentLang;
@@ -1615,6 +3239,59 @@
         b.style.background = act ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.05)';
       });
     }
+
+    function animateEyeTransition(fromFov, toFov, targetPosOverride) {
+      window._fovAnimActive = true;
+      const start = Date.now();
+      const dur = 380;
+      const fromPos = camera.position.clone();
+      const toPos = targetPosOverride || new THREE.Vector3(0, 0, 0);
+      function step() {
+        const t = Math.min(1, (Date.now() - start) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.fov = fromFov + (toFov - fromFov) * ease;
+        camera.position.lerpVectors(fromPos, toPos, ease);
+        camera.updateProjectionMatrix();
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          window._fovAnimActive = false;
+          camera.fov = toFov;
+          camera.position.copy(toPos);
+          camera.updateProjectionMatrix();
+          updateScopeHUD();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    document.getElementById('toggleViewModeBtn').addEventListener('click', () => {
+      const fromFov = camera.fov;
+      const enteringScope = nakedEyeMode;
+      nakedEyeMode = !nakedEyeMode;
+      playMechClick(enteringScope ? 320 : 185, 0.04);
+
+      const mask = document.getElementById('eyepieceMask');
+      if (enteringScope && mask) {
+        mask.classList.remove('naked-eye');
+        mask.classList.add('tunnel-in');
+        void mask.offsetWidth;
+        requestAnimationFrame(() => mask.classList.remove('tunnel-in'));
+      }
+
+      const mag = getMagnification();
+      const toFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+      if (enteringScope) {
+        window._fovAnimActive = true;
+        updateScopeHUD();
+        animateEyeTransition(fromFov, toFov, new THREE.Vector3(0, 0, 0));
+      } else {
+        camera.position.set(0.35, -0.35, -1.15);
+        window._fovAnimActive = true;
+        updateScopeHUD();
+        animateEyeTransition(fromFov, toFov, new THREE.Vector3(0, 0, 0));
+      }
+    });
 
     // Nav tabs
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -1635,16 +3312,102 @@
       });
     });
 
+    document.getElementById('toggleBarlowBtn').addEventListener('click', () => {
+      const ownedBarlows = EYEPIECES.filter(e => e.isBarlow && ownedOptics.includes(e.id));
+      if (ownedBarlows.length === 0) {
+        return showToast('🔒 Купи линзу Барлоу в «Оптике»');
+      }
+      if (isSwappingOptic) return;
+      const cycle = ['none', ...ownedBarlows.map(b => b.id)];
+      const curIdx = cycle.indexOf(equippedBarlow);
+      const nextId = cycle[(curIdx + 1) % cycle.length];
+      const nextObj = EYEPIECES.find(b => b.id === nextId);
+      const lbl = getEp().label;
+      const cap = nextObj
+        ? (currentLang === 'en' ? `Installing ${nextObj.factor}x Barlow` : `Ставим ${nextObj.factor}x Барлоу`)
+        : (currentLang === 'en' ? 'Removing Barlow' : 'Снимаем Барлоу');
+      playOpticSwapAnim(lbl, lbl, !!nextObj, cap, () => {
+        equippedBarlow = nextId;
+        saveState();
+        updateAllUI();
+      });
+    });
+
+    document.getElementById('toggleVideoEpBtn').addEventListener('click', () => {
+      if (!ownedOptics.includes('videocam')) return showToast('🔒 Купи Видео-окуляр в «Оптике»');
+      if (isSwappingOptic) return;
+      const cap = videoCamActive ? 'Ставим обычный окуляр' : 'Подключаем CMOS Видео-окуляр';
+      playOpticSwapAnim(getEp().label, videoCamActive ? getEp().label : 'CMOS', getBarlowFactor() > 1, cap, () => {
+        videoCamActive = !videoCamActive;
+        saveState();
+        updateAllUI();
+      });
+    });
+
+    let _slewRafId = null;
+    function slewGoToTarget(targetObj) {
+      if (!targetObj) return;
+      if (_slewRafId) cancelAnimationFrame(_slewRafId);
+      const oc = getObjectCoords(targetObj);
+      const startAz = camAz, startAlt = camAlt;
+      const dAz = ((oc.az - startAz + 540) % 360) - 180;
+      const dAlt = oc.alt - startAlt;
+      const startT = Date.now(), dur = 900;
+      playMechClick(140, 0.14);
+      function stepSlew() {
+        const t = Math.min(1, (Date.now() - startT) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camAz = startAz + dAz * ease;
+        camAlt = startAlt + dAlt * ease;
+        updateScopeHUD();
+        if (t < 1) _slewRafId = requestAnimationFrame(stepSlew);
+        else {
+          _slewRafId = null;
+          playMechClick(420, 0.05);
+          showToast(`🎯 GoTo: наведено на ${targetObj.name[currentLang]}`);
+        }
+      }
+      _slewRafId = requestAnimationFrame(stepSlew);
+    }
+
+    const gotoModal = document.getElementById('gotoModal');
+    document.getElementById('openGoToBtn').addEventListener('click', () => {
+      if (!ownedOptics.includes('goto_mount')) return showToast('🔒 Купи Автонаводку GoTo в «Оптике»');
+      const list = document.getElementById('gotoTargetList');
+      const targets = activeRareEvent ? [...CELESTIAL_OBJECTS, activeRareEvent] : CELESTIAL_OBJECTS;
+      list.innerHTML = targets.map(o => `<button class="q-btn" data-gotoid="${o.id}" style="text-align:left;padding:7px 9px;font-size:11.5px;">${o.name[currentLang]}</button>`).join('');
+      list.querySelectorAll('[data-gotoid]').forEach(b => b.addEventListener('click', () => {
+        const t = targets.find(x => x.id === b.dataset.gotoid);
+        gotoModal.classList.remove('open');
+        slewGoToTarget(t);
+      }));
+      gotoModal.classList.add('open');
+    });
+    document.getElementById('closeGotoBtn').addEventListener('click', () => gotoModal.classList.remove('open'));
+
     document.getElementById('toggleGuideBtn').addEventListener('click', () => {
       guideEnabled = !guideEnabled;
       saveState();
+      updateAllUI();
+    });
+    document.getElementById('moonPhaseRealBtn').addEventListener('click', () => {
+      moonPhaseMode = 'real';
+      localStorage.setItem('ss_phase_mode', 'real');
+      updateAllUI();
+      showToast('📅 Установлена реальная фаза Луны на сегодня');
+    });
+    document.getElementById('moonPhaseSlider').addEventListener('input', e => {
+      moonPhaseMode = 'manual';
+      manualMoonDay = parseInt(e.target.value, 10) / 10;
+      localStorage.setItem('ss_phase_mode', 'manual');
+      localStorage.setItem('ss_phase_day', String(manualMoonDay));
       updateAllUI();
     });
 
     document.getElementById('resetGameBtn').addEventListener('click', () => {
       if (!confirm('Сбросить весь прогресс?')) return;
       points = 150; ownedScopes = ['binoc']; equippedScope = 'binoc';
-      ownedOptics = ['ep25']; equippedEp = 'ep25'; barlowActive = false; uhcActive = false; atlas = {};
+      ownedOptics = ['ep25']; equippedEp = 'ep25'; equippedBarlow = 'none'; uhcActive = false; atlas = {};
       saveState(); updateAllUI();
     });
 
@@ -1652,48 +3415,159 @@
     const adminBtn = document.getElementById('openAdminBtn');
     const adminModal = document.getElementById('adminModal');
     if (isOwnerAdmin()) adminBtn.style.display = 'inline-block';
-    adminBtn.addEventListener('click', () => adminModal.classList.add('open'));
+    function renderAdminTargets() {
+      const list = document.getElementById('admTargetList');
+      if (!list) return;
+      list.innerHTML = CELESTIAL_OBJECTS.map(o =>
+        `<button class="q-btn" data-admtarget="${o.id}" style="text-align:left;padding:6px 8px;font-size:11px;">${o.name[currentLang]}</button>`
+      ).join('');
+      list.querySelectorAll('[data-admtarget]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const o = CELESTIAL_OBJECTS.find(x => x.id === btn.dataset.admtarget);
+          if (!o) return;
+          const oc = getObjectCoords(o);
+          camAz = oc.az;
+          camAlt = oc.alt;
+          updateAllUI();
+          adminModal.classList.remove('open');
+          showToast(`🎯 Наведено: ${o.name[currentLang]}`);
+        });
+      });
+    }
+    adminBtn.addEventListener('click', () => { renderAdminTargets(); adminModal.classList.add('open'); });
     document.getElementById('closeAdminBtn').addEventListener('click', () => adminModal.classList.remove('open'));
     document.getElementById('admAddPtsBtn').addEventListener('click', () => { points += 10000; saveState(); updateAllUI(); showToast('+10 000 ✨'); });
     document.getElementById('admUnlockAllBtn').addEventListener('click', () => {
       ownedScopes = TELESCOPES.map(s => s.id);
       ownedOptics = EYEPIECES.map(e => e.id);
+      ownedLocations = LOCATIONS.map(l => l.id);
       saveState(); updateAllUI(); showToast('🔓 Всё открыто!');
     });
     document.getElementById('admSnapFocusBtn').addEventListener('click', () => {
       const { obj } = getNearestObjectInView();
       if (!obj) return showToast('Наведи на объект');
-      focusVal = Math.min(100, obj.idealFocus + (barlowActive ? 4 : 0));
+      const bfSnap = getBarlowFactor();
+      focusVal = Math.min(100, obj.idealFocus + (bfSnap > 1 ? (bfSnap === 5 ? 8 : bfSnap === 3 ? 6 : 4) : 0));
       document.getElementById('focusSlider').value = focusVal;
       updateAllUI();
+    });
+    document.getElementById('admSpawnEventBtn').addEventListener('click', () => {
+      spawnRareEvent();
+      const oc = getObjectCoords(activeRareEvent);
+      camAz = oc.az; camAlt = oc.alt;
+      updateAllUI();
+      adminModal.classList.remove('open');
+    });
+    document.getElementById('shareShotBtn').addEventListener('click', async () => {
+      const card = document.createElement('canvas');
+      card.width = 1080; card.height = 1080;
+      const g = card.getContext('2d');
+      g.fillStyle = '#020510';
+      g.fillRect(0, 0, 1080, 1080);
+      g.save();
+      g.beginPath(); g.arc(540, 460, 390, 0, Math.PI * 2); g.clip();
+      renderer.render(scene, camera);
+      const cw = skyCanvas.width || 1, ch = skyCanvas.height || 1;
+      const side = Math.min(cw, ch);
+      g.drawImage(skyCanvas, (cw - side) / 2, (ch - side) * 0.42, side, side, 150, 70, 780, 780);
+      g.restore();
+      g.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      g.lineWidth = 6;
+      g.beginPath(); g.arc(540, 460, 392, 0, Math.PI * 2); g.stroke();
+      const { obj } = getNearestObjectInView();
+      const sc = getScope();
+      const mag = nakedEyeMode ? 1 : getMagnification();
+      const title = obj ? obj.name[currentLang] : (currentLang === 'en' ? 'Deep Night Sky' : 'Ночное небо');
+      g.fillStyle = '#f8fafc';
+      g.font = 'bold 44px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(title, 540, 925);
+      g.fillStyle = '#7dd3fc';
+      g.font = '600 28px system-ui, sans-serif';
+      g.fillText(`${sc.name[currentLang]} • ${mag}x • ${getLocation().name[currentLang]}`, 540, 975);
+      g.fillStyle = '#94a3b8';
+      g.font = '500 24px system-ui, sans-serif';
+      g.fillText('AgentScope 3D • @AgentGame', 540, 1025);
+      card.toBlob(async blob => {
+        if (!blob) return;
+        const file = new File([blob], 'agentscope_shot.png', { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: 'AgentScope 3D', text: `🔭 ${title} (${mag}x) в AgentScope 3D!` });
+            return;
+          } catch {}
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'agentscope_shot.png';
+        a.click();
+        showToast('📤 Карточка снимка сохранена!');
+      }, 'image/png');
     });
     document.getElementById('admNextTargetBtn').addEventListener('click', () => {
       const idx = Math.floor(Math.random() * CELESTIAL_OBJECTS.length);
       const o = CELESTIAL_OBJECTS[idx];
-      camAz = o.az; camAlt = o.alt;
+      const oc = getObjectCoords(o);
+      camAz = oc.az; camAlt = oc.alt;
       updateAllUI();
       adminModal.classList.remove('open');
     });
 
-    // Render loop with realistic slow planetary rotation & subtle Earth atmospheric seeing shimmer
-    let animTick = 0;
+    // Render loop: rock-steady view at any zoom + real-time orbital motion of planets & Galilean moons
+    const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
     function animate3D() {
       requestAnimationFrame(animate3D);
-      animTick += 0.03;
+      const nowDays = (Date.now() - J2000_MS) / 86400000;
       Object.values(celestialMeshes).forEach(g => {
         if (g.userData && g.userData.spinTarget) {
-          g.userData.spinTarget.rotation.y += 0.0012;
+          g.userData.spinTarget.rotation.y += 0.0008;
+        }
+        if (g.userData && g.userData.objRef) {
+          const oc = getObjectCoords(g.userData.objRef);
+          g.position.copy(azAltToVec(oc.az, oc.alt, 170));
+        }
+        if (g.userData && g.userData.moons) {
+          const R = g.userData.planetRadius || 0.25;
+          g.userData.moons.forEach(m => {
+            const gm = m.userData;
+            const ang = gm.phase0 + (nowDays / gm.periodDays) * Math.PI * 2;
+            const mx = gm.vertical ? Math.cos(ang) * gm.orbitR * 0.15 : Math.cos(ang) * gm.orbitR;
+            const my = gm.vertical ? Math.sin(ang) * gm.orbitR : Math.sin(ang) * gm.orbitR * (gm.tilt || 0.08);
+            const mz = gm.vertical ? Math.cos(ang) * gm.orbitR : Math.sin(ang) * gm.orbitR;
+            m.position.set(mx, my, mz);
+            // Project shadow onto planet surface when moon is on the sunward/front side
+            if (gm.shadow) {
+              if (mz > 0 && (mx * mx + my * my) < (R * R * 0.92)) {
+                const sz = Math.sqrt(Math.max(0, R * R - mx * mx - my * my)) + R * 0.04;
+                gm.shadow.position.set(mx * 0.98, my * 0.98, sz);
+                gm.shadow.visible = true;
+              } else {
+                gm.shadow.visible = false;
+              }
+            }
+          });
         }
       });
-      const mag = getMagnification();
-      if (mag >= 70) {
-        const shimmer = Math.min(0.012, (mag - 70) * 0.000045);
-        const lookVec = azAltToVec(
-          camAz + Math.sin(animTick * 1.7) * shimmer,
-          camAlt + Math.cos(animTick * 2.3) * shimmer,
-          160
-        );
-        camera.lookAt(lookVec);
+      if (activeRareEvent && rareEventMesh) {
+        if (Date.now() - activeRareEvent.startMs > activeRareEvent.durMs) {
+          scene.remove(rareEventMesh);
+          rareEventMesh = null;
+          activeRareEvent = null;
+        } else {
+          const rc = getObjectCoords(activeRareEvent);
+          rareEventMesh.position.copy(azAltToVec(rc.az, rc.alt, 165));
+          rareEventMesh.lookAt(0, 0, 0);
+        }
+      }
+      if (ep3DSwapAnim && scopeFocuserEpMesh && scopeFocuserEpMesh.userData.basePos) {
+        const t = Math.min(1, (Date.now() - ep3DSwapAnim.start) / ep3DSwapAnim.dur);
+        const shift = ep3DSwapAnim.phase === 'out' ? t * 0.18 : (1 - t) * 0.18;
+        const bp = scopeFocuserEpMesh.userData.basePos;
+        if (scopeFocuserEpMesh.userData.isNewt) {
+          scopeFocuserEpMesh.position.set(bp.x - shift, bp.y, bp.z);
+        } else {
+          scopeFocuserEpMesh.position.set(bp.x, bp.y + shift, bp.z);
+        }
       }
       renderer.render(scene, camera);
     }

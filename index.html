@@ -669,6 +669,16 @@
       border-color: rgba(239, 68, 68, 0.55) !important;
       color: #fecaca !important;
     }
+
+    .fb-tabs { display: flex; gap: 6px; margin: 10px 0; }
+    .fb-tab { flex: 1; padding: 7px 6px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.75); color: #cbd5e1; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; transition: all .15s; }
+    .fb-tab.active { border-color: #f43f5e; background: rgba(244,63,94,0.16); color: #fff; }
+    .fb-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+    .fb-item { background: rgba(15,23,42,0.72); border: 1px solid rgba(148,163,184,0.18); border-radius: 10px; padding: 9px 10px; text-align: left; }
+    .fb-item-txt { font-size: 12px; color: #f1f5f9; line-height: 1.4; word-break: break-word; }
+    .fb-item-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10.5px; color: #94a3b8; }
+    .fb-vote-btn { padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.35); background: rgba(56,189,248,0.12); color: #7dd3fc; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .fb-vote-btn.voted { border-color: #38bdf8; background: rgba(56,189,248,0.32); color: #fff; }
   </style>
 </head>
 <body>
@@ -841,16 +851,43 @@
     </div>
   </div>
 
-  <!-- Feedback Modal (Ideas / Bugs) -->
-  <div class="modal-bg" id="feedbackModal">
-    <div class="modal-card">
+  <!-- Player Ideas Modal -->
+  <div class="modal-bg" id="ideasModal">
+    <div class="modal-card" style="max-width:420px;width:92%;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div id="feedbackModalTitle" style="font-weight:900;color:#7dd3fc;">💡 Предложить идею</div>
-        <button class="q-btn" id="closeFeedbackBtn" style="padding:4px 9px;">✕</button>
+        <div style="font-weight:900;font-size:15px;color:#f8fafc;">💡 Идеи игроков</div>
+        <button class="q-btn" id="closeIdeasBtn" style="padding:4px 9px;">✕</button>
       </div>
-      <textarea id="feedbackInput" rows="4" placeholder="Опиши идею или проблему..." style="width:100%;box-sizing:border-box;background:rgba(15,23,42,0.85);color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:10px;font-family:inherit;font-size:12.5px;resize:vertical;outline:none;"></textarea>
-      <div id="feedbackMetaInfo" style="font-size:11px;color:#94a3b8;margin-top:6px;"></div>
-      <button class="primary-btn" id="sendFeedbackBtn" style="width:100%;margin-top:10px;padding:10px;">📨 Скопировать и открыть ТГ-канал</button>
+      <div class="card" style="margin:0 0 8px 0;padding:10px;">
+        <textarea id="ideaInput" rows="3" placeholder="Я хочу, чтобы в AgentScope 3D было..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.85);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:9px;font-family:inherit;font-size:12.5px;resize:vertical;outline:none;"></textarea>
+        <button class="primary-btn" id="publishIdeaBtn" style="width:100%;margin-top:8px;padding:10px;">Опубликовать</button>
+      </div>
+      <div class="fb-tabs" id="ideaTabs">
+        <button class="fb-tab active" data-tab="voting">🔥 Голосование</button>
+        <button class="fb-tab" data-tab="approved">✅ Одобрено</button>
+        <button class="fb-tab" data-tab="in_work">🛠️ В работе</button>
+      </div>
+      <div class="fb-list" id="ideasList"></div>
+    </div>
+  </div>
+
+  <!-- Player Bugs Modal -->
+  <div class="modal-bg" id="bugsModal">
+    <div class="modal-card" style="max-width:420px;width:92%;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;font-size:15px;color:#fca5a5;">🐞 Баги и проблемы</div>
+        <button class="q-btn" id="closeBugsBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <div class="card" style="margin:0 0 8px 0;padding:10px;">
+        <textarea id="bugInput" rows="3" placeholder="Опиши баг или проблему (версия и оптика прикрепятся сами)..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.85);color:#f8fafc;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:9px;font-family:inherit;font-size:12.5px;resize:vertical;outline:none;"></textarea>
+        <button class="primary-btn" id="publishBugBtn" style="width:100%;margin-top:8px;padding:10px;">Опубликовать</button>
+      </div>
+      <div class="fb-tabs" id="bugTabs">
+        <button class="fb-tab active" data-tab="new">🆕 Новые</button>
+        <button class="fb-tab" data-tab="in_work">🛠️ В работе</button>
+        <button class="fb-tab" data-tab="fixed">✅ Исправлено</button>
+      </div>
+      <div class="fb-list" id="bugsList"></div>
     </div>
   </div>
 
@@ -3871,7 +3908,7 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
-            <strong>v5.11</strong> — Во вкладку «Об игре» добавлены кнопки «💡 Идеи» и «🐞 Баги / проблемы» с формой обратной связи и автосбором версии/оптики для отправки в @AgentTapChannel.<br>
+            <strong>v5.11</strong> — Во вкладку «Об игре» добавлены разделы «💡 Идеи игроков» и «🐞 Баги и проблемы» как в AgentTap: публикация, статусы («Голосование / Одобрено / В работе») и голосование лайками в реальном времени.<br>
             <strong>v5.10</strong> — Добавлены падающие звёзды (метеоры) на ночном небе, красный «Ночной режим» интерфейса (Night Vision), реалистичный звук затвора при съёмке кадра и виброотклик (Haptic Feedback) с переключателями в «Настройках».<br>
             <strong>v5.9</strong> — В «Настройки» добавлен переключатель прицела (перекрестия) в центре окуляра — удобно для чистых скриншотов и записи видео.<br>
             <strong>v5.8</strong> — При включённом видео-окуляре экран 3D-ноутбука на столике теперь показывает картинку с телескопа в реальном времени; убрана резкая белая кайма на кратерах Луны у терминатора.<br>
@@ -4321,67 +4358,203 @@
     document.getElementById('shotModal').addEventListener('click', (e) => {
       if (e.target.id === 'shotModal') e.currentTarget.classList.remove('open');
     });
-    let feedbackKind = 'idea';
-    function openFeedbackModal(kind) {
-      feedbackKind = kind;
-      const m = document.getElementById('feedbackModal');
-      const title = document.getElementById('feedbackModalTitle');
-      const input = document.getElementById('feedbackInput');
-      const meta = document.getElementById('feedbackMetaInfo');
-      if (kind === 'bug') {
-        title.textContent = '🐞 Баги / проблемы';
-        title.style.color = '#fca5a5';
-        input.placeholder = 'Опиши проблему: что нажал, на каком объекте или окуляре случился баг...';
-      } else {
-        title.textContent = '💡 Предложить идею';
-        title.style.color = '#7dd3fc';
-        input.placeholder = 'Какой объект, телескоп или фишку хочешь увидеть в AgentScope 3D?';
+    const FB_AS_URL = 'https://agenttap-9600c-default-rtdb.europe-west1.firebasedatabase.app';
+    let currentIdeaTab = 'voting';
+    let currentBugTab = 'new';
+    let cachedIdeas = JSON.parse(localStorage.getItem('ss_ideas_cache') || '[]');
+    let cachedBugs = JSON.parse(localStorage.getItem('ss_bugs_cache') || '[]');
+    let votedIdeas = JSON.parse(localStorage.getItem('ss_voted_ideas') || '[]');
+    let votedBugs = JSON.parse(localStorage.getItem('ss_voted_bugs') || '[]');
+
+    function getTgAuthor() {
+      try {
+        const u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+        if (u) return u.username ? '@' + u.username : (u.first_name || 'Астроном');
+      } catch {}
+      return 'Астроном';
+    }
+    function escHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    async function loadBoardData(kind) {
+      const node = kind === 'idea' ? 'agentscope_ideas' : 'agentscope_bugs';
+      try {
+        const res = await fetch(`${FB_AS_URL}/${node}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          const arr = data ? Object.entries(data).map(([id, v]) => ({ id, ...v })) : [];
+          if (kind === 'idea') {
+            cachedIdeas = arr;
+            localStorage.setItem('ss_ideas_cache', JSON.stringify(arr));
+          } else {
+            cachedBugs = arr;
+            localStorage.setItem('ss_bugs_cache', JSON.stringify(arr));
+          }
+        }
+      } catch {}
+      if (kind === 'idea') renderIdeasList();
+      else renderBugsList();
+    }
+    function renderIdeasList() {
+      const box = document.getElementById('ideasList');
+      const items = cachedIdeas
+        .filter(x => (x.status || 'voting') === currentIdeaTab)
+        .sort((a, b) => (b.votes || 0) - (a.votes || 0) || (b.ts || 0) - (a.ts || 0));
+      if (!items.length) {
+        box.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px 8px;">В этом разделе пока нет идей.</div>';
+        return;
       }
-      input.value = '';
+      box.innerHTML = items.map(it => {
+        const voted = votedIdeas.includes(it.id);
+        return `<div class="fb-item">
+          <div class="fb-item-txt">${escHtml(it.text)}</div>
+          <div class="fb-item-foot">
+            <span>${escHtml(it.author || 'Астроном')}</span>
+            <button class="fb-vote-btn ${voted ? 'voted' : ''}" data-vote-idea="${escHtml(it.id)}">👍 ${it.votes || 0}</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function renderBugsList() {
+      const box = document.getElementById('bugsList');
+      const items = cachedBugs
+        .filter(x => (x.status || 'new') === currentBugTab)
+        .sort((a, b) => (b.votes || 0) - (a.votes || 0) || (b.ts || 0) - (a.ts || 0));
+      if (!items.length) {
+        box.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px 8px;">В этом разделе пока нет сообщений.</div>';
+        return;
+      }
+      box.innerHTML = items.map(it => {
+        const voted = votedBugs.includes(it.id);
+        return `<div class="fb-item">
+          <div class="fb-item-txt">${escHtml(it.text)}</div>
+          <div class="fb-item-foot">
+            <span>${escHtml(it.meta || '')}</span>
+            <button class="fb-vote-btn ${voted ? 'voted' : ''}" data-vote-bug="${escHtml(it.id)}">+1 (${it.votes || 0})</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    async function publishBoardItem(kind) {
+      const inp = document.getElementById(kind === 'idea' ? 'ideaInput' : 'bugInput');
+      const text = (inp.value || '').trim();
+      if (text.length < 3) return showToast('✏️ Напиши хотя бы пару слов');
       const sc = getScope();
       const ep = getEyepiece();
-      meta.textContent = `Прикрепится к сообщению: v${APP_VERSION} • ${sc.name} • ${ep.label}`;
-      m.classList.add('open');
+      const item = {
+        text,
+        author: getTgAuthor(),
+        status: kind === 'idea' ? 'voting' : 'new',
+        votes: 1,
+        ts: Date.now(),
+        meta: kind === 'bug' ? `v${APP_VERSION} • ${sc.name} • ${ep.label}` : `v${APP_VERSION}`
+      };
+      inp.value = '';
+      triggerHaptic('success');
+      const node = kind === 'idea' ? 'agentscope_ideas' : 'agentscope_bugs';
+      let savedId = 'local_' + Date.now();
+      try {
+        const res = await fetch(`${FB_AS_URL}/${node}.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item)
+        });
+        if (res.ok) {
+          const j = await res.json();
+          if (j && j.name) savedId = j.name;
+        }
+      } catch {}
+      if (kind === 'idea') {
+        cachedIdeas.unshift({ id: savedId, ...item });
+        votedIdeas.push(savedId);
+        localStorage.setItem('ss_ideas_cache', JSON.stringify(cachedIdeas));
+        localStorage.setItem('ss_voted_ideas', JSON.stringify(votedIdeas));
+        currentIdeaTab = 'voting';
+        document.querySelectorAll('#ideaTabs .fb-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'voting'));
+        renderIdeasList();
+        showToast('💡 Идея опубликована!');
+      } else {
+        cachedBugs.unshift({ id: savedId, ...item });
+        votedBugs.push(savedId);
+        localStorage.setItem('ss_bugs_cache', JSON.stringify(cachedBugs));
+        localStorage.setItem('ss_voted_bugs', JSON.stringify(votedBugs));
+        currentBugTab = 'new';
+        document.querySelectorAll('#bugTabs .fb-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'new'));
+        renderBugsList();
+        showToast('🐞 Отправлено! Спасибо за репорт');
+      }
     }
+    async function toggleBoardVote(kind, id) {
+      const votedArr = kind === 'idea' ? votedIdeas : votedBugs;
+      if (votedArr.includes(id)) return showToast('Ты уже проголосовал');
+      const list = kind === 'idea' ? cachedIdeas : cachedBugs;
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      item.votes = (item.votes || 0) + 1;
+      votedArr.push(id);
+      triggerHaptic('light');
+      if (kind === 'idea') {
+        localStorage.setItem('ss_ideas_cache', JSON.stringify(cachedIdeas));
+        localStorage.setItem('ss_voted_ideas', JSON.stringify(votedIdeas));
+        renderIdeasList();
+      } else {
+        localStorage.setItem('ss_bugs_cache', JSON.stringify(cachedBugs));
+        localStorage.setItem('ss_voted_bugs', JSON.stringify(votedBugs));
+        renderBugsList();
+      }
+      if (!id.startsWith('local_')) {
+        const node = kind === 'idea' ? 'agentscope_ideas' : 'agentscope_bugs';
+        fetch(`${FB_AS_URL}/${node}/${id}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ votes: item.votes })
+        }).catch(() => {});
+      }
+    }
+
     document.getElementById('aboutContent').addEventListener('click', (e) => {
       if (!e.target || !e.target.closest) return;
       if (e.target.closest('#openTechLogBtn')) {
         document.getElementById('techLogModal').classList.add('open');
       } else if (e.target.closest('#openIdeaBtn')) {
-        openFeedbackModal('idea');
+        triggerHaptic('light');
+        document.getElementById('ideasModal').classList.add('open');
+        renderIdeasList();
+        loadBoardData('idea');
       } else if (e.target.closest('#openBugBtn')) {
-        openFeedbackModal('bug');
+        triggerHaptic('light');
+        document.getElementById('bugsModal').classList.add('open');
+        renderBugsList();
+        loadBoardData('bug');
       }
     });
-    document.getElementById('closeFeedbackBtn').addEventListener('click', () => {
-      document.getElementById('feedbackModal').classList.remove('open');
+    document.getElementById('closeIdeasBtn').addEventListener('click', () => document.getElementById('ideasModal').classList.remove('open'));
+    document.getElementById('ideasModal').addEventListener('click', (e) => { if (e.target.id === 'ideasModal') e.currentTarget.classList.remove('open'); });
+    document.getElementById('closeBugsBtn').addEventListener('click', () => document.getElementById('bugsModal').classList.remove('open'));
+    document.getElementById('bugsModal').addEventListener('click', (e) => { if (e.target.id === 'bugsModal') e.currentTarget.classList.remove('open'); });
+    document.getElementById('publishIdeaBtn').addEventListener('click', () => publishBoardItem('idea'));
+    document.getElementById('publishBugBtn').addEventListener('click', () => publishBoardItem('bug'));
+    document.getElementById('ideaTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.fb-tab');
+      if (!btn) return;
+      currentIdeaTab = btn.dataset.tab;
+      document.querySelectorAll('#ideaTabs .fb-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderIdeasList();
     });
-    document.getElementById('feedbackModal').addEventListener('click', (e) => {
-      if (e.target.id === 'feedbackModal') e.target.classList.remove('open');
+    document.getElementById('bugTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.fb-tab');
+      if (!btn) return;
+      currentBugTab = btn.dataset.tab;
+      document.querySelectorAll('#bugTabs .fb-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderBugsList();
     });
-    document.getElementById('sendFeedbackBtn').addEventListener('click', () => {
-      const txt = (document.getElementById('feedbackInput').value || '').trim();
-      if (!txt) return showToast('✏️ Напиши пару слов перед отправкой');
-      const sc = getScope();
-      const ep = getEyepiece();
-      const tag = feedbackKind === 'bug' ? '🐞 БАГ / ПРОБЛЕМА' : '💡 ИДЕЯ';
-      const payload = `${tag} (AgentScope 3D v${APP_VERSION})\nКонфиг: ${sc.name} • ${ep.label}\n\n${txt}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(payload).catch(() => {});
-      }
-      triggerHaptic('success');
-      document.getElementById('feedbackModal').classList.remove('open');
-      showToast('✅ Скопировано! Вставь в комментарии @AgentTapChannel');
-      const tgUrl = 'https://t.me/AgentTapChannel';
-      try {
-        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
-          window.Telegram.WebApp.openTelegramLink(tgUrl);
-        } else {
-          window.open(tgUrl, '_blank');
-        }
-      } catch {
-        window.open(tgUrl, '_blank');
-      }
+    document.getElementById('ideasList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-vote-idea]');
+      if (btn) toggleBoardVote('idea', btn.dataset.voteIdea);
+    });
+    document.getElementById('bugsList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-vote-bug]');
+      if (btn) toggleBoardVote('bug', btn.dataset.voteBug);
     });
     document.getElementById('closeTechLogBtn').addEventListener('click', () => {
       document.getElementById('techLogModal').classList.remove('open');

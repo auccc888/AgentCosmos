@@ -621,7 +621,7 @@
       <div class="brand">
         <div class="brand-icon">🔭</div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill">v4.0</span>
+        <span class="ver-pill" id="appVersionBadge">v5.8</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;">🛡️</button>
@@ -655,6 +655,11 @@
         </div>
 
         <div class="scope-controls">
+          <div id="nakedEyeControls" style="display:flex;gap:6px;align-items:center;">
+            <button class="sec-btn" id="toggleSteerScopeBtn" style="flex:1;padding:8px 8px;font-size:11.5px;">🕹️ Наводить телескоп: ВЫКЛ</button>
+            <button class="sec-btn" id="openGoToNakedBtn" style="flex:0 0 auto;padding:8px 11px;font-size:11.5px;">🎯 GoTo</button>
+            <button class="sec-btn" id="stopGoToBtn" style="display:none;flex:0 0 auto;padding:8px 11px;font-size:11.5px;border-color:rgba(244,63,94,0.65);color:#fda4af;">⏹️ Стоп</button>
+          </div>
           <button class="view-mode-btn" id="toggleViewModeBtn">🔭 Смотреть в телескоп</button>
           <div id="scopeOnlyControls" style="display:flex;flex-direction:column;gap:7px;">
             <div class="eyepiece-row" id="eyepieceBar"></div>
@@ -769,8 +774,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '4.8';
-    const LAST_UPDATED_AT = '09.12.2026 18:52';
+    const APP_VERSION = '5.8';
+    const LAST_UPDATED_AT = '09.12.2026 19:50';
 
     function isOwnerAdmin() {
       const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -867,10 +872,10 @@
       { id: 'venus', az: -14, alt: 22, reqTier: 1, idealFocus: 49, reward: 115, color: 0xfef3c7, radius: 0.018,
         name: { ru: 'Венера', ua: 'Венера', en: 'Venus' },
         fact: { ru: 'Ярчайшая планета — в телескоп отлично видны её серпы и фазы.', ua: 'Найяскравіша планета — у телескоп добре видно її серпи та фази.', en: 'Brightest planet — shows clear phases like the Moon.' } },
-      { id: 'mercury', az: -24, alt: 14, reqTier: 2, idealFocus: 54, reward: 150, color: 0xcbd5e1, radius: 0.005,
+      { id: 'mercury', az: -24, alt: 14, reqTier: 2, idealFocus: 54, reward: 150, color: 0xcbd5e1, radius: 0.011,
         name: { ru: 'Меркурий', ua: 'Меркурій', en: 'Mercury' },
         fact: { ru: 'Ближайшая к Солнцу планета с кратерами и быстрой сменой фаз.', ua: 'Найближча до Сонця планета з кратерами та швидкою зміною фаз.', en: 'Closest planet to the Sun with craters and rapid phases.' } },
-      { id: 'mars', az: -38, alt: 28, reqTier: 2, idealFocus: 58, reward: 165, color: 0xf87171, radius: 0.010,
+      { id: 'mars', az: -38, alt: 28, reqTier: 2, idealFocus: 58, reward: 165, color: 0xf87171, radius: 0.017,
         name: { ru: 'Марс', ua: 'Марс', en: 'Mars' },
         fact: { ru: 'Красная планета с полярными шапками и тёмными плато.', ua: 'Червона планета з полярними шапками та темними плато.', en: 'The Red Planet with polar ice caps and dark plains.' } },
       { id: 'jupiter', az: 48, alt: 44, reqTier: 3, idealFocus: 68, reward: 290, color: 0xfdba74, radius: 0.020, hasMoons: true,
@@ -879,13 +884,13 @@
       { id: 'saturn', az: -55, alt: 48, reqTier: 3, idealFocus: 74, reward: 380, color: 0xfde047, radius: 0.010, hasRings: true,
         name: { ru: 'Сатурн', ua: 'Сатурн', en: 'Saturn' },
         fact: { ru: 'В 25мм — золотистая звёздочка, в 10мм/4мм видны кольца и щель Кассини.', ua: 'У 25мм — золотиста зірочка, у 10мм/4мм видно кільця та щілину Кассіні.', en: 'Golden star at 25mm; icy rings & Cassini Division at 10mm/4mm.' } },
-      { id: 'uranus', az: 32, alt: 54, reqTier: 4, idealFocus: 79, reward: 520, color: 0x67e8f9, radius: 0.0045,
+      { id: 'uranus', az: 32, alt: 54, reqTier: 4, idealFocus: 79, reward: 520, color: 0x67e8f9, radius: 0.0105,
         name: { ru: 'Уран', ua: 'Уран', en: 'Uranus' },
         fact: { ru: 'Ледяной гигант бирюзового цвета, вращающийся «на боку».', ua: 'Крижаний гігант бірюзового кольору, що обертається «на боці».', en: 'Pale cyan ice giant tilted sideways on its axis.' } },
-      { id: 'neptune', az: -42, alt: 58, reqTier: 4, idealFocus: 83, reward: 620, color: 0x3b82f6, radius: 0.0032,
+      { id: 'neptune', az: -42, alt: 58, reqTier: 4, idealFocus: 83, reward: 620, color: 0x3b82f6, radius: 0.0075,
         name: { ru: 'Нептун', ua: 'Нептун', en: 'Neptune' },
         fact: { ru: 'Самая далёкая крупная планета с глубоким синим цветом и штормами.', ua: 'Найдальша велика планета з глибоким синім кольором і штормами.', en: 'Deep-blue ice giant with supersonic winds.' } },
-      { id: 'pluto', az: 64, alt: 50, reqTier: 5, idealFocus: 89, reward: 1100, color: 0xd6d3d1, radius: 0.0022,
+      { id: 'pluto', az: 64, alt: 50, reqTier: 5, idealFocus: 89, reward: 1100, color: 0xd6d3d1, radius: 0.0115,
         name: { ru: 'Плутон', ua: 'Плутон', en: 'Pluto' },
         fact: { ru: 'Карликовая планета пояса Койпера со светлым ледяным «сердцем» Томбо.', ua: 'Карликова планета поясу Койпера зі світлим крижаним «серцем» Томбо.', en: 'Kuiper belt dwarf planet with the bright Tombaugh Regio heart.' } },
       { id: 'orion', az: 6, alt: 62, reqTier: 4, idealFocus: 85, reward: 650, color: 0xc084fc, radius: 0.55, isNebula: true,
@@ -1045,6 +1050,11 @@
     function getScope() { return TELESCOPES.find(s => s.id === equippedScope) || TELESCOPES[0]; }
     function getEp() { return EYEPIECES.find(e => e.id === equippedEp) || EYEPIECES[0]; }
 
+    function getMaxUsefulMag(sc = getScope(), locId = equippedLocation) {
+      const baseMult = sc.tier <= 1 ? 1.5 : sc.tier === 2 ? 1.8 : 2.0;
+      const locMult = locId === 'orbit' ? 1.35 : locId === 'mountain' ? 1.1 : locId === 'balcony' ? 0.85 : 1.0;
+      return Math.round(sc.aperture * baseMult * locMult);
+    }
     function getMagnification() {
       const sc = getScope();
       const ep = getEp();
@@ -1064,6 +1074,13 @@
 
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
     let camAz = 14;   // degrees (-110 .. 110)
+    let scopeAz = 14, scopeAlt = 26;
+    let visualCamAz = 14, visualCamAlt = 14;
+    let visualScopeAz = 14, visualScopeAlt = 26;
+    let manualSteerMode = false;
+    let isGoToSlewing = false;
+    let gotoTargetName = '';
+    let gotoEndMs = 0;
     let camAlt = 14;  // degrees (8 .. 78)
     let focusVal = 50;
     let nakedEyeMode = true; // Start looking at the night sky with naked eye!
@@ -1573,7 +1590,34 @@
       dovetail.position.set(0, -tRadius - 0.01, 0);
       scopeTubePivot.add(dovetail);
 
-      const frontRing = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.06, tRadius * 1.06, 0.075, 24), metalOrange);
+      // Top carry handle / accessory rail + brass dovetail locking knobs
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, tLen * 0.42), metalDark);
+      topRail.position.set(0, tRadius + 0.032, 0);
+      scopeTubePivot.add(topRail);
+      [-tLen * 0.16, tLen * 0.16].forEach(rz => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.028, 8), metalSilver);
+        post.position.set(0, tRadius + 0.016, rz);
+        scopeTubePivot.add(post);
+      });
+      const brassKnobMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.85 });
+      [-0.08, 0.08].forEach(kz => {
+        const lockKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.032, 10), brassKnobMat);
+        lockKnob.rotation.z = Math.PI / 2;
+        lockKnob.position.set(0.036, -tRadius - 0.01, kz);
+        scopeTubePivot.add(lockKnob);
+      });
+
+      // Realistic Dew Shield (Бленда) + recessed orange accent ring
+      const dewLen = tLen * 0.22;
+      const dewShield = new THREE.Mesh(
+        new THREE.CylinderGeometry(tRadius * 1.05, tRadius * 1.02, dewLen, 28, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.55, metalness: 0.4, side: THREE.DoubleSide })
+      );
+      dewShield.rotation.x = Math.PI / 2;
+      dewShield.position.z = -tLen * 0.5 - dewLen * 0.45;
+      scopeTubePivot.add(dewShield);
+
+      const frontRing = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.06, tRadius * 1.06, 0.045, 24), metalOrange);
       frontRing.rotation.x = Math.PI / 2;
       frontRing.position.z = -tLen * 0.5;
       scopeTubePivot.add(frontRing);
@@ -1632,15 +1676,25 @@
         scopeTubePivot.add(diag);
       }
 
-      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.075, 12), metalSilver);
+      // Dual-speed Crayford focuser (coarse silver wheel + 1:10 brass fine knob)
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.082, 14), metalSilver);
+      const fineKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.098, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.85 }));
       if (isNewt) {
-        knob.rotation.x = Math.PI / 2;
+        knob.rotation.x = fineKnob.rotation.x = Math.PI / 2;
         knob.position.set(-tRadius - 0.035, 0.02, -tLen * 0.34);
+        fineKnob.position.copy(knob.position);
       } else {
-        knob.rotation.z = Math.PI / 2;
+        knob.rotation.z = fineKnob.rotation.z = Math.PI / 2;
         knob.position.set(0, -0.025, tLen * 0.5 + 0.04);
+        fineKnob.position.copy(knob.position);
       }
-      scopeTubePivot.add(knob);
+      scopeTubePivot.add(knob, fineKnob);
+
+      // Rear mirror cell / cooling fan housing
+      const rearCell = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.02, tRadius * 0.96, 0.045, 24), metalDark);
+      rearCell.rotation.x = Math.PI / 2;
+      rearCell.position.z = tLen * 0.5 + 0.012;
+      scopeTubePivot.add(rearCell);
 
       scopeFocuserBarlowMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.020, 0.020, 0.080, 14),
@@ -1865,7 +1919,8 @@
       buildRareEventMesh(activeRareEvent);
       const c = getObjectCoords(activeRareEvent);
       showToast(`🌠 ${activeRareEvent.name[currentLang]}! Az ${c.az.toFixed(0)}° / Alt ${c.alt.toFixed(0)}°`);
-      updateAllUI();
+      const vb = document.getElementById('appVersionBadge'); if (vb) vb.textContent = 'v' + APP_VERSION;
+    updateAllUI();
     }
     setInterval(() => {
       if (!activeRareEvent) spawnRareEvent();
@@ -1945,6 +2000,219 @@
         freq *= 2;
       }
       return val / norm;
+    }
+
+    function makeHiResPlutoMap(maxTex) {
+      const W = maxTex >= 4096 ? 4096 : 2048;
+      const H = W / 2;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+
+      // Warm tan-ochre upper crust matching New Horizons
+      const baseGrad = g.createLinearGradient(0, 0, 0, H);
+      baseGrad.addColorStop(0, '#c6a584');
+      baseGrad.addColorStop(0.32, '#d5b38f');
+      baseGrad.addColorStop(0.66, '#b08660');
+      baseGrad.addColorStop(1, '#8c6747');
+      g.fillStyle = baseGrad;
+      g.fillRect(0, 0, W, H);
+
+      const seedRng = (s) => {
+        let x = Math.sin(s * 12.9898 + 78.233) * 43758.5453;
+        return x - Math.floor(x);
+      };
+      for (let i = 0; i < 520; i++) {
+        const px = seedRng(i * 3 + 1) * W;
+        const py = seedRng(i * 3 + 2) * H;
+        const pr = (0.012 + seedRng(i * 3 + 3) * 0.06) * H;
+        const dark = seedRng(i * 5 + 7) > 0.42;
+        const rg = g.createRadialGradient(px, py, 0, px, py, pr);
+        rg.addColorStop(0, dark ? 'rgba(72, 44, 24, 0.28)' : 'rgba(238, 214, 186, 0.24)');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg;
+        g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+      }
+
+      // Deep dark espresso-brown Cthulhu Macula across lower-left quadrant (u=0.30..0.52, v=0.52..0.88)
+      g.save();
+      const cthuluBlobs = [
+        [0.43, 0.68, 0.12, 0.11, -0.2],
+        [0.37, 0.70, 0.13, 0.11, 0.15],
+        [0.31, 0.64, 0.11, 0.09, -0.1],
+        [0.47, 0.76, 0.10, 0.08, 0.2],
+        [0.50, 0.82, 0.10, 0.06, 0.05],
+        [0.41, 0.80, 0.12, 0.08, -0.15]
+      ];
+      cthuluBlobs.forEach(([ux, vy, rx, ry, rot]) => {
+        g.save();
+        g.translate(ux * W, vy * H);
+        g.rotate(rot);
+        g.scale(1, ry / rx);
+        const cg = g.createRadialGradient(0, 0, rx * W * 0.18, 0, 0, rx * W);
+        cg.addColorStop(0, 'rgba(34, 14, 6, 0.97)');
+        cg.addColorStop(0.62, 'rgba(54, 25, 12, 0.90)');
+        cg.addColorStop(1, 'rgba(54, 25, 12, 0)');
+        g.fillStyle = cg;
+        g.beginPath(); g.arc(0, 0, rx * W, 0, Math.PI * 2); g.fill();
+        g.restore();
+      });
+      for (let i = 0; i < 950; i++) {
+        const u = 0.26 + seedRng(i * 7 + 11) * 0.27;
+        const v = 0.52 + seedRng(i * 7 + 12) * 0.34;
+        const r = (0.002 + seedRng(i * 7 + 13) * 0.014) * H;
+        g.fillStyle = seedRng(i * 11) > 0.28 ? 'rgba(32, 13, 5, 0.68)' : 'rgba(130, 86, 54, 0.32)';
+        g.beginPath(); g.arc(u * W, v * H, r, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+
+      // Huge, crisp Tombaugh Regio Heart on lower-right (u=0.49..0.67, v=0.42..0.79)
+      g.save();
+      const hx = 0.555 * W, hy = 0.59 * H;
+      const hHalo = g.createRadialGradient(hx, hy, H * 0.06, hx, hy, H * 0.28);
+      hHalo.addColorStop(0, 'rgba(246, 232, 214, 0.55)');
+      hHalo.addColorStop(1, 'rgba(246, 232, 214, 0)');
+      g.fillStyle = hHalo;
+      g.beginPath(); g.arc(hx, hy, H * 0.28, 0, Math.PI * 2); g.fill();
+
+      // Left smooth cream lobe (Sputnik Planitia)
+      g.save();
+      g.beginPath();
+      g.moveTo(0.498 * W, 0.48 * H);
+      g.bezierCurveTo(0.468 * W, 0.52 * H, 0.468 * W, 0.65 * H, 0.502 * W, 0.72 * H);
+      g.bezierCurveTo(0.522 * W, 0.765 * H, 0.548 * W, 0.785 * H, 0.562 * W, 0.75 * H);
+      g.bezierCurveTo(0.568 * W, 0.67 * H, 0.558 * W, 0.55 * H, 0.544 * W, 0.50 * H);
+      g.bezierCurveTo(0.525 * W, 0.465 * H, 0.508 * W, 0.465 * H, 0.498 * W, 0.48 * H);
+      g.closePath();
+      const leftGrad = g.createRadialGradient(0.518 * W, 0.60 * H, H * 0.02, 0.518 * W, 0.60 * H, H * 0.18);
+      leftGrad.addColorStop(0, '#f8ecdc');
+      leftGrad.addColorStop(0.76, '#ebd7be');
+      leftGrad.addColorStop(1, '#d3b695');
+      g.fillStyle = leftGrad;
+      g.fill();
+      g.restore();
+
+      // Right highland lobe of the heart
+      g.save();
+      g.beginPath();
+      g.moveTo(0.542 * W, 0.515 * H);
+      g.bezierCurveTo(0.576 * W, 0.47 * H, 0.625 * W, 0.50 * H, 0.630 * W, 0.58 * H);
+      g.bezierCurveTo(0.632 * W, 0.665 * H, 0.596 * W, 0.74 * H, 0.555 * W, 0.77 * H);
+      g.bezierCurveTo(0.542 * W, 0.715 * H, 0.534 * W, 0.585 * H, 0.542 * W, 0.515 * H);
+      g.closePath();
+      const rightGrad = g.createRadialGradient(0.585 * W, 0.60 * H, H * 0.02, 0.585 * W, 0.60 * H, H * 0.17);
+      rightGrad.addColorStop(0, '#f0dcc5');
+      rightGrad.addColorStop(0.75, '#dcc1a2');
+      rightGrad.addColorStop(1, 'rgba(196, 162, 130, 0.42)');
+      g.fillStyle = rightGrad;
+      g.fill();
+      g.restore();
+
+      for (let i = 0; i < 240; i++) {
+        const u = 0.545 + seedRng(i * 13 + 3) * 0.075;
+        const v = 0.50 + seedRng(i * 13 + 4) * 0.24;
+        const r = (0.002 + seedRng(i * 13 + 5) * 0.006) * H;
+        g.fillStyle = 'rgba(148, 110, 78, 0.22)';
+        g.beginPath(); g.arc(u * W, v * H, r, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+
+      // Crisp 4K craters across upper & side highlands
+      for (let i = 0; i < 1400; i++) {
+        const u = seedRng(i * 17 + 1);
+        const v = 0.06 + seedRng(i * 17 + 2) * 0.88;
+        if (u > 0.475 && u < 0.56 && v > 0.48 && v < 0.74) continue;
+        const cr = (0.0016 + Math.pow(seedRng(i * 17 + 3), 2.5) * 0.017) * H;
+        const cx = u * W, cy = v * H;
+        g.fillStyle = 'rgba(48, 28, 16, 0.46)';
+        g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(244, 224, 198, 0.36)';
+        g.lineWidth = Math.max(1, cr * 0.22);
+        g.beginPath(); g.arc(cx - cr * 0.12, cy - cr * 0.12, cr * 0.96, -Math.PI * 0.8, Math.PI * 0.25); g.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(c);
+      map.wrapS = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+      map.minFilter = THREE.LinearMipmapLinearFilter;
+      map.magFilter = THREE.LinearFilter;
+      return { map, bumpMap: null };
+    }
+
+    function makeHiResUranusMap(maxTex) {
+      const W = maxTex >= 4096 ? 2048 : 1024;
+      const H = W / 2;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+
+      // Deep cyan-teal base
+      const base = g.createLinearGradient(0, 0, W, H);
+      base.addColorStop(0, '#0284c7');
+      base.addColorStop(0.45, '#06b6d4');
+      base.addColorStop(0.75, '#0ea5e9');
+      base.addColorStop(1, '#0284c7');
+      g.fillStyle = base;
+      g.fillRect(0, 0, W, H);
+
+      // Bright cyan polar/left-limb glow centered around u=0.40..0.46 (visible on left side of disk)
+      const cyanGlow = g.createRadialGradient(0.42 * W, 0.48 * H, H * 0.04, 0.42 * W, 0.48 * H, H * 0.36);
+      cyanGlow.addColorStop(0, 'rgba(103, 232, 249, 0.95)');
+      cyanGlow.addColorStop(0.45, 'rgba(34, 211, 238, 0.65)');
+      cyanGlow.addColorStop(1, 'rgba(6, 182, 212, 0)');
+      g.fillStyle = cyanGlow;
+      g.fillRect(0, 0, W, H);
+
+      // Vivid magenta-violet aurora / infrared glow on lower-right side (centered around u=0.56, v=0.56)
+      g.save();
+      g.globalCompositeOperation = 'screen';
+      const magGlow = g.createRadialGradient(0.56 * W, 0.56 * H, H * 0.03, 0.56 * W, 0.56 * H, H * 0.34);
+      magGlow.addColorStop(0, 'rgba(244, 114, 182, 0.96)');
+      magGlow.addColorStop(0.42, 'rgba(217, 70, 239, 0.72)');
+      magGlow.addColorStop(0.78, 'rgba(147, 51, 234, 0.32)');
+      magGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = magGlow;
+      g.fillRect(0, 0, W, H);
+
+      // Subtle bright methane cloud spots near limb
+      [[0.49, 0.36, 0.015], [0.61, 0.62, 0.014], [0.54, 0.71, 0.018], [0.43, 0.43, 0.022]].forEach(([ux, vy, rad]) => {
+        const sg = g.createRadialGradient(ux * W, vy * H, 0, ux * W, vy * H, rad * H);
+        sg.addColorStop(0, 'rgba(224, 247, 250, 0.85)');
+        sg.addColorStop(1, 'rgba(224, 247, 250, 0)');
+        g.fillStyle = sg;
+        g.beginPath(); g.arc(ux * W, vy * H, rad * H, 0, Math.PI * 2); g.fill();
+      });
+      g.restore();
+
+      const map = new THREE.CanvasTexture(c);
+      map.wrapS = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+      map.minFilter = THREE.LinearMipmapLinearFilter;
+      map.magFilter = THREE.LinearFilter;
+      return { map, bumpMap: null };
+    }
+
+    function makeUranusRingTexture() {
+      const W = 512, H = 8;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      for (let x = 0; x < W; x++) {
+        const t = x / W;
+        let a = 0;
+        if (t > 0.89 && t < 0.955) {
+          // Bright sharp Epsilon ring
+          a = 0.92 * Math.sin(((t - 0.89) / 0.065) * Math.PI);
+        } else if (t > 0.68 && t < 0.72) {
+          a = 0.28;
+        } else if (t > 0.50 && t < 0.54) {
+          a = 0.22;
+        } else if (t > 0.32 && t < 0.36) {
+          a = 0.16;
+        } else if (t > 0.15 && t < 0.86) {
+          a = 0.04 + 0.03 * Math.sin(t * 140);
+        }
+        g.fillStyle = `rgba(224, 244, 255, ${a.toFixed(3)})`;
+        g.fillRect(x, 0, 1, H);
+      }
+      return new THREE.CanvasTexture(c);
     }
 
     function makePlanetMaps(id) {
@@ -2099,31 +2367,33 @@
             h = 0.5;
           } else if (id === 'pluto') {
             const terrain = fbmSeamless(u, v, 8, 5, 601);
-            const detail = fbmSeamless(u, v, 28, 3, 619);
-            // Pale tan-ochre icy crust
-            r = 178 + terrain * 46 + (detail - 0.5) * 24;
-            gr = 152 + terrain * 42 + (detail - 0.5) * 20;
-            b = 132 + terrain * 38 + (detail - 0.5) * 18;
-            // Dark reddish-brown Cthulhu Macula belt along southern equator
-            let duBelt = u - 0.36; if (duBelt > 0.5) duBelt -= 1; if (duBelt < -0.5) duBelt += 1;
-            const beltMask = Math.max(0, 1 - Math.hypot(duBelt * 2.6, (v - 0.60) * 6.5));
-            const tholin = Math.pow(beltMask, 1.3) * (0.7 + terrain * 0.3);
-            r = r * (1 - tholin) + 86 * tholin;
-            gr = gr * (1 - tholin) + 42 * tholin;
-            b = b * (1 - tholin) + 32 * tholin;
-            // Iconic bright nitrogen-ice Heart (Sputnik Planitia / Tombaugh Regio)
-            let du = u - 0.50; if (du > 0.5) du -= 1; if (du < -0.5) du += 1;
-            const dv = v - 0.49;
-            const lobeL = Math.hypot((du + 0.035) * 8.5, (dv - 0.01) * 6.2);
-            const lobeR = Math.hypot((du - 0.04) * 7.8, (dv + 0.015) * 6.8);
-            const heartMask = Math.max(0, 1 - Math.min(lobeL, lobeR));
+            const detail = fbmSeamless(u, v, 32, 3, 619);
+            // Warm tan-ochre New Horizons icy crust
+            r = 188 + terrain * 42 + (detail - 0.5) * 26;
+            gr = 158 + terrain * 36 + (detail - 0.5) * 22;
+            b = 128 + terrain * 30 + (detail - 0.5) * 18;
+            // Deep espresso-brown Cthulhu Macula across lower-left equatorial belt
+            let duBelt = u - 0.42; if (duBelt > 0.5) duBelt -= 1; if (duBelt < -0.5) duBelt += 1;
+            const beltNoise = (terrain - 0.5) * 0.06;
+            const beltMask = Math.max(0, 1 - Math.hypot((duBelt + beltNoise) * 2.4, (v - 0.64 + beltNoise) * 5.2));
+            const tholin = Math.pow(beltMask, 1.15) * (0.82 + terrain * 0.18);
+            r = r * (1 - tholin) + 64 * tholin;
+            gr = gr * (1 - tholin) + 34 * tholin;
+            b = b * (1 - tholin) + 20 * tholin;
+            // Iconic bright cream Tombaugh Regio Heart (Sputnik Planitia) on lower-right
+            let du = u - 0.55; if (du > 0.5) du -= 1; if (du < -0.5) du += 1;
+            const dv = v - 0.57;
+            const lobeL = Math.hypot((du + 0.032) * 8.2, (dv + 0.01) * 5.6);
+            const lobeR = Math.hypot((du - 0.038) * 7.6, (dv - 0.01) * 6.0);
+            const tip = Math.hypot(du * 9.5, (dv - 0.075) * 7.2);
+            const heartMask = Math.max(0, 1 - Math.min(lobeL, lobeR, tip));
             if (heartMask > 0) {
-              const m = Math.pow(heartMask, 0.55);
-              r = r * (1 - m) + 242 * m;
-              gr = gr * (1 - m) + 234 * m;
-              b = b * (1 - m) + 216 * m;
+              const m = Math.pow(heartMask, 0.48);
+              r = r * (1 - m) + 238 * m;
+              gr = gr * (1 - m) + 216 * m;
+              b = b * (1 - m) + 188 * m;
             }
-            h = 0.4 + terrain * 0.4 + (detail - 0.5) * 0.2;
+            h = 0.4 + terrain * 0.4 + (detail - 0.5) * 0.25;
           } else if (id === 'saturn') {
             const turb = fbmSeamless(u, v, 8, 3, 211);
             const wv = v + (turb - 0.5) * 0.025;
@@ -2178,7 +2448,7 @@
           r = 165; gr = 152; b = 135;
         } else if (t < 0.58) {
           // B Ring (brightest, dense icy particles)
-          alpha = 0.78 + Math.sin((t - 0.16) * 20) * 0.12 + ripple;
+          alpha = 0.94 + Math.sin((t - 0.16) * 20) * 0.05 + ripple * 0.4;
           r = 242; gr = 224; b = 182;
         } else if (t < 0.65) {
           // Cassini Division (dark gap)
@@ -2189,7 +2459,7 @@
           if (t > 0.875 && t < 0.892) {
             alpha = 0.12;
           } else {
-            alpha = 0.56 + ripple * 0.8;
+            alpha = 0.82 + ripple * 0.4;
             r = 222; gr = 206; b = 174;
           }
         } else {
@@ -2247,71 +2517,96 @@
       if (obj.isNebula || obj.isGalaxy) {
         grp.lookAt(0, 0, 0);
         // Soft glowing nebula/galaxy sprite texture
-        const gCanvas = document.createElement('canvas'); gCanvas.width = 256; gCanvas.height = 256;
+        const gCanvas = document.createElement('canvas'); gCanvas.width = 512; gCanvas.height = 512;
         const gg = gCanvas.getContext('2d');
         if (obj.isGalaxy) {
-          // Andromeda M31: bright oval core + faint dusty spiral disc tilted naturally
+          // Photorealistic Andromeda M31: golden core, soft spiral arms, organic dust lanes + M32/M110 companions
           gg.save();
-          gg.translate(128, 128);
+          gg.translate(256, 256);
           gg.rotate(-0.42);
-          gg.scale(1.0, 0.36);
-          const outer = gg.createRadialGradient(0, 0, 4, 0, 0, 120);
-          outer.addColorStop(0, 'rgba(255, 248, 225, 0.98)');
-          outer.addColorStop(0.14, 'rgba(254, 235, 195, 0.78)');
-          outer.addColorStop(0.38, 'rgba(186, 210, 245, 0.32)');
-          outer.addColorStop(0.7, 'rgba(120, 165, 225, 0.12)');
-          outer.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          gg.fillStyle = outer;
+          gg.save();
+          gg.scale(1.0, 0.35);
+          for (let rRing = 185; rRing >= 45; rRing -= 26) {
+            const armG = gg.createRadialGradient(0, 0, rRing * 0.45, 0, 0, rRing);
+            armG.addColorStop(0, 'rgba(147, 197, 253, 0.05)');
+            armG.addColorStop(0.6, 'rgba(186, 214, 255, 0.22)');
+            armG.addColorStop(1, 'rgba(0,0,0,0)');
+            gg.fillStyle = armG;
+            gg.beginPath(); gg.arc(0, 0, rRing, 0, Math.PI * 2); gg.fill();
+          }
+          const core = gg.createRadialGradient(0, 0, 4, 0, 0, 120);
+          core.addColorStop(0, 'rgba(255, 248, 225, 0.98)');
+          core.addColorStop(0.22, 'rgba(254, 224, 175, 0.72)');
+          core.addColorStop(0.55, 'rgba(165, 195, 245, 0.24)');
+          core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          gg.fillStyle = core;
           gg.beginPath(); gg.arc(0, 0, 120, 0, Math.PI * 2); gg.fill();
-          // Subtle dark dust lane
-          gg.strokeStyle = 'rgba(8, 12, 24, 0.32)';
-          gg.lineWidth = 6;
-          gg.beginPath(); gg.ellipse(0, 16, 78, 36, 0, 0.1, Math.PI - 0.1); gg.stroke();
+
+          gg.globalCompositeOperation = 'destination-out';
+          for (let a = 0; a < 28; a++) {
+            const ang = (a / 28) * Math.PI * 2;
+            const dx = Math.cos(ang) * 110, dy = Math.sin(ang) * 110 + 14;
+            const dg = gg.createRadialGradient(dx, dy, 2, dx, dy, 24);
+            dg.addColorStop(0, 'rgba(0,0,0,0.42)');
+            dg.addColorStop(1, 'rgba(0,0,0,0)');
+            gg.fillStyle = dg;
+            gg.beginPath(); gg.arc(dx, dy, 24, 0, Math.PI * 2); gg.fill();
+          }
+          gg.restore();
+          [[-32, 62, 16], [58, -86, 20]].forEach(([cx, cy, cr]) => {
+            const cg = gg.createRadialGradient(cx, cy, 1, cx, cy, cr);
+            cg.addColorStop(0, 'rgba(255, 244, 220, 0.85)');
+            cg.addColorStop(0.45, 'rgba(220, 232, 255, 0.25)');
+            cg.addColorStop(1, 'rgba(0,0,0,0)');
+            gg.fillStyle = cg;
+            gg.beginPath(); gg.arc(cx, cy, cr, 0, Math.PI * 2); gg.fill();
+          });
           gg.restore();
         } else {
-          // Orion Nebula M42: wispy luminous gas cloud + bright Trapezium core
-          // Realistic Orion Nebula (M42): sweeping bat-wing filaments, dark Fish Mouth dust bay & 4 Trapezium stars
+          // Vivid Orion Nebula M42: H-alpha rose/magenta outer wings, teal-cyan ionized core, dust bay & Trapezium
           gg.save();
-          gg.translate(128, 128);
-          // Left & Right sweeping wings
-          [[-36, -12, -0.55], [38, -8, 0.52], [0, 32, 0.05]].forEach(([wx, wy, rot], idx) => {
+          gg.translate(256, 256);
+          [
+            [-68, -24, -0.52, 'rgba(236, 72, 153, 0.42)', 'rgba(168, 85, 247, 0.18)', 118],
+            [74, -18, 0.48, 'rgba(244, 114, 182, 0.40)', 'rgba(139, 92, 246, 0.16)', 114],
+            [0, 62, 0.08, 'rgba(192, 132, 252, 0.34)', 'rgba(99, 102, 241, 0.14)', 105],
+            [-18, 12, -0.2, 'rgba(56, 189, 248, 0.48)', 'rgba(34, 211, 238, 0.20)', 88]
+          ].forEach(([wx, wy, rot, c0, c1, rad]) => {
             gg.save();
             gg.translate(wx, wy);
             gg.rotate(rot);
-            gg.scale(1.45, 0.65);
-            const wg = gg.createRadialGradient(0, 0, 4, 0, 0, 62);
-            wg.addColorStop(0, idx < 2 ? 'rgba(175, 225, 240, 0.52)' : 'rgba(145, 195, 220, 0.34)');
-            wg.addColorStop(0.55, 'rgba(110, 165, 200, 0.16)');
+            gg.scale(1.42, 0.68);
+            const wg = gg.createRadialGradient(0, 0, 6, 0, 0, rad);
+            wg.addColorStop(0, c0);
+            wg.addColorStop(0.55, c1);
             wg.addColorStop(1, 'rgba(0,0,0,0)');
             gg.fillStyle = wg;
-            gg.beginPath(); gg.arc(0, 0, 62, 0, Math.PI * 2); gg.fill();
+            gg.beginPath(); gg.arc(0, 0, rad, 0, Math.PI * 2); gg.fill();
             gg.restore();
           });
-          // Bright Huygens central region
-          const core = gg.createRadialGradient(0, -2, 2, 0, -2, 42);
-          core.addColorStop(0, 'rgba(235, 252, 255, 0.95)');
-          core.addColorStop(0.35, 'rgba(165, 225, 238, 0.55)');
+          const core = gg.createRadialGradient(0, -4, 4, 0, -4, 78);
+          core.addColorStop(0, 'rgba(235, 252, 255, 0.96)');
+          core.addColorStop(0.32, 'rgba(125, 211, 252, 0.58)');
+          core.addColorStop(0.68, 'rgba(232, 121, 249, 0.24)');
           core.addColorStop(1, 'rgba(0,0,0,0)');
           gg.fillStyle = core;
-          gg.beginPath(); gg.arc(0, -2, 42, 0, Math.PI * 2); gg.fill();
+          gg.beginPath(); gg.arc(0, -4, 78, 0, Math.PI * 2); gg.fill();
 
-          // Soft organic dark dust lane (no hard polygon edges!)
           gg.save();
           gg.globalCompositeOperation = 'destination-out';
-          [[-18, -10, 18], [-32, -18, 24], [-46, -26, 28]].forEach(([dx, dy, dr]) => {
-            const dg = gg.createRadialGradient(dx, dy, 1, dx, dy, dr);
+          [[-36, -20, 34], [-62, -36, 44], [-88, -48, 52]].forEach(([dx, dy, dr]) => {
+            const dg = gg.createRadialGradient(dx, dy, 2, dx, dy, dr);
             dg.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
-            dg.addColorStop(0.55, 'rgba(0, 0, 0, 0.35)');
+            dg.addColorStop(0.55, 'rgba(0, 0, 0, 0.34)');
             dg.addColorStop(1, 'rgba(0, 0, 0, 0)');
             gg.fillStyle = dg;
             gg.beginPath(); gg.arc(dx, dy, dr, 0, Math.PI * 2); gg.fill();
           });
           gg.restore();
 
-          // 4 Trapezium stars at the heart of M42
-          [[-4, -3], [5, -5], [3, 4], [-5, 3]].forEach(([sx, sy]) => {
+          [[-7, -5], [9, -9], [6, 8], [-9, 6]].forEach(([sx, sy]) => {
             gg.fillStyle = '#ffffff';
-            gg.beginPath(); gg.arc(sx, sy, 1.7, 0, Math.PI * 2); gg.fill();
+            gg.beginPath(); gg.arc(sx, sy, 3.0, 0, Math.PI * 2); gg.fill();
           });
           gg.restore();
         }
@@ -2341,10 +2636,11 @@
         pGeo.setAttribute('color', new THREE.Float32BufferAttribute(pCol, 3));
         grp.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.035, vertexColors: true, transparent: true, opacity: 0.75, fog: false })));
       } else {
-        const maps = (!obj.isBlackHole)
-          ? makePlanetMaps(obj.id)
-          : null;
-        const isRockyDetail = (obj.id === 'mars' || obj.id === 'mercury' || obj.id === 'pluto');
+        const maxTex = (renderer && renderer.capabilities) ? renderer.capabilities.maxTextureSize : 2048;
+        const maps = obj.isBlackHole
+          ? null
+          : (obj.id === 'pluto' ? makeHiResPlutoMap(maxTex) : (obj.id === 'uranus' ? makeHiResUranusMap(maxTex) : makePlanetMaps(obj.id)));
+        const isRockyDetail = (obj.id === 'mars' || obj.id === 'mercury');
         const sphereMat = obj.isBlackHole
           ? new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })
           : new THREE.MeshStandardMaterial({
@@ -2353,8 +2649,9 @@
               bumpMap: (obj.id === 'moon' || !maps) ? null : maps.bumpMap,
               bumpScale: obj.id === 'mars' ? 0.012 : 0.006,
               color: maps ? 0xffffff : obj.color,
-              emissive: obj.color,
-              emissiveIntensity: 0.0,
+              emissive: (obj.id === 'pluto' || obj.id === 'uranus') ? 0xffffff : obj.color,
+              emissiveMap: (obj.id === 'pluto' || obj.id === 'uranus') && maps ? maps.map : null,
+              emissiveIntensity: obj.id === 'uranus' ? 0.28 : (obj.id === 'pluto' ? 0.16 : 0.0),
               roughness: obj.id === 'moon' ? 0.96 : 0.92,
               metalness: 0.02,
               transparent: true,
@@ -2448,19 +2745,16 @@
           sphere.rotation.x = 0.05;
           grp.userData.spinTarget = sphere;
         } else if (obj.id === 'uranus') {
-          // Uranus is famously tilted sideways (~98 deg)
-          sphere.rotation.z = 1.65;
-          grp.userData.spinTarget = sphere;
+          sphere.rotation.y = -Math.PI * 0.5;
         } else if (obj.id === 'pluto') {
           sphere.rotation.y = -Math.PI * 0.5;
-          sphere.rotation.z = 0.18;
-          grp.userData.spinTarget = sphere;
+          sphere.rotation.z = 0.08;
         } else {
           sphere.rotation.z = 0.12;
           grp.userData.spinTarget = sphere;
         }
         const occ = new THREE.Mesh(
-          new THREE.SphereGeometry(obj.radius * (obj.id === 'moon' ? 0.96 : 0.996), 48, 48),
+          new THREE.SphereGeometry(obj.radius * (obj.id === 'moon' ? 0.96 : (obj.id === 'uranus' ? 0.985 : 0.996)), 48, 48),
           new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, fog: false, polygonOffset: true, polygonOffsetFactor: 8, polygonOffsetUnits: 8 })
         );
         occ.renderOrder = -8;
@@ -2491,9 +2785,9 @@
           mars: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_mars.jpg',
           jupiter: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_jupiter.jpg',
           saturn: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_saturn.jpg',
-          uranus: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_uranus.jpg',
+          // uranus uses custom high-res cyan-magenta aurora map
           neptune: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_neptune.jpg',
-          pluto: 'https://cdn.jsdelivr.net/gh/tbirdpower3000/planet-packs-sol@main/textures/hires/pluto.jpg'
+          // pluto uses custom New Horizons Tombaugh Regio map
         };
         const HIRES_8K_URLS = {
           moon: 'https://cdn.jsdelivr.net/gh/smithcg1/DigitalSolarSystem@master/8k_moon.jpg',
@@ -2572,10 +2866,11 @@
           color: 0xfff8eb,
           side: THREE.DoubleSide,
           transparent: true,
-          roughness: 0.62,
+          alphaTest: 0.14,
+          roughness: 0.58,
           emissive: 0xf3e5c8,
-          emissiveIntensity: 0.42,
-          depthWrite: false
+          emissiveIntensity: 0.44,
+          depthWrite: true
         });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.renderOrder = 1;
@@ -2590,6 +2885,30 @@
         ring.rotation.x = Math.PI * 0.5 - 0.25;
         ring.rotation.y = 0.0;
         grp.add(ring);
+      } else if (obj.id === 'uranus') {
+        const uInner = obj.radius * 1.28, uOuter = obj.radius * 1.78;
+        const uGeo = new THREE.RingGeometry(uInner, uOuter, 128, 1);
+        const uPos = uGeo.attributes.position, uUv = uGeo.attributes.uv;
+        for (let i = 0; i < uPos.count; i++) {
+          const vx = uPos.getX(i), vy = uPos.getY(i);
+          uUv.setXY(i, (Math.sqrt(vx * vx + vy * vy) - uInner) / (uOuter - uInner), 0.5);
+        }
+        const uRingMat = new THREE.MeshBasicMaterial({
+          fog: false,
+          map: makeUranusRingTexture(),
+          color: 0xf8fafc,
+          transparent: true,
+          opacity: 0.96,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const uRingPivot = new THREE.Group();
+        const uRing = new THREE.Mesh(uGeo, uRingMat);
+        uRing.rotation.y = Math.PI * 0.5 - 0.28;
+        uRing.renderOrder = 2;
+        uRingPivot.rotation.z = -0.18;
+        uRingPivot.add(uRing);
+        grp.add(uRingPivot);
       }
 
       const PLANET_MOONS = {
@@ -2598,10 +2917,10 @@
           { name: 'Deimos', color: 0xd1d5db, orbitR: obj.radius * 2.25, periodDays: 1.263, phase0: 3.1, size: obj.radius * 0.04, tilt: 0.05 }
         ],
         jupiter: [
-          { name: 'Io', color: 0xfef08a, orbitR: obj.radius * 1.55, periodDays: 1.7691, phase0: 0.4, size: obj.radius * 0.06, tilt: 0.05 },
-          { name: 'Europa', color: 0xe2e8f0, orbitR: obj.radius * 2.05, periodDays: 3.5512, phase0: 2.1, size: obj.radius * 0.055, tilt: 0.05 },
-          { name: 'Ganymede', color: 0xcbd5e1, orbitR: obj.radius * 2.75, periodDays: 7.1546, phase0: 4.0, size: obj.radius * 0.08, tilt: 0.05 },
-          { name: 'Callisto', color: 0x94a3b8, orbitR: obj.radius * 3.85, periodDays: 16.689, phase0: 5.3, size: obj.radius * 0.07, tilt: 0.05 }
+          { name: 'Io', color: 0xf59e0b, orbitR: obj.radius * 1.55, periodDays: 1.7691, phase0: 0.4, size: obj.radius * 0.065, tilt: 0.05 },
+          { name: 'Europa', color: 0xbae6fd, orbitR: obj.radius * 2.05, periodDays: 3.5512, phase0: 2.1, size: obj.radius * 0.058, tilt: 0.05 },
+          { name: 'Ganymede', color: 0xb09b7c, orbitR: obj.radius * 2.75, periodDays: 7.1546, phase0: 4.0, size: obj.radius * 0.085, tilt: 0.05 },
+          { name: 'Callisto', color: 0x6b7280, orbitR: obj.radius * 3.85, periodDays: 16.689, phase0: 5.3, size: obj.radius * 0.072, tilt: 0.05 }
         ],
         saturn: [
           { name: 'Enceladus', color: 0xf8fafc, orbitR: obj.radius * 2.68, periodDays: 1.370, phase0: 1.2, size: obj.radius * 0.05, tilt: 0.25 },
@@ -2634,16 +2953,26 @@
         grp.userData.planetRadius = obj.radius;
         grp.userData.moons = PLANET_MOONS[obj.id].map(gm => {
           const moon = new THREE.Mesh(
-            new THREE.SphereGeometry(gm.size, 12, 12),
-            new THREE.MeshBasicMaterial({ color: gm.color, fog: false })
+            new THREE.SphereGeometry(gm.size, 14, 14),
+            new THREE.MeshStandardMaterial({
+              color: gm.color,
+              emissive: gm.color,
+              emissiveIntensity: 0.55,
+              roughness: 0.85,
+              fog: false
+            })
           );
+          moon.renderOrder = 6;
           const shadow = new THREE.Sprite(new THREE.SpriteMaterial({
             fog: false,
             map: shadowTex,
             transparent: true,
-            depthWrite: false
+            opacity: 0.96,
+            depthWrite: false,
+            depthTest: false
           }));
-          shadow.scale.set(gm.size * 3.4, gm.size * 3.4, 1);
+          shadow.renderOrder = 5;
+          shadow.scale.set(gm.size * 2.9, gm.size * 2.9, 1);
           shadow.visible = false;
           gm.shadow = shadow;
           moon.userData = gm;
@@ -2734,20 +3063,33 @@
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
+      if (nakedEyeMode && manualSteerMode && !isGoToSlewing) {
+        const sens = 0.22;
+        scopeAz = Math.max(-95, Math.min(95, scopeAz - dx * sens));
+        scopeAlt = Math.max(6, Math.min(78, scopeAlt + dy * sens));
+        updateScopeHUD();
+        return;
+      }
       const mag = nakedEyeMode ? 1 : getMagnification();
-      const curFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
-      const sens = Math.max(0.0008, curFov * 0.0028);
-      camAz = Math.max(-95, Math.min(95, camAz - dx * sens));
-      const minAlt = nakedEyeMode ? -18 : 6;
-      camAlt = Math.max(minAlt, Math.min(78, camAlt + dy * sens));
+      const curFov = nakedEyeMode ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
+      const sens = Math.max(0.00012, curFov * 0.0028);
+      if (nakedEyeMode) {
+        camAz = Math.max(-95, Math.min(95, camAz - dx * sens));
+        camAlt = Math.max(-18, Math.min(78, camAlt + dy * sens));
+      } else {
+        scopeAz = Math.max(-95, Math.min(95, scopeAz - dx * sens));
+        scopeAlt = Math.max(6, Math.min(78, scopeAlt + dy * sens));
+        camAz = scopeAz;
+        camAlt = scopeAlt;
+      }
       updateScopeHUD();
     });
     window.addEventListener('pointerup', () => { dragging = false; });
 
     function getNearestObjectInView() {
       const mag = getMagnification();
-      const curFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
-      const lockRadius = Math.max(nakedEyeMode ? 4.0 : 0.45, curFov * 0.45);
+      const curFov = nakedEyeMode ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
+      const lockRadius = Math.max(nakedEyeMode ? 4.0 : 0.08, curFov * 0.45);
       let best = null, bestDist = 999;
       const allTargets = activeRareEvent ? [...CELESTIAL_OBJECTS, activeRareEvent] : CELESTIAL_OBJECTS;
       allTargets.forEach(obj => {
@@ -2774,22 +3116,20 @@
       const sc = getScope();
       const ep = getEp();
       const mag = nakedEyeMode ? 1 : getMagnification();
-      const fov = nakedEyeMode ? '58.0' : (52 / mag).toFixed(1);
+      const rawFov = 52 / mag;
+      const fov = nakedEyeMode ? '58.0' : (rawFov < 0.1 ? rawFov.toFixed(3) : rawFov.toFixed(1));
 
-      const lookAtVec = azAltToVec(camAz, camAlt, 160);
+      if (!nakedEyeMode) {
+        camAz = scopeAz;
+        camAlt = scopeAlt;
+      }
       if (!window._fovAnimActive) {
         camera.position.set(0, 0, 0);
       }
-      camera.lookAt(lookAtVec);
       if (scopeRig) {
         scopeRig.visible = nakedEyeMode || !!window._3dSwapViewing;
       }
-      if (scopeTubePivot) {
-        scopeTubePivot.rotation.order = 'YXZ';
-        scopeTubePivot.rotation.y = THREE.MathUtils.degToRad(-camAz * 0.55);
-        scopeTubePivot.rotation.x = THREE.MathUtils.degToRad(Math.max(8, camAlt) * 0.75);
-      }
-      const targetFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+      const targetFov = nakedEyeMode ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
       if (!window._fovAnimActive) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
@@ -2842,7 +3182,19 @@
           });
         }
       });
-      skyCanvas.style.filter = (!nakedEyeMode && blurPx > 0.05) ? `blur(${blurPx.toFixed(1)}px)` : 'none';
+      const maxUseful = getMaxUsefulMag(sc, equippedLocation);
+      const overRatio = nakedEyeMode ? 1 : (mag / Math.max(1, maxUseful));
+      let imgBrightness = 1;
+      if (!nakedEyeMode && overRatio > 1.0) {
+        const isObs = sc.tier >= 5;
+        const overBlur = Math.min(isObs ? 1.8 : 4.8, (overRatio - 1) * (isObs ? 0.22 : 1.35));
+        blurPx += overBlur;
+        imgBrightness = Math.max(isObs ? 0.68 : 0.42, 1 - (overRatio - 1) * (isObs ? 0.06 : 0.22));
+      }
+      const fParts = [];
+      if (!nakedEyeMode && blurPx > 0.05) fParts.push(`blur(${blurPx.toFixed(1)}px)`);
+      if (!nakedEyeMode && imgBrightness < 0.98) fParts.push(`brightness(${imgBrightness.toFixed(2)})`);
+      skyCanvas.style.filter = fParts.length ? fParts.join(' ') : 'none';
 
       const mask = document.getElementById('eyepieceMask');
       mask.classList.toggle('naked-eye', nakedEyeMode);
@@ -2858,21 +3210,44 @@
       const cmosEl = document.getElementById('cmosHud');
       if (cmosEl) cmosEl.classList.toggle('active', !nakedEyeMode && hasVcam);
 
+      const nakedCtrlEl = document.getElementById('nakedEyeControls');
+      if (nakedCtrlEl) nakedCtrlEl.style.display = nakedEyeMode ? 'flex' : 'none';
+      const steerBtn = document.getElementById('toggleSteerScopeBtn');
+      if (steerBtn) {
+        steerBtn.style.borderColor = manualSteerMode ? 'rgba(74,222,128,0.75)' : '';
+        steerBtn.style.color = manualSteerMode ? '#86efac' : '';
+        steerBtn.textContent = manualSteerMode
+          ? `🕹️ Наводка: ВКЛ (${scopeAz.toFixed(0)}°/${scopeAlt.toFixed(0)}°)`
+          : '🕹️ Наводить телескоп: ВЫКЛ';
+      }
+      const goNakedBtn = document.getElementById('openGoToNakedBtn');
+      if (goNakedBtn) goNakedBtn.style.display = (nakedEyeMode && !isGoToSlewing) ? 'block' : 'none';
+      const stopGoBtn = document.getElementById('stopGoToBtn');
+      if (stopGoBtn) stopGoBtn.style.display = isGoToSlewing ? 'block' : 'none';
+
       const scopeControlsEl = document.getElementById('scopeOnlyControls');
       if (scopeControlsEl) scopeControlsEl.style.display = nakedEyeMode ? 'none' : 'flex';
       const vmBtn = document.getElementById('toggleViewModeBtn');
       if (vmBtn) {
+        vmBtn.disabled = isGoToSlewing;
         vmBtn.classList.toggle('in-scope', !nakedEyeMode);
-        vmBtn.innerHTML = nakedEyeMode
-          ? (currentLang === 'en' ? '🔭 Look through telescope' : currentLang === 'ua' ? '🔭 Дивитися в телескоп' : '🔭 Смотреть в телескоп')
-          : (currentLang === 'en' ? '👁️ Step back (Naked eye 1x)' : currentLang === 'ua' ? '👁️ Відійти від телескопа (небо 1x)' : '👁️ Отойти от телескопа (небо 1x)');
+        if (isGoToSlewing) {
+          const rem = Math.max(1, Math.ceil((gotoEndMs - Date.now()) / 1000));
+          vmBtn.innerHTML = `🎯 Идёт автонаводка (${gotoTargetName}) • ${rem}с`;
+        } else {
+          vmBtn.innerHTML = nakedEyeMode
+            ? (currentLang === 'en' ? '🔭 Look through telescope' : currentLang === 'ua' ? '🔭 Дивитися в телескоп' : '🔭 Смотреть в телескоп')
+            : (currentLang === 'en' ? '👁️ Step back (Naked eye 1x)' : currentLang === 'ua' ? '👁️ Відійти від телескопа (небо 1x)' : '👁️ Отойти от телескопа (небо 1x)');
+        }
       }
 
       if (nakedEyeMode) {
         document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">👁️ ${currentLang === 'en' ? 'Night Sky' : currentLang === 'ua' ? 'Нічне небо' : 'Ночное небо'}</strong><br>${currentLang === 'en' ? 'Naked eye • 1x' : currentLang === 'ua' ? 'Неозброєним оком • 1x' : 'Без телескопа • 1x'}`;
         document.getElementById('hudOptics').innerHTML = `Az:${camAz.toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}°`;
       } else {
-        document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">${sc.name[currentLang]}</strong><br>D=${sc.aperture}мм • F=${sc.focal}мм • ${mag}x`;
+        const exitPupil = (sc.aperture / Math.max(1, mag)).toFixed(mag > sc.aperture * 2 ? 2 : 1);
+        const overWarn = mag > maxUseful ? ` <span style="color:#fbbf24;">(макс ${maxUseful}x)</span>` : '';
+        document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">${sc.name[currentLang]}</strong><br>D=${sc.aperture}мм • ${mag}x${overWarn} • Зр:${exitPupil}мм`;
         document.getElementById('hudOptics').innerHTML = `Az:${camAz.toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}° • ${currentLang === 'en' ? 'Focus' : 'Фокус'}:${focusVal}%`;
       }
 
@@ -2994,7 +3369,7 @@
           window._3dSwapViewing = false;
           if (!wasNaked && mask) mask.classList.remove('naked-eye');
           const mag = getMagnification();
-          const backFov = wasNaked ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+          const backFov = wasNaked ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
           if (!wasNaked) {
             animateEyeTransition(camera.fov, backFov, new THREE.Vector3(0, 0, 0));
           }
@@ -3169,6 +3544,16 @@
         <div class="card">
           <div style="font-weight:800;color:#7dd3fc;margin-bottom:6px;">📋 История обновлений</div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.8</strong> — Исправлено прорезание и засвет колец Урана (чёткая передняя дуга без потери на диске), увеличен размер Плутона и перерисовано крупное 4K-сердце Томбо + область Ктулху.<br>
+            <strong>v5.7</strong> — Реальные цвета спутников Юпитера и их чёткая тень на диске планеты при транзите, 4K-текстура Плутона с контрастным «сердцем» Томбо (New Horizons), переработанный Уран с бирюзово-фиолетовым сиянием и наклонными овальными кольцами.<br>
+            <strong>v5.6</strong> — Исправлена прозрачность передних колец Сатурна, переработаны туманность Ориона M42 и галактика Андромеды M31, усилены зумы на малых планетах.<br>
+            <strong>v5.5</strong> — Откалиброваны угловые размеры далёких планет и масштаб окуляра.<br>
+            <strong>v5.4</strong> — Реальная физика оптики: полезное максимальное увеличение (~2×D с учётом атмосферы локации), расчёт выходного зрачка и эффект «пустого увеличения» (потемнение и дифракционное мыло при перегрузе).<br>
+            <strong>v5.3</strong> — Снято ограничение зума на 1375x (теперь честные 20000x с FOV до 0.003°).<br>
+            <strong>v5.2</strong> — Доработана плавность слежения и стабильность сборки.<br>
+            <strong>v5.1</strong> — Расширен диапазон окуляров до 1mm + 5x Барлоу.<br>
+            <strong>v5.0</strong> — Плавное демпфирование камеры и оптики, независимое движение головы в 1x (телескоп стоит на месте) + ручное наведение телескопа пальцем, реалистичное по времени GoTo (до ~60с через всё небо с блокировкой окуляра во время наведения) и детализированный 3D-телескоп (бленда, двухскоростной фокусер, планка, латунные винты).<br>
+            <strong>v4.9</strong> — Бейдж версии в шапке теперь автоматически синхронизируется с APP_VERSION.<br>
             <strong>v4.8</strong> — Исправлен критический баг при нажатии «Смотреть в телескоп» (ReferenceError: scope is not defined в updateScopeHUD).<br>
             <strong>v4.7</strong> — Полностью переписан купол неба на чистый GLSL-шейдер (убрана пиксельная сетка, квадраты и полосы градиента, идеальный плавный Млечный Путь).<br>
             <strong>v4.6</strong> — Убран тормозящий SVG-фильтр на канвасе (хроматизм перенесён в лёгкие 3D-ореолы и край окуляра на 60 FPS), кеш текстур неба без утечек памяти, плавное GoTo-наведение по кратчайшему углу.<br>
@@ -3266,8 +3651,18 @@
     }
 
     document.getElementById('toggleViewModeBtn').addEventListener('click', () => {
+      if (isGoToSlewing) {
+        return showToast('⏳ Дождись окончания автонаводки GoTo!');
+      }
       const fromFov = camera.fov;
       const enteringScope = nakedEyeMode;
+      if (enteringScope) {
+        manualSteerMode = false;
+        camAz = scopeAz;
+        camAlt = scopeAlt;
+        visualCamAz = scopeAz;
+        visualCamAlt = scopeAlt;
+      }
       nakedEyeMode = !nakedEyeMode;
       playMechClick(enteringScope ? 320 : 185, 0.04);
 
@@ -3280,7 +3675,7 @@
       }
 
       const mag = getMagnification();
-      const toFov = nakedEyeMode ? 58 : Math.max(0.08, Math.min(48, 110 / Math.max(1, mag)));
+      const toFov = nakedEyeMode ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
       if (enteringScope) {
         window._fovAnimActive = true;
         updateScopeHUD();
@@ -3345,32 +3740,88 @@
     });
 
     let _slewRafId = null;
+    function stopGoToSlew(silent = false) {
+      if (_slewRafId) {
+        cancelAnimationFrame(_slewRafId);
+        _slewRafId = null;
+      }
+      if (isGoToSlewing) {
+        isGoToSlewing = false;
+        updateScopeHUD();
+        if (!silent) showToast('⏹️ Автонаводка остановлена');
+      }
+    }
+
     function slewGoToTarget(targetObj) {
       if (!targetObj) return;
       if (_slewRafId) cancelAnimationFrame(_slewRafId);
+
+      // Step back to 1x so player watches the 3D telescope move and cannot peek while slewing
+      if (!nakedEyeMode) {
+        nakedEyeMode = true;
+        camera.position.set(0.35, -0.35, -1.15);
+        animateEyeTransition(camera.fov, 58, new THREE.Vector3(0, 0, 0));
+      }
+      manualSteerMode = false;
+
       const oc = getObjectCoords(targetObj);
-      const startAz = camAz, startAlt = camAlt;
-      const dAz = ((oc.az - startAz + 540) % 360) - 180;
+      const startAz = scopeAz, startAlt = scopeAlt;
+      const dAz = oc.az - startAz;
       const dAlt = oc.alt - startAlt;
-      const startT = Date.now(), dur = 900;
-      playMechClick(140, 0.14);
+      const angDist = Math.hypot(dAz, dAlt);
+      // ~60s across whole sky (~180°), ~10-12s Moon->Venus (~34°), ~3s nearby
+      const dur = Math.max(2500, Math.min(62000, Math.round(angDist * 340)));
+      const startT = Date.now();
+      isGoToSlewing = true;
+      gotoTargetName = targetObj.name[currentLang];
+      gotoEndMs = startT + dur;
+      let lastTickSec = -1;
+      playMechClick(150, 0.12);
+      showToast(`🎯 GoTo: наведение на ${gotoTargetName} (~${Math.ceil(dur / 1000)}с)`);
+
       function stepSlew() {
-        const t = Math.min(1, (Date.now() - startT) / dur);
-        const ease = 1 - Math.pow(1 - t, 3);
-        camAz = startAz + dAz * ease;
-        camAlt = startAlt + dAlt * ease;
-        updateScopeHUD();
-        if (t < 1) _slewRafId = requestAnimationFrame(stepSlew);
-        else {
+        if (!isGoToSlewing) return;
+        const now = Date.now();
+        const t = Math.min(1, (now - startT) / dur);
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        scopeAz = startAz + dAz * ease;
+        scopeAlt = startAlt + dAlt * ease;
+        const sec = Math.floor((now - startT) / 1000);
+        if (sec !== lastTickSec) {
+          lastTickSec = sec;
+          if (sec % 2 === 1) playMechClick(190, 0.018);
+          updateScopeHUD();
+        }
+        if (t < 1) {
+          _slewRafId = requestAnimationFrame(stepSlew);
+        } else {
           _slewRafId = null;
-          playMechClick(420, 0.05);
-          showToast(`🎯 GoTo: наведено на ${targetObj.name[currentLang]}`);
+          isGoToSlewing = false;
+          scopeAz = oc.az;
+          scopeAlt = oc.alt;
+          camAz = oc.az;
+          camAlt = oc.alt;
+          playMechClick(440, 0.08);
+          updateScopeHUD();
+          showToast(`✅ GoTo: ${gotoTargetName} в центре окуляра!`);
         }
       }
+      updateScopeHUD();
       _slewRafId = requestAnimationFrame(stepSlew);
     }
 
     const gotoModal = document.getElementById('gotoModal');
+    document.getElementById('toggleSteerScopeBtn').addEventListener('click', () => {
+      if (isGoToSlewing) return showToast('⏳ Идёт автонаводка GoTo');
+      manualSteerMode = !manualSteerMode;
+      playMechClick(manualSteerMode ? 320 : 210, 0.04);
+      updateScopeHUD();
+      if (manualSteerMode) showToast('🕹️ Двигай пальцем по экрану, чтобы крутить телескоп');
+    });
+    document.getElementById('openGoToNakedBtn').addEventListener('click', () => {
+      document.getElementById('openGoToBtn').click();
+    });
+    document.getElementById('stopGoToBtn').addEventListener('click', () => stopGoToSlew(false));
     document.getElementById('openGoToBtn').addEventListener('click', () => {
       if (!ownedOptics.includes('goto_mount')) return showToast('🔒 Купи Автонаводку GoTo в «Оптике»');
       const list = document.getElementById('gotoTargetList');
@@ -3517,6 +3968,16 @@
     const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
     function animate3D() {
       requestAnimationFrame(animate3D);
+      visualCamAz += (camAz - visualCamAz) * 0.18;
+      visualCamAlt += (camAlt - visualCamAlt) * 0.18;
+      visualScopeAz += (scopeAz - visualScopeAz) * 0.16;
+      visualScopeAlt += (scopeAlt - visualScopeAlt) * 0.16;
+      camera.lookAt(azAltToVec(visualCamAz, visualCamAlt, 160));
+      if (scopeTubePivot) {
+        scopeTubePivot.rotation.order = 'YXZ';
+        scopeTubePivot.rotation.y = THREE.MathUtils.degToRad(-visualScopeAz * 0.55);
+        scopeTubePivot.rotation.x = THREE.MathUtils.degToRad(Math.max(6, visualScopeAlt) * 0.75);
+      }
       const nowDays = (Date.now() - J2000_MS) / 86400000;
       Object.values(celestialMeshes).forEach(g => {
         if (g.userData && g.userData.spinTarget) {

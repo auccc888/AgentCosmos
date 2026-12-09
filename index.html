@@ -621,7 +621,7 @@
       <div class="brand">
         <div class="brand-icon">🔭</div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.8</span>
+        <span class="ver-pill" id="appVersionBadge">v5.9</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;">🛡️</button>
@@ -765,6 +765,22 @@
     </div>
   </div>
 
+  <!-- Shot Preview Modal -->
+  <div class="modal-bg" id="shotModal">
+    <div class="modal-card" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:900;color:#7dd3fc;">🖼️ Карточка снимка</div>
+        <button class="q-btn" id="closeShotBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <img id="shotPreviewImg" alt="Астроснимок" style="width:100%;max-width:340px;border-radius:14px;border:1px solid rgba(56,189,248,0.35);display:block;margin:0 auto 8px;" />
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;">В Telegram зажми картинку пальцем → «Сохранить», чтобы сохранить в галерею.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-main" id="shotShareNativeBtn" style="padding:10px;font-size:12.5px;">📤 Поделиться</button>
+        <button class="q-btn" id="shotDownloadBtn" style="padding:10px;font-size:12.5px;">💾 Скачать PNG</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -774,8 +790,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.8';
-    const LAST_UPDATED_AT = '09.12.2026 19:50';
+    const APP_VERSION = '5.9';
+    const LAST_UPDATED_AT = '09.12.2026 20:02';
 
     function isOwnerAdmin() {
       const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -3544,6 +3560,7 @@
         <div class="card">
           <div style="font-weight:800;color:#7dd3fc;margin-bottom:6px;">📋 История обновлений</div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.9</strong> — При нажатии «Поделиться/Сохранить» теперь открывается превью карточки снимка на экране с кнопками «Поделиться», «Скачать PNG» и сохранением в галерею по долгому нажатию.<br>
             <strong>v5.8</strong> — Исправлено прорезание и засвет колец Урана (чёткая передняя дуга без потери на диске), увеличен размер Плутона и перерисовано крупное 4K-сердце Томбо + область Ктулху.<br>
             <strong>v5.7</strong> — Реальные цвета спутников Юпитера и их чёткая тень на диске планеты при транзите, 4K-текстура Плутона с контрастным «сердцем» Томбо (New Horizons), переработанный Уран с бирюзово-фиолетовым сиянием и наклонными овальными кольцами.<br>
             <strong>v5.6</strong> — Исправлена прозрачность передних колец Сатурна, переработаны туманность Ориона M42 и галактика Андромеды M31, усилены зумы на малых планетах.<br>
@@ -3939,21 +3956,45 @@
       g.fillStyle = '#94a3b8';
       g.font = '500 24px system-ui, sans-serif';
       g.fillText('AgentScope 3D • @AgentGame', 540, 1025);
-      card.toBlob(async blob => {
-        if (!blob) return;
+      const dataUrl = card.toDataURL('image/png');
+      window._lastShotDataUrl = dataUrl;
+      window._lastShotTitle = title;
+      window._lastShotMag = mag;
+      document.getElementById('shotPreviewImg').src = dataUrl;
+      document.getElementById('shotModal').classList.add('open');
+    });
+    document.getElementById('closeShotBtn').addEventListener('click', () => {
+      document.getElementById('shotModal').classList.remove('open');
+    });
+    document.getElementById('shotModal').addEventListener('click', (e) => {
+      if (e.target.id === 'shotModal') e.currentTarget.classList.remove('open');
+    });
+    document.getElementById('shotShareNativeBtn').addEventListener('click', async () => {
+      if (!window._lastShotDataUrl) return;
+      try {
+        const res = await fetch(window._lastShotDataUrl);
+        const blob = await res.blob();
         const file = new File([blob], 'agentscope_shot.png', { type: 'image/png' });
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: 'AgentScope 3D', text: `🔭 ${title} (${mag}x) в AgentScope 3D!` });
-            return;
-          } catch {}
+          await navigator.share({
+            files: [file],
+            title: 'AgentScope 3D',
+            text: `🔭 ${window._lastShotTitle || 'Космос'} (${window._lastShotMag || 1}x) в AgentScope 3D!`
+          });
+          return;
         }
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'agentscope_shot.png';
-        a.click();
-        showToast('📤 Карточка снимка сохранена!');
-      }, 'image/png');
+      } catch {}
+      showToast('Зажми картинку пальцем → «Сохранить» или «Отправить»');
+    });
+    document.getElementById('shotDownloadBtn').addEventListener('click', () => {
+      if (!window._lastShotDataUrl) return;
+      const a = document.createElement('a');
+      a.href = window._lastShotDataUrl;
+      a.download = 'agentscope_shot.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('💾 Отправлено в Загрузки (если в TG — зажми фото пальцем)');
     });
     document.getElementById('admNextTargetBtn').addEventListener('click', () => {
       const idx = Math.floor(Math.random() * CELESTIAL_OBJECTS.length);

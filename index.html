@@ -696,7 +696,7 @@
       <div class="brand">
         <div class="brand-icon">🔭</div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.19.6</span>
+        <span class="ver-pill" id="appVersionBadge">v5.19.8</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;">🏆</button>
@@ -954,6 +954,8 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;">✕</button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+        <strong>v5.19.8</strong> — Во вкладке «Атлас» теперь всегда отображаются живые координаты <code>Az / Alt</code> для каждой планеты (даже уже открытой), добавлена кнопка «📍 В компас» для закрепления любой цели в верхней плашке наведения.<br>
+        <strong>v5.19.7</strong> — Переработан шейдер туманности Ориона (M42 + M43) под эталонный снимок Hubble: убраны резкие чёрные рваные пятна и пересвет ядра, добавлены левое бирюзово-голубое крыло, розовая чаша H-alpha внизу, медно-оранжевые облака справа, мягкая тёмная перемычка к M43 и плавное затухание краёв с дизерингом.<br>
         <strong>v5.19.6</strong> — Сбалансированы цвета Андромеды (M31): убрана излишняя золотистость, ядро сделано естественно кремово-белым, пылевые полосы — сдержанно-коричневыми, а внешние рукава — заметно более голубовато-фиолетовыми с правильным наклоном как на референсном астрофото.<br>
         <strong>v5.19.5</strong> — Переработан шейдер галактики Андромеды (M31) под реальное астрофото: компактное яркое ядро, тёплые золотисто-медные пылевые рукава с глубоким поглощением, сине-фиолетовые внешние спирали с H-II узлами, точная композиция спутников M32/M110 и естественное разноцветное звёздное поле вокруг галактики без прямоугольной рамки.<br>
         <strong>v5.19.4</strong> — Убран ступенчатый серый контур вокруг галактики Андромеды (M31) и её спутников M32/M110: рендер-буфер ноутбука <code>laptopRT</code> переведён на <code>HalfFloatType</code> (при поддержке WebGL2) против 8-битного гамма-бандинга, а внешний край шейдера M31 получил плавное кубическое затухание и дизеринг.<br>
@@ -1018,8 +1020,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.19.6';
-    const LAST_UPDATED_AT = '10.12.2026 17:02';
+    const APP_VERSION = '5.19.8';
+    const LAST_UPDATED_AT = '10.12.2026 19:54';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:
@@ -3695,60 +3697,72 @@
 
               void main() {
                 vec2 p = vUv * 2.0 - 1.0;
-                vec2 center = vec2(-0.04, 0.04);
+                vec2 center = vec2(-0.08, 0.08);
                 vec2 q = p - center;
                 float r = length(q);
                 float ang = atan(q.y, q.x);
 
-                vec2 warp1 = vec2(fbm(q * 3.8 + vec2(1.2, 4.1)), fbm(q * 3.8 + vec2(6.3, 2.7))) - 0.5;
-                vec2 warp2 = vec2(fbm(q * 8.5 + warp1 * 2.2), fbm(q * 8.5 + warp1 * 2.2 + vec2(4.4, 8.1))) - 0.5;
-                vec2 qw = q + warp1 * 0.18 + warp2 * 0.07;
+                vec2 warp1 = vec2(fbm(q * 3.4 + vec2(1.2, 4.1)), fbm(q * 3.4 + vec2(6.3, 2.7))) - 0.5;
+                vec2 warp2 = vec2(fbm(q * 7.8 + warp1 * 1.8), fbm(q * 7.8 + warp1 * 1.8 + vec2(4.4, 8.1))) - 0.5;
+                vec2 qw = q + warp1 * 0.16 + warp2 * 0.06;
 
-                float wingAngle = cos(ang - 0.35) * 0.32 + sin(ang * 2.0 + 0.6) * 0.24;
-                float env = exp(-length(qw * vec2(0.92, 1.08)) * (2.25 - wingAngle));
-                float fil = fbm(qw * 7.5 + vec2(cos(ang), sin(ang)) * 1.4);
-                float ridge = 1.0 - abs(noise2(qw * 18.0 + warp2 * 3.0) * 2.0 - 1.0);
-                float gasDensity = env * (0.45 + 0.72 * fil + 0.28 * ridge);
+                // Sweeping Hubble M42 silhouette: cyan-blue left curtain, rose basin below, rust-copper right cloud
+                float wingAngle = cos(ang - 0.28) * 0.34 + sin(ang * 2.0 + 0.8) * 0.22;
+                float env = exp(-length(qw * vec2(0.88, 1.05)) * (2.15 - wingAngle));
+                float fil = fbm(qw * 6.8 + vec2(cos(ang), sin(ang)) * 1.1);
+                float wisp = 0.5 + 0.5 * sin(ang * 7.0 + fbm(qw * 9.0) * 5.2);
+                float gasDensity = env * (0.42 + 0.56 * fil + 0.24 * wisp);
 
-                float coreGlow = exp(-r * 7.8) * 1.15 + exp(-r * 3.6) * 0.42;
-                vec3 huygensCol = vec3(1.00, 0.95, 0.84);
-                vec3 o3Teal = vec3(0.32, 0.76, 0.86);
-                vec3 hAlphaPink = vec3(0.92, 0.24, 0.48);
-                vec3 copperDust = vec3(0.90, 0.48, 0.24);
-                vec3 outerBlue = vec3(0.26, 0.48, 0.68);
+                // Controlled creamy-gold Huygens/Trapezium core (detailed wisps, never blown-out)
+                float coreDetail = 0.72 + 0.45 * fbm(qw * 22.0);
+                float coreGlow = (exp(-r * 11.5) * 0.65 + exp(-r * 4.6) * 0.28) * coreDetail;
+                vec3 huygensCol = vec3(1.00, 0.93, 0.80);
 
-                vec3 nebCol = mix(hAlphaPink, o3Teal, smoothstep(0.42, 0.08, r) * 0.68);
-                nebCol = mix(nebCol, copperDust, smoothstep(0.25, 0.65, q.x + warp1.x * 0.25) * smoothstep(0.35, 0.85, ridge) * 0.75);
-                nebCol = mix(nebCol, outerBlue, smoothstep(0.40, 0.85, r) * 0.55);
+                // Hubble color zones matching 83026.jpg
+                vec3 hAlphaPink = vec3(0.86, 0.28, 0.50);
+                vec3 o3Teal = vec3(0.34, 0.70, 0.80);
+                vec3 copperOrange = vec3(0.90, 0.42, 0.20);
+                vec3 warmOchre = vec3(0.76, 0.50, 0.28);
+                vec3 deepSlate = vec3(0.22, 0.38, 0.52);
 
-                vec3 col = nebCol * gasDensity * 1.35 + huygensCol * coreGlow;
+                // Lower pink basin + left teal-cyan veil + right copper/orange cloud
+                vec3 nebCol = mix(hAlphaPink, warmOchre, smoothstep(-0.15, 0.35, q.x + warp1.x * 0.15) * 0.65);
+                nebCol = mix(nebCol, copperOrange, smoothstep(0.14, 0.56, q.x + warp1.x * 0.2) * (0.45 + 0.55 * fil) * 0.85);
+                nebCol = mix(nebCol, o3Teal, smoothstep(-0.02, -0.36, q.x + warp1.x * 0.12) * smoothstep(0.25, -0.35, q.y) * 0.82);
+                nebCol = mix(nebCol, deepSlate, smoothstep(0.45, 0.90, r) * 0.50);
 
-                vec2 fm = q - vec2(-0.18, 0.06);
-                float fmDist = abs(fm.y - fm.x * 0.22 + (warp1.y * 0.06));
-                float fmMask = smoothstep(-0.34, 0.02, q.x) * smoothstep(0.06, -0.08, q.x) * exp(-fmDist * 14.0);
-                float dustFil = smoothstep(0.35, 0.82, fbm(qw * 14.0 + vec2(3.1, 7.4)));
-                float darkWedge = clamp(fmMask * 0.92 + exp(-r * 2.6) * smoothstep(0.56, 0.88, dustFil) * 0.55, 0.0, 0.95);
-                col *= exp(-darkWedge * vec3(1.2, 1.75, 2.35));
+                vec3 col = nebCol * gasDensity * 1.25 + huygensCol * coreGlow;
 
-                vec2 m43q = p - vec2(-0.22, 0.36);
-                vec2 m43w = m43q + warp1 * 0.05;
-                float m43Env = exp(-length(m43w * vec2(1.15, 0.95)) * 7.2) * (0.65 + 0.55 * fbm(m43w * 14.0));
-                vec3 m43Col = mix(vec3(0.92, 0.34, 0.62), vec3(1.0, 0.86, 0.92), exp(-length(m43q) * 14.0));
-                col += m43Col * m43Env * 0.95;
+                // Smooth, velvety Fish Mouth dark dust lane (zero harsh cutouts)
+                vec2 fm = q - vec2(-0.20, 0.07);
+                float fmDist = abs(fm.y - fm.x * 0.26 + (warp1.y * 0.05));
+                float fmMask = smoothstep(-0.42, 0.02, q.x) * smoothstep(0.05, -0.10, q.x) * exp(-fmDist * 11.0);
+                float softDust = smoothstep(0.44, 0.88, fbm(qw * 6.2 + vec2(3.1, 7.4)));
+                float darkWedge = clamp(fmMask * 0.82 + smoothstep(0.14, 0.48, r) * softDust * 0.42, 0.0, 0.86);
+                col *= exp(-darkWedge * vec3(1.1, 1.55, 1.95));
 
+                // M43 (De Mairan's Nebula) pink-violet upper-left lobe
+                vec2 m43q = p - vec2(-0.26, 0.42);
+                vec2 m43w = m43q + warp1 * 0.04;
+                float m43Env = exp(-length(m43w * vec2(1.12, 0.95)) * 6.8) * (0.62 + 0.50 * fbm(m43w * 10.0));
+                vec3 m43Col = mix(vec3(0.86, 0.34, 0.56), vec3(1.0, 0.88, 0.94), exp(-length(m43q) * 14.0));
+                col += m43Col * m43Env * 0.92;
+
+                // Trapezium stars + M43 central star + bright blue bottom-right star (theta2/LP Ori)
                 float trap =
-                  starDot(p, center + vec2(-0.015, 0.014), 0.008) +
-                  starDot(p, center + vec2(0.018, 0.008), 0.009) +
-                  starDot(p, center + vec2(-0.006, -0.016), 0.008) +
-                  starDot(p, center + vec2(0.014, -0.018), 0.007);
-                col += vec3(0.92, 0.97, 1.0) * trap * 1.1;
-                col += vec3(1.0, 0.92, 0.96) * starDot(p, vec2(-0.22, 0.36), 0.011) * 0.9;
-                col += vec3(0.75, 0.88, 1.0) * starDot(p, vec2(0.24, -0.34), 0.012) * 1.1;
+                  starDot(p, center + vec2(-0.014, 0.012), 0.007) +
+                  starDot(p, center + vec2(0.016, 0.007), 0.008) +
+                  starDot(p, center + vec2(-0.005, -0.015), 0.007) +
+                  starDot(p, center + vec2(0.013, -0.016), 0.006);
+                col += vec3(0.92, 0.97, 1.0) * trap * 0.85;
+                col += vec3(1.0, 0.92, 0.96) * starDot(p, vec2(-0.26, 0.42), 0.010) * 0.85;
+                col += vec3(0.68, 0.86, 1.0) * starDot(p, vec2(0.24, -0.36), 0.013) * 1.15;
 
-                float vig = smoothstep(0.98, 0.68, length(p));
+                float vig = pow(smoothstep(0.95, 0.38, length(p)), 1.8);
                 col *= vig;
                 float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
-                gl_FragColor = vec4(col, alpha);
+                float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
+                gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
               }
             `
           });
@@ -4716,7 +4730,7 @@
         }
       } else {
         if (guideEnabled) {
-          const nextObj = CELESTIAL_OBJECTS.find(o => o.reqTier <= sc.tier && !atlas[o.id]) || CELESTIAL_OBJECTS[0];
+          const nextObj = (window._pinnedCompassId && CELESTIAL_OBJECTS.find(o => o.id === window._pinnedCompassId)) || CELESTIAL_OBJECTS.find(o => o.reqTier <= sc.tier && !atlas[o.id]) || CELESTIAL_OBJECTS[0];
           banner.style.display = 'block';
           banner.style.borderColor = 'rgba(56,189,248,0.4)';
           banner.style.color = '#7dd3fc';
@@ -5032,15 +5046,36 @@
       el.innerHTML = `<div class="card" style="font-weight:800;font-size:13px;color:#7dd3fc;">🌌 Открыто объектов: ${found} / ${CELESTIAL_OBJECTS.length}</div>` +
         CELESTIAL_OBJECTS.map(obj => {
           const rec = atlas[obj.id];
+          const oc = getObjectCoords(obj);
+          const isPinned = window._pinnedCompassId === obj.id;
           return `<div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <div style="font-weight:800;font-size:13px;">${rec ? '✅' : '🔒'} ${obj.name[currentLang]}</div>
-              <span style="font-size:11px;color:${rec ? '#4ade80' : '#94a3b8'};font-weight:800;">${rec ? `Фокус ${rec.bestQ}%` : `Az ${getObjectCoords(obj).az.toFixed(1)}° / Alt ${getObjectCoords(obj).alt.toFixed(1)}°`}</span>
+              <span style="font-size:11px;color:${rec ? '#4ade80' : '#94a3b8'};font-weight:800;">${rec ? `Фокус ${rec.bestQ}%` : `Tier ${obj.reqTier}`}</span>
             </div>
-            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">${obj.fact[currentLang]}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px;gap:8px;">
+              <span style="font-size:11.5px;color:#7dd3fc;font-weight:700;">🧭 Az ${oc.az.toFixed(1)}° • Alt ${oc.alt.toFixed(1)}°</span>
+              <button class="q-btn" data-pin-compass="${obj.id}" style="padding:3px 8px;font-size:10.5px;${isPinned ? 'border-color:#38bdf8;color:#7dd3fc;' : ''}">${isPinned ? '📍 В компасе' : '🧭 В компас'}</button>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:5px;">${obj.fact[currentLang]}</div>
           </div>`;
         }).join('');
     }
+    document.getElementById('atlasContent').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pin-compass]');
+      if (!btn) return;
+      const id = btn.dataset.pinCompass;
+      window._pinnedCompassId = (window._pinnedCompassId === id) ? null : id;
+      if (window._pinnedCompassId) {
+        guideEnabled = true;
+        saveState();
+        const obj = CELESTIAL_OBJECTS.find(o => o.id === id);
+        if (obj) showToast(`🧭 ${obj.name[currentLang]} закреплён в компасе`);
+        document.querySelector('.nav-btn[data-tab="scope"]').click();
+      }
+      updateScopeHUD();
+      renderAtlas();
+    });
 
     function renderAbout() {
       document.getElementById('aboutContent').innerHTML = `
@@ -5292,6 +5327,7 @@
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
         btn.classList.add('active');
+        if (btn.dataset.tab === 'atlas') renderAtlas();
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
         if (btn.dataset.tab === 'scope') resize3D();
       });

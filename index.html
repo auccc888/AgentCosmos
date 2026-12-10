@@ -687,7 +687,7 @@
       <div class="brand">
         <div class="brand-icon">🔭</div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.11</span>
+        <span class="ver-pill" id="appVersionBadge">v5.12.1</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;">🛡️</button>
@@ -891,6 +891,18 @@
     </div>
   </div>
 
+  <!-- What's New Modal (Major Releases Only) -->
+  <div class="modal-bg" id="whatsNewModal">
+    <div class="modal-card" style="max-width:420px;width:92%;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div id="whatsNewTitle" style="font-weight:900;font-size:15px;color:#7dd3fc;">🚀 Обновление!</div>
+        <button class="q-btn" id="closeWhatsNewBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <div id="whatsNewBody" style="font-size:12.5px;color:#e2e8f0;line-height:1.5;margin-bottom:12px;"></div>
+      <button class="primary-btn" id="ackWhatsNewBtn" style="width:100%;padding:10px;">Круто, погнали! 🔭</button>
+    </div>
+  </div>
+
   <!-- Tech Changelog Modal -->
   <div class="modal-bg" id="techLogModal">
     <div class="modal-card">
@@ -899,6 +911,9 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;">✕</button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+        <strong>v5.12.1</strong> — Закрыта дыра доступа к админ-меню: убрано автоматическое <code>return true</code> при отсутствии данных Telegram — теперь админка доступна строго для @agentikss (и локального превью в Acode).<br>
+        <strong>v5.11.2</strong> — Улучшен шейдер Млечного Пути (3-октавный шум звёздных облаков и более выраженный Великий Провал), доработана фотореалистичность M31 (тонкие пылевые дуги и звёздная зернистость) и M42 (волокнистые дуги газа), а Чёрная дыра дополнительно уменьшена для масштаба 1000x–5000x.<br>
+        <strong>v5.11.1</strong> — Убрано лишнее яркое свечение (ореол) вокруг Сатурна и планет на малых увеличениях (12x–60x) — теперь в окуляре виден чёткий диск без засветки, как в реальном F30070M.<br>
         <strong>v5.9.2</strong> — Переработаны 1024px-текстуры туманности Ориона (M42 + M43, «рыбий рот», Трапеция) и галактики Андромеды (M31 со спиральными рукавами, пылевыми полосами и спутниками M32/M110); чёрная дыра уменьшена и отдалена вглубь космоса для масштаба 1000x.<br>
         <strong>v5.9.1</strong> — Убран резкий рывок камеры (головы) в небо при завершении автонаводки GoTo — камера остаётся на месте.<br>
         <strong>v5.8.1</strong> — Перенесён рендер живого экрана 3D-ноутбука из обработчика кнопки снимка в основной цикл animate3D().<br>
@@ -929,13 +944,15 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.11';
-    const LAST_UPDATED_AT = '10.12.2026 00:46';
+    const APP_VERSION = '5.12.1';
+    const LAST_UPDATED_AT = '10.12.2026 09:58';
 
     function isOwnerAdmin() {
       const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (!u) return true;
-      return (u.username || '').toLowerCase() === 'agentikss';
+      if (u && (u.username || '').toLowerCase() === 'agentikss') return true;
+      // Allow local Acode / localhost preview only, never on public https://
+      if (!u && (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return true;
+      return false;
     }
 
     // Real Telescope Specs (D = aperture mm, F = focal length mm)
@@ -943,52 +960,61 @@
       { id: 'binoc', aperture: 50, focal: 300, cost: 0, tier: 1,
         name: { ru: 'Труба 50/300', ua: 'Труба 50/300', en: 'Scope 50/300' },
         desc: { ru: 'D=50мм • F=300мм • Базовая оптика для Луны', ua: 'D=50мм • F=300мм • Базова оптика для Місяця', en: 'D=50mm • F=300mm • Starter Moon optics' } },
-      { id: 'f30070m', aperture: 70, focal: 300, cost: 180, tier: 1,
+      { id: 'f30070m', aperture: 70, focal: 300, cost: 260, tier: 1,
         name: { ru: 'F30070M (70/300)', ua: 'F30070M (70/300)', en: 'F30070M (70/300)' },
         desc: { ru: 'D=70мм • F=300мм • Компактный светосильный рефрактор', ua: 'D=70мм • F=300мм • Компактний світлосильний рефрактор', en: 'D=70mm • F=300mm • Compact wide-field refractor' } },
-      { id: 'ref70', aperture: 70, focal: 700, cost: 350, tier: 2,
+      { id: 'ref70', aperture: 70, focal: 700, cost: 550, tier: 2,
         name: { ru: 'Рефрактор 70/700', ua: 'Рефрактор 70/700', en: 'Refractor 70/700' },
         desc: { ru: 'D=70мм • F=700мм • Чёткие кратеры Луны, Марс и Венера', ua: 'D=70мм • F=700мм • Чіткі кратери Місяця, Марс і Венера', en: 'D=70mm • F=700mm • Crisp Moon craters, Mars & Venus' } },
-      { id: 'ref90', aperture: 90, focal: 900, cost: 680, tier: 2,
+      { id: 'ref90', aperture: 90, focal: 900, cost: 1100, tier: 2,
         name: { ru: 'Рефрактор 90/900 EQ2', ua: 'Рефрактор 90/900 EQ2', en: 'Refractor 90/900 EQ2' },
         desc: { ru: 'D=90мм • F=900мм • Контрастный ахромат на экваториальной монтировке', ua: 'D=90мм • F=900мм • Контрастний ахромат на екваторіальній монтировці', en: 'D=90mm • F=900mm • High-contrast EQ2 achromat' } },
-      { id: 'newt130', aperture: 130, focal: 650, cost: 1150, tier: 3,
+      { id: 'newt130', aperture: 130, focal: 650, cost: 2200, tier: 3,
         name: { ru: 'Ньютон 130/650', ua: 'Ньютон 130/650', en: 'Newtonian 130/650' },
         desc: { ru: 'D=130мм • F=650мм • Зеркальный телескоп для планет и туманностей', ua: 'D=130мм • F=650мм • Дзеркальний телескоп для планет і туманностей', en: 'D=130mm • F=650mm • Mirror reflector for planets & nebulae' } },
-      { id: 'newt150', aperture: 150, focal: 750, cost: 1850, tier: 3,
+      { id: 'newt150', aperture: 150, focal: 750, cost: 3800, tier: 3,
         name: { ru: 'Ньютон 150/750 EQ3', ua: 'Ньютон 150/750 EQ3', en: 'Newtonian 150/750 EQ3' },
         desc: { ru: 'D=150мм • F=750мм • Кольца Сатурна и спутники Юпитера', ua: 'D=150мм • F=750мм • Кільця Сатурна та супутники Юпітера', en: 'D=150mm • F=750mm • Saturn rings & Jupiter moons' } },
-      { id: 'mak127', aperture: 127, focal: 1500, cost: 2900, tier: 4,
+      { id: 'mak127', aperture: 127, focal: 1500, cost: 6200, tier: 4,
         name: { ru: 'Максутов 127/1500', ua: 'Максутов 127/1500', en: 'Maksutov 127/1500' },
         desc: { ru: 'D=127мм • F=1500мм • Планетный телескоп с огромным фокусом', ua: 'D=127мм • F=1500мм • Планетний телескоп з великим фокусом', en: 'D=127mm • F=1500mm • Long-focus planetary killer' } },
-      { id: 'dob250', aperture: 250, focal: 1200, cost: 4600, tier: 4,
+      { id: 'dob250', aperture: 250, focal: 1200, cost: 10500, tier: 4,
         name: { ru: 'Добсон 250/1200', ua: 'Добсон 250/1200', en: 'Dobsonian 250/1200' },
         desc: { ru: 'D=250мм • F=1200мм • Туманности, Уран, Нептун и галактики', ua: 'D=250мм • F=1200мм • Туманності, Уран, Нептун і галактики', en: 'D=250mm • F=1200mm • Deep sky, Uranus & Neptune' } },
-      { id: 'astro350', aperture: 350, focal: 1600, cost: 8500, tier: 5,
+      { id: 'astro350', aperture: 350, focal: 1600, cost: 19500, tier: 5,
         name: { ru: 'Астрограф 350/1600', ua: 'Астрограф 350/1600', en: 'Astrograph 350/1600' },
         desc: { ru: 'D=350мм • F=1600мм • Максимальная детализация Плутона и туманностей', ua: 'D=350мм • F=1600мм • Максимальна деталізація Плутона і туманностей', en: 'D=350mm • F=1600mm • Extreme deep-sky & Pluto detail' } },
-      { id: 'rc500', aperture: 500, focal: 4000, cost: 16000, tier: 5,
+      { id: 'rc500', aperture: 500, focal: 4000, cost: 34000, tier: 5,
         name: { ru: 'Ричи-Кретьен 500/4000', ua: 'Річі-Кретьєн 500/4000', en: 'Ritchey-Chretien 500/4000' },
-        desc: { ru: 'D=500мм • F=4000мм • Обсерваторный гигант для сверхдальнего космоса', ua: 'D=500мм • F=4000мм • Обсерваторний гігант для далекого космосу', en: 'D=500mm • F=4000mm • Observatory-grade giant telescope' } }
+        desc: { ru: 'D=500мм • F=4000мм • Обсерваторный гигант для сверхдальнего космоса', ua: 'D=500мм • F=4000мм • Обсерваторний гігант для далекого космосу', en: 'D=500mm • F=4000mm • Observatory-grade giant telescope' } },
+      { id: 'dob600', aperture: 600, focal: 3000, cost: 48000, tier: 6,
+        name: { ru: 'Добсон 600/3000 Ultra', ua: 'Добсон 600/3000 Ultra', en: 'Dobsonian 600/3000 Ultra' },
+        desc: { ru: 'D=600мм • F=3000мм • Сверхсветосильный рефлектор для Эриды и глубокого космоса', ua: 'D=600мм • F=3000мм • Надсвітлосильний рефлектор для Еріди', en: 'D=600mm • F=3000mm • Massive light-bucket for Eris & deep sky' } },
+      { id: 'rc800', aperture: 800, focal: 6400, cost: 115000, tier: 6,
+        name: { ru: 'Ричи-Кретьен 800/6400 Pro', ua: 'Річі-Кретьєн 800/6400 Pro', en: 'Ritchey-Chretien 800/6400 Pro' },
+        desc: { ru: 'D=800мм • F=6400мм • Флагманский телескоп профессиональной обсерватории', ua: 'D=800мм • F=6400мм • Флагманський телескоп обсерваторії', en: 'D=800mm • F=6400mm • Flagship observatory-class flagship' } }
     ];
     const EYEPIECES = [
-      { id: 'ep60', focal: 60, cost: 180, label: '60mm', fovMult: 2.2 },
-      { id: 'ep50', focal: 50, cost: 140, label: '50mm', fovMult: 1.8 },
-      { id: 'ep40', focal: 40, cost: 100, label: '40mm', fovMult: 1.5 },
+      { id: 'ep60', focal: 60, cost: 240, label: '60mm', fovMult: 2.2 },
+      { id: 'ep50', focal: 50, cost: 190, label: '50mm', fovMult: 1.8 },
+      { id: 'ep40', focal: 40, cost: 150, label: '40mm', fovMult: 1.5 },
       { id: 'ep25', focal: 25, cost: 0, label: '25mm', fovMult: 1.0 },
-      { id: 'ep10', focal: 10, cost: 200, label: '10mm', fovMult: 0.45 },
-      { id: 'ep6', focal: 6, cost: 450, label: '6mm', fovMult: 0.30 },
-      { id: 'ep4', focal: 4, cost: 750, label: '4mm', fovMult: 0.20 },
-      { id: 'ep3', focal: 3, cost: 1200, label: '3mm', fovMult: 0.15 },
-      { id: 'ep2', focal: 2, cost: 2200, label: '2mm', fovMult: 0.10 },
-      { id: 'ep1', focal: 1, cost: 4000, label: '1mm', fovMult: 0.05 },
-      { id: 'barlow2', isBarlow: true, factor: 2, cost: 500, label: '2x Barlow' },
-      { id: 'barlow3', isBarlow: true, factor: 3, cost: 1400, label: '3x Barlow' },
-      { id: 'barlow5', isBarlow: true, factor: 5, cost: 3500, label: '5x Barlow' },
-      { id: 'uhc', isFilter: true, cost: 1200, label: 'UHC Filter' },
-      { id: 'videocam', isGear: true, cost: 2800, label: '📹 Видео-окуляр (CMOS)', desc: 'Камера вместо окуляра + провод к ноутбуку, +45% ✨ за кадр' },
-      { id: 'laptop', isGear: true, cost: 1900, label: '💻 Полевой ноутбук + 12V АКБ', desc: 'Столик с ноутбуком, провода питания и автотрекинг неба' },
-      { id: 'goto_mount', isGear: true, cost: 3500, label: '🎯 Автонаводка GoTo (моторы)', desc: 'Моторизованная наводка на любой объект + пульт и кабели' }
+      { id: 'ep10', focal: 10, cost: 320, label: '10mm', fovMult: 0.45 },
+      { id: 'ep6', focal: 6, cost: 700, label: '6mm', fovMult: 0.30 },
+      { id: 'ep4', focal: 4, cost: 1300, label: '4mm', fovMult: 0.20 },
+      { id: 'ep3', focal: 3, cost: 2400, label: '3mm', fovMult: 0.15 },
+      { id: 'ep2', focal: 2, cost: 4800, label: '2mm', fovMult: 0.10 },
+      { id: 'ep1', focal: 1, cost: 9500, label: '1mm', fovMult: 0.05 },
+      { id: 'ep05', focal: 0.5, cost: 18000, label: '0.5mm', fovMult: 0.025 },
+      { id: 'barlow2', isBarlow: true, factor: 2, cost: 900, label: '2x Barlow' },
+      { id: 'barlow3', isBarlow: true, factor: 3, cost: 2800, label: '3x Barlow' },
+      { id: 'barlow5', isBarlow: true, factor: 5, cost: 7500, label: '5x Barlow' },
+      { id: 'barlow7', isBarlow: true, factor: 7, cost: 24000, label: '7x Barlow' },
+      { id: 'barlow10', isBarlow: true, factor: 10, cost: 55000, label: '10x Barlow' },
+      { id: 'uhc', isFilter: true, cost: 2400, label: 'UHC Filter' },
+      { id: 'videocam', isGear: true, cost: 5800, label: '📹 Видео-окуляр (CMOS)', desc: 'Камера вместо окуляра + провод к ноутбуку, +45% ✨ за кадр' },
+      { id: 'laptop', isGear: true, cost: 3600, label: '💻 Полевой ноутбук + 12V АКБ', desc: 'Столик с ноутбуком, провода питания и автотрекинг неба' },
+      { id: 'goto_mount', isGear: true, cost: 7200, label: '🎯 Автонаводка GoTo (моторы)', desc: 'Моторизованная наводка на любой объект + пульт и кабели' }
     ];
 
     const LOCATIONS = [
@@ -1054,7 +1080,19 @@
       { id: 'andromeda', az: -78, alt: 64, reqTier: 4, idealFocus: 90, reward: 900, color: 0x93c5fd, radius: 0.65, isGalaxy: true,
         name: { ru: 'Галактика Андромеды (M31)', ua: 'Галактика Андромеди (M31)', en: 'Andromeda Galaxy (M31)' },
         fact: { ru: 'Спиральная галактика в 2.5 млн световых лет.', ua: 'Спіральна галактика за 2.5 млн світлових років.', en: 'Spiral galaxy 2.5 million light-years away.' } },
-      { id: 'blackhole', az: 78, alt: 67, reqTier: 5, idealFocus: 95, reward: 1800, color: 0xf97316, radius: 0.0085, isBlackHole: true,
+      { id: 'ceres', az: -118, alt: 46, reqTier: 3, idealFocus: 72, reward: 480, color: 0x9ca3af, radius: 0.0085,
+        name: { ru: 'Церера', ua: 'Церера', en: 'Ceres' },
+        fact: { ru: 'Крупнейшая карликовая планета пояса астероидов с яркими соляными пятнами Оккатора.', ua: 'Найбільша карликова планета поясу астероїдів із яскравими плямами Оккатора.', en: 'Largest dwarf planet in the asteroid belt with bright Occator salt spots.' } },
+      { id: 'haumea', az: 134, alt: 56, reqTier: 5, idealFocus: 91, reward: 1250, color: 0xf1f5f9, radius: 0.009,
+        name: { ru: 'Хаумеа', ua: 'Хаумеа', en: 'Haumea' },
+        fact: { ru: 'Быстро вращающаяся вытянутая карликовая планета-эллипсоид с ледяным кольцом.', ua: 'Швидко обертова витягнута карликова планета з крижаним кільцем.', en: 'Fast-spinning ellipsoid dwarf planet with a faint icy ring.' } },
+      { id: 'makemake', az: -144, alt: 52, reqTier: 5, idealFocus: 92, reward: 1300, color: 0xd97706, radius: 0.0085,
+        name: { ru: 'Макемаке', ua: 'Макемаке', en: 'Makemake' },
+        fact: { ru: 'Красновато-коричневая карликовая планета пояса Койпера, покрытая метановым льдом.', ua: 'Червонувато-коричнева карликова планета поясу Койпера.', en: 'Reddish-brown Kuiper belt dwarf planet coated in methane ice.' } },
+      { id: 'eris', az: 166, alt: 61, reqTier: 6, idealFocus: 94, reward: 1650, color: 0xe2e8f0, radius: 0.009, hasMoons: true,
+        name: { ru: 'Эрида', ua: 'Еріда', en: 'Eris' },
+        fact: { ru: 'Самая массивная карликовая планета за орбитой Плутона со спутником Дисномией.', ua: 'Наймасивніша карликова планета за орбітою Плутона із супутником Дисномією.', en: 'Most massive dwarf planet beyond Pluto with its moon Dysnomia.' } },
+      { id: 'blackhole', az: 78, alt: 67, reqTier: 5, idealFocus: 95, reward: 1800, color: 0xf97316, radius: 0.0045, isBlackHole: true,
         name: { ru: 'Чёрная дыра (Стрелец A*)', ua: 'Чорна діра (Стрілець A*)', en: 'Black Hole (Sagittarius A*)' },
         fact: { ru: 'Сверхмассивный центр Млечного Пути.', ua: 'Надмасивний центр Чумацького Шляху.', en: 'Supermassive core of the Milky Way.' } }
     ];
@@ -1314,14 +1352,19 @@
           float band = exp(-planeDist * planeDist * 34.0);
           float core = exp(-dot(d - normalize(vec3(0.15, 0.32, -0.93)), d - normalize(vec3(0.15, 0.32, -0.93))) * 4.5);
 
-          float n1 = noise3(d * 5.5);
-          float n2 = noise3(d * 13.0 + 4.2);
-          float clouds = n1 * 0.65 + n2 * 0.35;
-          float rift = smoothstep(0.0, 0.09, planeDist + (n2 - 0.5) * 0.06);
+          float n1 = noise3(d * 5.8);
+          float n2 = noise3(d * 14.5 + 4.2);
+          float n3 = noise3(d * 34.0 + 9.7);
+          float clouds = n1 * 0.52 + n2 * 0.31 + n3 * 0.17;
+          float riftNoise = n2 * 0.62 + n3 * 0.38;
+          float rift = smoothstep(0.014, 0.088, planeDist + (riftNoise - 0.5) * 0.085);
 
-          vec3 mwColor = mix(vec3(0.42, 0.54, 0.78), vec3(0.95, 0.84, 0.68), core * 0.72);
-          float mwIntensity = band * (0.25 + 0.75 * clouds) * (0.35 + 0.65 * rift) * (0.55 + 0.85 * core);
-          col += mwColor * mwIntensity * 0.16 * uMwStrength * smoothstep(-0.02, 0.14, h);
+          vec3 outerMw = vec3(0.48, 0.60, 0.84);
+          vec3 coreMw = vec3(0.98, 0.86, 0.68);
+          vec3 mwColor = mix(outerMw, coreMw, core * 0.78);
+          float starCloud = smoothstep(0.28, 0.86, clouds);
+          float mwIntensity = band * (0.22 + 0.78 * starCloud) * (0.14 + 0.86 * rift) * (0.58 + 1.05 * core);
+          col += mwColor * mwIntensity * 0.30 * uMwStrength * smoothstep(-0.02, 0.14, h);
 
           // Fine highp dithering to eliminate 8-bit banding completely
           float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
@@ -2562,6 +2605,30 @@
               b = b * (1 - m) + 188 * m;
             }
             h = 0.4 + terrain * 0.4 + (detail - 0.5) * 0.25;
+          } else if (id === 'ceres') {
+            const terrain = fbmSeamless(u, v, 10, 4, 701);
+            const c = 102 + terrain * 54;
+            r = c; gr = c * 0.99; b = c * 0.97;
+            // Bright Occator crater salt spots
+            let du = u - 0.52; if (du > 0.5) du -= 1; if (du < -0.5) du += 1;
+            const dOcc = Math.hypot(du * 12, (v - 0.48) * 12);
+            if (dOcc < 0.7) { const m = 1 - dOcc / 0.7; r += 110 * m; gr += 112 * m; b += 115 * m; }
+            h = 0.4 + terrain * 0.5;
+          } else if (id === 'haumea') {
+            const terrain = fbmSeamless(u, v, 6, 3, 719);
+            r = 212 + terrain * 32; gr = 220 + terrain * 28; b = 232 + terrain * 22;
+            let du = u - 0.45; if (du > 0.5) du -= 1; if (du < -0.5) du += 1;
+            const spot = Math.max(0, 1 - Math.hypot(du * 5, (v - 0.5) * 5));
+            r -= spot * 48; gr -= spot * 68; b -= spot * 72;
+            h = 0.5;
+          } else if (id === 'makemake') {
+            const terrain = fbmSeamless(u, v, 8, 4, 733);
+            r = 168 + terrain * 48; gr = 102 + terrain * 36; b = 68 + terrain * 26;
+            h = 0.45 + terrain * 0.35;
+          } else if (id === 'eris') {
+            const terrain = fbmSeamless(u, v, 8, 3, 751);
+            r = 216 + terrain * 34; gr = 222 + terrain * 30; b = 230 + terrain * 24;
+            h = 0.5 + terrain * 0.25;
           } else if (id === 'saturn') {
             const turb = fbmSeamless(u, v, 8, 3, 211);
             const wv = v + (turb - 0.5) * 0.025;
@@ -2693,98 +2760,89 @@
           return x - Math.floor(x);
         };
         if (obj.isGalaxy) {
-          // Andromeda M31: inclined spiral arms, OB knots, layered dark dust lanes, golden bulge + M32 & M110
+          // Photorealistic Andromeda M31: continuous silky oval haze, gentle warm-brown dust streaks, 1400+ stellar grains
           gg.save();
           gg.translate(512, 512);
           gg.rotate(-0.44);
           gg.save();
-          gg.scale(1.0, 0.34);
+          gg.scale(1.0, 0.31);
 
-          // Outer stellar halo
-          const halo = gg.createRadialGradient(0, 0, 24, 0, 0, 440);
-          halo.addColorStop(0, 'rgba(255, 244, 214, 0.42)');
-          halo.addColorStop(0.32, 'rgba(196, 216, 250, 0.24)');
-          halo.addColorStop(0.68, 'rgba(147, 185, 245, 0.08)');
-          halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          gg.fillStyle = halo;
-          gg.beginPath(); gg.arc(0, 0, 440, 0, Math.PI * 2); gg.fill();
+          // Continuous silky outer-to-inner galactic disk
+          const disk = gg.createRadialGradient(0, 0, 8, 0, 0, 470);
+          disk.addColorStop(0, 'rgba(255, 252, 240, 1.0)');
+          disk.addColorStop(0.10, 'rgba(255, 238, 202, 0.88)');
+          disk.addColorStop(0.24, 'rgba(232, 224, 214, 0.56)');
+          disk.addColorStop(0.45, 'rgba(190, 208, 240, 0.30)');
+          disk.addColorStop(0.72, 'rgba(148, 178, 225, 0.12)');
+          disk.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          gg.fillStyle = disk;
+          gg.beginPath(); gg.arc(0, 0, 470, 0, Math.PI * 2); gg.fill();
 
-          // Logarithmic spiral arms (2 primary + 2 secondary)
-          for (let arm = 0; arm < 4; arm++) {
-            const baseAng = arm * (Math.PI * 0.5);
-            const isPrimary = (arm % 2 === 0);
-            const steps = isPrimary ? 95 : 65;
-            for (let s = 0; s < steps; s++) {
-              const t = s / steps;
-              const r = 42 + t * (isPrimary ? 365 : 290);
-              const theta = baseAng + t * 3.35 + (dsoRng(arm * 200 + s) - 0.5) * 0.26;
+          // Soft overlapping spiral arm clouds (blended smoothly, no gaps)
+          for (let arm = 0; arm < 2; arm++) {
+            const baseAng = arm * Math.PI;
+            for (let s = 0; s < 140; s++) {
+              const t = s / 140;
+              const r = 45 + t * 380;
+              const theta = baseAng + t * 3.25 + (dsoRng(arm * 311 + s) - 0.5) * 0.22;
               const px = Math.cos(theta) * r;
               const py = Math.sin(theta) * r;
-              const puffR = (isPrimary ? 46 : 34) * (0.55 + t * 0.75);
-              const pg = gg.createRadialGradient(px, py, 2, px, py, puffR);
-              if (t < 0.35) {
-                pg.addColorStop(0, `rgba(254, 236, 198, ${(isPrimary ? 0.14 : 0.08).toFixed(3)})`);
-                pg.addColorStop(1, 'rgba(0,0,0,0)');
-              } else {
-                pg.addColorStop(0, `rgba(170, 206, 255, ${(isPrimary ? 0.13 : 0.075).toFixed(3)})`);
-                pg.addColorStop(0.6, 'rgba(140, 180, 245, 0.04)');
-                pg.addColorStop(1, 'rgba(0,0,0,0)');
-              }
+              const puffR = 54 + t * 48;
+              const pg = gg.createRadialGradient(px, py, 4, px, py, puffR);
+              const a = 0.055 * (1 - t * 0.5);
+              pg.addColorStop(0, t < 0.35 ? `rgba(255, 236, 206, ${a.toFixed(3)})` : `rgba(188, 212, 248, ${a.toFixed(3)})`);
+              pg.addColorStop(1, 'rgba(0,0,0,0)');
               gg.fillStyle = pg;
               gg.beginPath(); gg.arc(px, py, puffR, 0, Math.PI * 2); gg.fill();
-
-              // Star-forming HII / OB knots along outer spiral arms
-              if (t > 0.32 && s % 3 === 0) {
-                const kx = px + (dsoRng(s * 17 + arm) - 0.5) * 22;
-                const ky = py + (dsoRng(s * 31 + arm) - 0.5) * 22;
-                const kr = 6 + dsoRng(s * 43 + arm) * 10;
-                const kg = gg.createRadialGradient(kx, ky, 0.5, kx, ky, kr);
-                const isPink = dsoRng(s * 59 + arm) > 0.62;
-                kg.addColorStop(0, isPink ? 'rgba(244, 154, 210, 0.28)' : 'rgba(195, 226, 255, 0.30)');
-                kg.addColorStop(1, 'rgba(0,0,0,0)');
-                gg.fillStyle = kg;
-                gg.beginPath(); gg.arc(kx, ky, kr, 0, Math.PI * 2); gg.fill();
-              }
             }
           }
 
-          // Layered organic dust lanes (sculpted near-side absorption arcs)
+          // Very soft, subtle near-side dust absorption wisps (no sharp ring gaps!)
           gg.save();
-          gg.globalCompositeOperation = 'destination-out';
+          gg.globalCompositeOperation = 'source-over';
           for (let lane = 0; lane < 3; lane++) {
-            const laneR = 128 + lane * 68;
-            for (let a = 0; a < 44; a++) {
-              const ang = -0.35 + (a / 44) * Math.PI * 1.45;
-              const jx = (dsoRng(lane * 100 + a) - 0.5) * 16;
-              const jy = (dsoRng(lane * 150 + a) - 0.5) * 14 + 18;
+            const laneR = 155 + lane * 74;
+            for (let a = 0; a < 75; a++) {
+              const ang = 0.15 + (a / 75) * Math.PI * 0.95;
+              const jx = (dsoRng(lane * 113 + a) - 0.5) * 14;
+              const jy = (dsoRng(lane * 167 + a) - 0.5) * 10 + 18;
               const dx = Math.cos(ang) * laneR + jx;
               const dy = Math.sin(ang) * laneR + jy;
-              const dr = 16 + dsoRng(lane * 77 + a) * 18;
+              const dr = 16 + dsoRng(lane * 83 + a) * 14;
               const dg = gg.createRadialGradient(dx, dy, 1, dx, dy, dr);
-              dg.addColorStop(0, lane === 0 ? 'rgba(0,0,0,0.44)' : 'rgba(0,0,0,0.34)');
-              dg.addColorStop(0.6, 'rgba(0,0,0,0.14)');
-              dg.addColorStop(1, 'rgba(0,0,0,0)');
+              dg.addColorStop(0, 'rgba(12, 10, 14, 0.22)');
+              dg.addColorStop(1, 'rgba(12, 10, 14, 0)');
               gg.fillStyle = dg;
               gg.beginPath(); gg.arc(dx, dy, dr, 0, Math.PI * 2); gg.fill();
             }
           }
           gg.restore();
 
-          // Luminous golden-cream galactic bulge & pinpoint core
-          const core = gg.createRadialGradient(0, 0, 3, 0, 0, 175);
-          core.addColorStop(0, 'rgba(255, 253, 242, 1.0)');
-          core.addColorStop(0.14, 'rgba(255, 238, 198, 0.88)');
-          core.addColorStop(0.36, 'rgba(246, 206, 152, 0.48)');
-          core.addColorStop(0.68, 'rgba(182, 204, 245, 0.16)');
+          // Luminous silky core
+          const core = gg.createRadialGradient(0, 0, 2, 0, 0, 140);
+          core.addColorStop(0, 'rgba(255, 254, 248, 0.95)');
+          core.addColorStop(0.22, 'rgba(255, 240, 206, 0.62)');
+          core.addColorStop(0.60, 'rgba(240, 210, 168, 0.18)');
           core.addColorStop(1, 'rgba(0, 0, 0, 0)');
           gg.fillStyle = core;
-          gg.beginPath(); gg.arc(0, 0, 175, 0, Math.PI * 2); gg.fill();
+          gg.beginPath(); gg.arc(0, 0, 140, 0, Math.PI * 2); gg.fill();
+
+          // 1400 fine stellar grain points across disk
+          for (let gIdx = 0; gIdx < 1400; gIdx++) {
+            const gr = Math.pow(dsoRng(gIdx * 13 + 5), 0.72) * 410;
+            const ga = dsoRng(gIdx * 29 + 11) * Math.PI * 2;
+            const gx = Math.cos(ga) * gr;
+            const gy = Math.sin(ga) * gr;
+            const warm = dsoRng(gIdx * 47) > 0.45;
+            gg.fillStyle = warm ? 'rgba(255,244,224,0.20)' : 'rgba(210,230,255,0.20)';
+            gg.fillRect(gx, gy, 1.4, 1.4);
+          }
           gg.restore();
 
-          // Satellite galaxies: compact M32 (below-left) & diffuse M110 (above-right)
+          // Satellite galaxies M32 & M110
           [
-            { cx: -64, cy: 118, rx: 28, ry: 22, rot: 0.3, c0: 'rgba(255, 247, 224, 0.92)', c1: 'rgba(226, 234, 255, 0.28)' },
-            { cx: 126, cy: -168, rx: 48, ry: 24, rot: -0.6, c0: 'rgba(235, 240, 255, 0.65)', c1: 'rgba(195, 215, 250, 0.18)' }
+            { cx: -62, cy: 112, rx: 26, ry: 21, rot: 0.3, c0: 'rgba(255, 248, 228, 0.94)', c1: 'rgba(226, 234, 255, 0.28)' },
+            { cx: 128, cy: -162, rx: 50, ry: 24, rot: -0.6, c0: 'rgba(235, 240, 255, 0.62)', c1: 'rgba(195, 215, 250, 0.16)' }
           ].forEach(({ cx, cy, rx, ry, rot, c0, c1 }) => {
             gg.save();
             gg.translate(cx, cy);
@@ -2792,7 +2850,7 @@
             gg.scale(1, ry / rx);
             const cg = gg.createRadialGradient(0, 0, 1, 0, 0, rx);
             cg.addColorStop(0, c0);
-            cg.addColorStop(0.42, c1);
+            cg.addColorStop(0.40, c1);
             cg.addColorStop(1, 'rgba(0,0,0,0)');
             gg.fillStyle = cg;
             gg.beginPath(); gg.arc(0, 0, rx, 0, Math.PI * 2); gg.fill();
@@ -2800,30 +2858,30 @@
           });
           gg.restore();
         } else {
-          // Orion Nebula M42 + M43: wispy H-alpha crimson/magenta wings, luminous OIII teal core, Fish-Mouth dust bay & Trapezium
+          // Photorealistic Orion Nebula M42 + M43: volumetric soft gas billows (no spiky lines, no harsh black oval!)
           gg.save();
           gg.translate(512, 512);
 
-          // Multi-layered wispy outer H-alpha wings & filaments
-          for (let i = 0; i < 38; i++) {
+          // 75 overlapping volumetric gas clouds (deep H-alpha rose/crimson wings + violet transitions)
+          for (let i = 0; i < 75; i++) {
             const ang = dsoRng(i * 11 + 3) * Math.PI * 2;
-            const dist = 35 + Math.pow(dsoRng(i * 23 + 7), 0.75) * 215;
-            const wx = Math.cos(ang) * dist * 1.12;
-            const wy = Math.sin(ang) * dist * 0.92 + 18;
-            const rot = ang + (dsoRng(i * 37) - 0.5) * 1.1;
-            const rad = 72 + dsoRng(i * 53) * 110;
-            const sx = 1.2 + dsoRng(i * 71) * 0.85;
+            const dist = 25 + Math.pow(dsoRng(i * 23 + 7), 0.72) * 235;
+            const wx = Math.cos(ang) * dist * 1.15;
+            const wy = Math.sin(ang) * dist * 0.90 + 18;
+            const rot = ang + (dsoRng(i * 37) - 0.5) * 1.3;
+            const rad = 52 + dsoRng(i * 53) * 95;
+            const sx = 1.25 + dsoRng(i * 71) * 0.85;
             const sy = 0.45 + dsoRng(i * 89) * 0.35;
             const palette = i % 3 === 0
-              ? ['rgba(236, 72, 153, 0.22)', 'rgba(168, 85, 247, 0.08)']
+              ? ['rgba(232, 68, 138, 0.15)', 'rgba(162, 78, 225, 0.05)']
               : (i % 3 === 1
-                ? ['rgba(244, 63, 140, 0.19)', 'rgba(139, 92, 246, 0.07)']
-                : ['rgba(168, 85, 247, 0.18)', 'rgba(99, 102, 241, 0.06)']);
+                ? ['rgba(244, 92, 162, 0.13)', 'rgba(130, 88, 228, 0.04)']
+                : ['rgba(155, 85, 232, 0.12)', 'rgba(92, 102, 230, 0.04)']);
             gg.save();
             gg.translate(wx, wy);
             gg.rotate(rot);
             gg.scale(sx, sy);
-            const wg = gg.createRadialGradient(0, 0, 4, 0, 0, rad);
+            const wg = gg.createRadialGradient(0, 0, 3, 0, 0, rad);
             wg.addColorStop(0, palette[0]);
             wg.addColorStop(0.55, palette[1]);
             wg.addColorStop(1, 'rgba(0,0,0,0)');
@@ -2832,86 +2890,79 @@
             gg.restore();
           }
 
-          // Inner OIII ionized turquoise-cyan filaments & core cavity
-          for (let j = 0; j < 14; j++) {
+          // Inner OIII ionized turquoise-cyan billows around Trapezium
+          for (let j = 0; j < 28; j++) {
             const a2 = dsoRng(j * 41 + 9) * Math.PI * 2;
-            const d2 = dsoRng(j * 67 + 2) * 85;
-            const fx = Math.cos(a2) * d2 - 12;
+            const d2 = dsoRng(j * 67 + 2) * 95;
+            const fx = Math.cos(a2) * d2 - 8;
             const fy = Math.sin(a2) * d2 + 6;
-            const fr = 58 + dsoRng(j * 97) * 55;
+            const fr = 44 + dsoRng(j * 97) * 52;
             gg.save();
             gg.translate(fx, fy);
-            gg.rotate(a2 + 0.5);
+            gg.rotate(a2 + 0.4);
             gg.scale(1.35, 0.62);
-            const fg = gg.createRadialGradient(0, 0, 4, 0, 0, fr);
-            fg.addColorStop(0, 'rgba(56, 214, 245, 0.24)');
-            fg.addColorStop(0.55, 'rgba(34, 211, 238, 0.09)');
+            const fg = gg.createRadialGradient(0, 0, 3, 0, 0, fr);
+            fg.addColorStop(0, 'rgba(85, 220, 248, 0.16)');
+            fg.addColorStop(0.55, 'rgba(45, 200, 235, 0.06)');
             fg.addColorStop(1, 'rgba(0,0,0,0)');
             gg.fillStyle = fg;
             gg.beginPath(); gg.arc(0, 0, fr, 0, Math.PI * 2); gg.fill();
             gg.restore();
           }
 
-          // Blazing Trapezium core
-          const core = gg.createRadialGradient(-6, -4, 4, -6, -4, 145);
-          core.addColorStop(0, 'rgba(242, 254, 255, 0.98)');
-          core.addColorStop(0.22, 'rgba(135, 228, 252, 0.65)');
-          core.addColorStop(0.52, 'rgba(192, 132, 252, 0.26)');
+          // Luminous Trapezium core
+          const core = gg.createRadialGradient(-4, -2, 4, -4, -2, 130);
+          core.addColorStop(0, 'rgba(244, 254, 255, 0.94)');
+          core.addColorStop(0.24, 'rgba(155, 230, 252, 0.56)');
+          core.addColorStop(0.56, 'rgba(186, 140, 245, 0.20)');
           core.addColorStop(1, 'rgba(0,0,0,0)');
           gg.fillStyle = core;
-          gg.beginPath(); gg.arc(-6, -4, 145, 0, Math.PI * 2); gg.fill();
+          gg.beginPath(); gg.arc(-4, -2, 130, 0, Math.PI * 2); gg.fill();
 
-          // Iconic "Fish Mouth" dark dust bay cutting into the core from NE
+          // Soft feathered dark dust veil ("Fish Mouth") — natural translucent smoke, not a black cutout
           gg.save();
-          gg.globalCompositeOperation = 'destination-out';
+          gg.globalCompositeOperation = 'source-over';
           [
-            [-42, -34, 46, 0.3], [-78, -56, 60, 0.4], [-118, -78, 72, 0.35],
-            [-158, -96, 84, 0.2], [-22, -52, 34, 0.5]
+            [-42, -32, 52, 0.3], [-76, -54, 68, 0.4], [-114, -76, 82, 0.35], [-152, -94, 92, 0.2]
           ].forEach(([dx, dy, dr, rot]) => {
             gg.save();
             gg.translate(dx, dy);
             gg.rotate(rot);
-            gg.scale(1.35, 0.72);
-            const dg = gg.createRadialGradient(0, 0, 2, 0, 0, dr);
-            dg.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
-            dg.addColorStop(0.52, 'rgba(0, 0, 0, 0.38)');
-            dg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            gg.scale(1.4, 0.68);
+            const dg = gg.createRadialGradient(0, 0, 4, 0, 0, dr);
+            dg.addColorStop(0, 'rgba(6, 7, 14, 0.48)');
+            dg.addColorStop(0.55, 'rgba(6, 7, 14, 0.22)');
+            dg.addColorStop(1, 'rgba(6, 7, 14, 0)');
             gg.fillStyle = dg;
             gg.beginPath(); gg.arc(0, 0, dr, 0, Math.PI * 2); gg.fill();
             gg.restore();
           });
           gg.restore();
 
-          // M43 (De Mairan's Nebula) comma-shaped companion north of the dust bay
+          // M43 (De Mairan's Nebula) comma-shaped companion
           gg.save();
           gg.translate(-92, -138);
           gg.rotate(-0.4);
           gg.scale(1.15, 0.82);
           const m43 = gg.createRadialGradient(0, 0, 2, 0, 0, 56);
-          m43.addColorStop(0, 'rgba(255, 232, 240, 0.78)');
-          m43.addColorStop(0.35, 'rgba(244, 114, 182, 0.42)');
-          m43.addColorStop(0.75, 'rgba(168, 85, 247, 0.14)');
+          m43.addColorStop(0, 'rgba(255, 234, 242, 0.72)');
+          m43.addColorStop(0.38, 'rgba(244, 114, 182, 0.34)');
+          m43.addColorStop(0.75, 'rgba(168, 85, 247, 0.11)');
           m43.addColorStop(1, 'rgba(0,0,0,0)');
           gg.fillStyle = m43;
           gg.beginPath(); gg.arc(0, 0, 56, 0, Math.PI * 2); gg.fill();
           gg.restore();
 
-          // Trapezium cluster (Theta1 Orionis) + M43 central star with subtle diffraction spikes
+          // Trapezium cluster (Theta1 Orionis) + M43 star
           [
-            [-12, -8, 4.2], [14, -14, 3.8], [10, 12, 3.6], [-15, 10, 3.4], [-92, -138, 3.8]
+            [-12, -8, 4.0], [14, -14, 3.6], [10, 12, 3.4], [-15, 10, 3.2], [-92, -138, 3.6]
           ].forEach(([sx, sy, sr]) => {
-            const sg = gg.createRadialGradient(sx, sy, 0.5, sx, sy, sr * 4.5);
+            const sg = gg.createRadialGradient(sx, sy, 0.5, sx, sy, sr * 4.2);
             sg.addColorStop(0, 'rgba(255, 255, 255, 1)');
-            sg.addColorStop(0.3, 'rgba(200, 240, 255, 0.55)');
+            sg.addColorStop(0.28, 'rgba(200, 240, 255, 0.50)');
             sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
             gg.fillStyle = sg;
-            gg.beginPath(); gg.arc(sx, sy, sr * 4.5, 0, Math.PI * 2); gg.fill();
-            gg.strokeStyle = 'rgba(220, 245, 255, 0.45)';
-            gg.lineWidth = 1.2;
-            gg.beginPath();
-            gg.moveTo(sx - sr * 3.8, sy); gg.lineTo(sx + sr * 3.8, sy);
-            gg.moveTo(sx, sy - sr * 3.8); gg.lineTo(sx, sy + sr * 3.8);
-            gg.stroke();
+            gg.beginPath(); gg.arc(sx, sy, sr * 4.2, 0, Math.PI * 2); gg.fill();
           });
           gg.restore();
         }
@@ -3054,6 +3105,9 @@
           grp.userData.spinTarget = sphere;
         } else if (obj.id === 'uranus') {
           sphere.rotation.y = -Math.PI * 0.5;
+        } else if (obj.id === 'haumea') {
+          sphere.scale.set(1.38, 0.78, 0.92);
+          grp.userData.spinTarget = sphere;
         } else if (obj.id === 'pluto') {
           sphere.rotation.y = -Math.PI * 0.5;
           sphere.rotation.z = 0.08;
@@ -3244,6 +3298,9 @@
         neptune: [
           { name: 'Triton', color: 0xf1f5f9, orbitR: obj.radius * 2.25, periodDays: -5.877, phase0: 2.2, size: obj.radius * 0.10, tilt: 0.32 }
         ],
+        eris: [
+          { name: 'Dysnomia', color: 0xcbd5e1, orbitR: obj.radius * 2.4, periodDays: 15.77, phase0: 1.4, size: obj.radius * 0.24, tilt: 0.22 }
+        ],
         pluto: [
           { name: 'Charon', color: 0x94a3b8, orbitR: obj.radius * 2.35, periodDays: 6.387, phase0: 0.5, size: obj.radius * 0.45, tilt: 0.18 }
         ]
@@ -3374,7 +3431,7 @@
       lastY = e.clientY;
       if (nakedEyeMode && manualSteerMode && !isGoToSlewing) {
         const sens = 0.22;
-        scopeAz = Math.max(-95, Math.min(95, scopeAz - dx * sens));
+        scopeAz -= dx * sens;
         scopeAlt = Math.max(6, Math.min(78, scopeAlt + dy * sens));
         updateScopeHUD();
         return;
@@ -3383,10 +3440,10 @@
       const curFov = nakedEyeMode ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
       const sens = Math.max(0.00012, curFov * 0.0028);
       if (nakedEyeMode) {
-        camAz = Math.max(-95, Math.min(95, camAz - dx * sens));
+        camAz -= dx * sens;
         camAlt = Math.max(-18, Math.min(78, camAlt + dy * sens));
       } else {
-        scopeAz = Math.max(-95, Math.min(95, scopeAz - dx * sens));
+        scopeAz -= dx * sens;
         scopeAlt = Math.max(6, Math.min(78, scopeAlt + dy * sens));
         camAz = scopeAz;
         camAlt = scopeAlt;
@@ -3395,6 +3452,9 @@
     });
     window.addEventListener('pointerup', () => { dragging = false; });
 
+    function shortestAzDiff(targetAz, curAz) {
+      return ((targetAz - curAz + 540) % 360) - 180;
+    }
     function getNearestObjectInView() {
       const mag = getMagnification();
       const curFov = nakedEyeMode ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
@@ -3403,7 +3463,7 @@
       const allTargets = activeRareEvent ? [...CELESTIAL_OBJECTS, activeRareEvent] : CELESTIAL_OBJECTS;
       allTargets.forEach(obj => {
         const oc = getObjectCoords(obj);
-        const d = Math.hypot(oc.az - camAz, oc.alt - camAlt);
+        const d = Math.hypot(shortestAzDiff(oc.az, camAz), oc.alt - camAlt);
         if (d < lockRadius && d < bestDist) {
           best = obj;
           bestDist = d;
@@ -3444,12 +3504,14 @@
         camera.updateProjectionMatrix();
       }
 
-      // Fade out pinpoint star glare when zoomed in so planets show crisp surface detail!
-      const glintAlpha = nakedEyeMode ? 0.98 : Math.max(0, Math.min(0.95, 1 - (mag - 20) / 55));
+      // Pinpoint star glare only in 1x sky (or ultra-low <14x finder); zero halo on Saturn/planets in telescope!
+      const glintAlpha = nakedEyeMode ? 0.92 : Math.max(0, Math.min(0.28, (1 - (mag - 4) / 10) * 0.28));
+      const glintScale = nakedEyeMode ? 1.55 : 0.22;
       Object.values(celestialMeshes).forEach(grp => {
         if (grp.userData && grp.userData.glintSprite) {
           grp.userData.glintSprite.material.opacity = glintAlpha;
-          grp.userData.glintSprite.visible = glintAlpha > 0.03;
+          grp.userData.glintSprite.scale.set(glintScale, glintScale, 1);
+          grp.userData.glintSprite.visible = glintAlpha > 0.02;
         }
       });
 
@@ -3908,6 +3970,7 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.12</strong> — Полное 360° небо (можно смотреть за спину!), 4 новые карликовые планеты (Церера, Хаумеа, Макемаке, Эрида), дорогая эндгейм-оптика Tier 6 (Добсон 600/3000, RC 800/6400 Pro, 0.5mm, Барлоу 7x/10x) и перебалансировка цен, улучшенные M31/M42/Млечный Путь и окно «Что нового» для крупных обновлений.<br>
             <strong>v5.11</strong> — Во вкладку «Об игре» добавлены разделы «💡 Идеи игроков» и «🐞 Баги и проблемы» как в AgentTap: публикация, статусы («Голосование / Одобрено / В работе») и голосование лайками в реальном времени.<br>
             <strong>v5.10</strong> — Добавлены падающие звёзды (метеоры) на ночном небе, красный «Ночной режим» интерфейса (Night Vision), реалистичный звук затвора при съёмке кадра и виброотклик (Haptic Feedback) с переключателями в «Настройках».<br>
             <strong>v5.9</strong> — В «Настройки» добавлен переключатель прицела (перекрестия) в центре окуляра — удобно для чистых скриншотов и записи видео.<br>
@@ -4150,7 +4213,7 @@
 
       const oc = getObjectCoords(targetObj);
       const startAz = scopeAz, startAlt = scopeAlt;
-      const dAz = oc.az - startAz;
+      const dAz = shortestAzDiff(oc.az, startAz);
       const dAlt = oc.alt - startAlt;
       const angDist = Math.hypot(dAz, dAlt);
       // ~60s across whole sky (~180°), ~10-12s Moon->Venus (~34°), ~3s nearby
@@ -4291,7 +4354,7 @@
         });
       });
     }
-    adminBtn.addEventListener('click', () => { renderAdminTargets(); adminModal.classList.add('open'); });
+    adminBtn.addEventListener('click', () => { if (!isOwnerAdmin()) return; renderAdminTargets(); adminModal.classList.add('open'); });
     document.getElementById('closeAdminBtn').addEventListener('click', () => adminModal.classList.remove('open'));
     document.getElementById('admAddPtsBtn').addEventListener('click', () => { points += 10000; saveState(); updateAllUI(); showToast('+10 000 ✨'); });
     document.getElementById('admUnlockAllBtn').addEventListener('click', () => {
@@ -4556,6 +4619,28 @@
       const btn = e.target.closest('[data-vote-bug]');
       if (btn) toggleBoardVote('bug', btn.dataset.voteBug);
     });
+    const MAJOR_VERSION = APP_VERSION.split('.').slice(0, 2).join('.');
+    function dismissWhatsNew() {
+      localStorage.setItem('ss_seen_major_ver', MAJOR_VERSION);
+      document.getElementById('whatsNewModal').classList.remove('open');
+    }
+    document.getElementById('closeWhatsNewBtn').addEventListener('click', dismissWhatsNew);
+    document.getElementById('ackWhatsNewBtn').addEventListener('click', dismissWhatsNew);
+    document.getElementById('whatsNewModal').addEventListener('click', (e) => {
+      if (e.target.id === 'whatsNewModal') dismissWhatsNew();
+    });
+    setTimeout(() => {
+      if (localStorage.getItem('ss_seen_major_ver') !== MAJOR_VERSION) {
+        document.getElementById('whatsNewTitle').textContent = `🚀 Что нового в v${MAJOR_VERSION}`;
+        document.getElementById('whatsNewBody').innerHTML = `
+          • <strong>360° небо вокруг:</strong> теперь можно крутиться на все 360° и смотреть за спину!<br>
+          • <strong>4 новые карликовые планеты:</strong> Церера, Хаумеа (с кольцом), Макемаке и Эрида (со спутником Дисномией).<br>
+          • <strong>Мощная дорогая оптика (Tier 6):</strong> Добсон 600/3000, Ричи-Кретьен 800/6400 Pro, окуляр 0.5mm и Барлоу 7x / 10x + перебалансировка цен.<br>
+          • <strong>Обновлённый космос:</strong> ещё более шёлковая Андромеда (M31), объёмный Орион (M42) и яркий Млечный Путь.
+        `;
+        document.getElementById('whatsNewModal').classList.add('open');
+      }
+    }, 600);
     document.getElementById('closeTechLogBtn').addEventListener('click', () => {
       document.getElementById('techLogModal').classList.remove('open');
     });
@@ -4647,7 +4732,7 @@
       camera.lookAt(azAltToVec(visualCamAz, visualCamAlt, 160));
       if (scopeTubePivot) {
         scopeTubePivot.rotation.order = 'YXZ';
-        scopeTubePivot.rotation.y = THREE.MathUtils.degToRad(-visualScopeAz * 0.55);
+        scopeTubePivot.rotation.y = THREE.MathUtils.degToRad(-visualScopeAz);
         scopeTubePivot.rotation.x = THREE.MathUtils.degToRad(Math.max(6, visualScopeAlt) * 0.75);
       }
       const nowDays = (Date.now() - J2000_MS) / 86400000;

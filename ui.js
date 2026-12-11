@@ -41,16 +41,20 @@
         }
         if (glintSp) {
           if (nakedEyeMode && oRef && oRef.isBlackHole) {
+            glintSp.userData.targetOpacity = 0;
             glintSp.visible = false;
           } else if (nakedEyeMode && oRef && oRef.isGalaxy) {
+            glintSp.userData.targetOpacity = 0.14;
             glintSp.material.opacity = 0.14;
             glintSp.scale.set(0.85, 0.85, 1);
             glintSp.visible = true;
           } else if (nakedEyeMode && oRef && oRef.isNebula) {
+            glintSp.userData.targetOpacity = 0.22;
             glintSp.material.opacity = 0.22;
             glintSp.scale.set(0.75, 0.75, 1);
             glintSp.visible = true;
           } else {
+            glintSp.userData.targetOpacity = glintAlpha;
             glintSp.material.opacity = glintAlpha;
             glintSp.scale.set(glintScale, glintScale, 1);
             glintSp.visible = glintAlpha > 0.02;
@@ -186,6 +190,12 @@
       }
       const goNakedBtn = document.getElementById('openGoToNakedBtn');
       if (goNakedBtn) goNakedBtn.style.display = (nakedEyeMode && !isGoToSlewing) ? 'block' : 'none';
+      const qvBtn = document.getElementById('quickViewSquareBtn');
+      if (qvBtn) {
+        qvBtn.style.display = (typeof controlsCollapsed !== 'undefined' && controlsCollapsed && !laptopViewMode) ? 'flex' : 'none';
+        qvBtn.textContent = nakedEyeMode ? '🔭' : '👁️';
+        qvBtn.title = nakedEyeMode ? 'Смотреть в телескоп' : 'Выйти из телескопа';
+      }
       const stopGoBtn = document.getElementById('stopGoToBtn');
       if (stopGoBtn) stopGoBtn.style.display = isGoToSlewing ? 'block' : 'none';
       const adSt = getAdLimitState();
@@ -533,15 +543,33 @@
           <button class="buy-btn" id="watchShopAdBtn" ${!adSt.canWatch ? 'disabled' : ''}>${adBtnLabel}</button>
         </div>
       ` : '';
+      const maxTripodTier = getMaxTripodTier();
+      const trHtml = TRIPODS.map(tr => {
+        const owned = ownedTripods.includes(tr.id);
+        const eq = equippedTripod === tr.id;
+        const btn = eq
+          ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Equipped' : 'Выбран'}</button>`
+          : owned
+            ? `<button class="buy-btn" data-eqtripod="${tr.id}">${currentLang === 'en' ? 'Equip' : 'Выбрать'}</button>`
+            : `<button class="buy-btn" data-buytripod="${tr.id}" ${points < tr.cost ? 'disabled' : ''}>${tr.cost.toLocaleString('ru-RU')} ✨</button>`;
+        const border = tr.full360 ? 'border-color:rgba(56,189,248,0.5);background:linear-gradient(135deg,rgba(14,165,233,0.12),rgba(15,23,42,0.88));' : '';
+        return `<div class="card item-row" style="${border}"><div><div style="font-weight:800;font-size:13px;">🦾 ${tr.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${tr.desc[currentLang]}</div></div>${btn}</div>`;
+      }).join('');
+
       const scHtml = TELESCOPES.map(s => {
         const owned = ownedScopes.includes(s.id);
         const eq = equippedScope === s.id;
+        const reqTripod = TRIPODS.find(t => t.tier === s.tier) || TRIPODS[0];
+        const tripodOk = maxTripodTier >= s.tier;
         const btn = eq
           ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Equipped' : 'Выбрано'}</button>`
           : owned
             ? `<button class="buy-btn" data-eqscope="${s.id}">${currentLang === 'en' ? 'Equip' : 'Выбрать'}</button>`
-            : `<button class="buy-btn" data-buyscope="${s.id}" ${points < s.cost ? 'disabled' : ''}>${s.cost} ✨</button>`;
-        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div></div>${btn}</div>`;
+            : !tripodOk
+              ? `<button class="buy-btn" disabled>🔒 Штатив T${s.tier}</button>`
+              : `<button class="buy-btn" data-buyscope="${s.id}" ${points < s.cost ? 'disabled' : ''}>${s.cost.toLocaleString('ru-RU')} ✨</button>`;
+        const reqNote = (!owned && !tripodOk) ? `<div style="font-size:10.5px;color:#fca5a5;margin-top:3px;">🔒 Требуется: ${reqTripod.name[currentLang]}</div>` : '';
+        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div>${reqNote}</div>${btn}</div>`;
       }).join('');
 
       const maxOwnedTier = ownedScopes.reduce((mx, sid) => Math.max(mx, (TELESCOPES.find(t => t.id === sid) || {}).tier || 1), 1);
@@ -570,7 +598,7 @@
         return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">📍 ${loc.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${loc.desc[currentLang]}</div></div>${btn}</div>`;
       }).join('');
 
-      el.innerHTML = adShopHtml + `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#7dd3fc;">🔭 Телескопы</div>${scHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">🔍 Окуляры и фильтры</div>${opHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#f472b6;">💻 Астрофото и автоматика (CMOS, Ноутбук, GoTo)</div>${EYEPIECES.filter(e => e.isGear).map(op => {
+      el.innerHTML = adShopHtml + `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#38bdf8;">🦾 Штативы и монтировки</div>${trHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#7dd3fc;">🔭 Телескопы</div>${scHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">🔍 Окуляры и фильтры</div>${opHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#f472b6;">💻 Астрофото и автоматика (CMOS, Ноутбук, GoTo)</div>${EYEPIECES.filter(e => e.isGear).map(op => {
         const owned = ownedOptics.includes(op.id);
         const btn = owned ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Owned' : 'Куплено'}</button>` : `<button class="buy-btn" data-buyop="${op.id}" ${points < op.cost ? 'disabled' : ''}>${op.cost} ✨</button>`;
         return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">${op.label}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${op.desc}</div></div>${btn}</div>`;
@@ -589,9 +617,29 @@
           });
         });
       }
+      el.querySelectorAll('[data-buytripod]').forEach(b => b.addEventListener('click', () => {
+        const tr = TRIPODS.find(x => x.id === b.dataset.buytripod);
+        if (!tr || points < tr.cost) return;
+        points -= tr.cost;
+        if (!ownedTripods.includes(tr.id)) ownedTripods.push(tr.id);
+        equippedTripod = tr.id;
+        saveState(); updateAllUI();
+        showToast(`🦾 Куплен штатив: ${tr.name[currentLang]}`);
+      }));
+      el.querySelectorAll('[data-eqtripod]').forEach(b => b.addEventListener('click', () => {
+        equippedTripod = b.dataset.eqtripod;
+        scopeAlt = clampScopeAlt(scopeAlt);
+        saveState(); updateAllUI();
+        showToast(`🦾 Установлен: ${getTripod().name[currentLang]}`);
+      }));
       el.querySelectorAll('[data-buyscope]').forEach(b => b.addEventListener('click', () => {
         const s = TELESCOPES.find(x => x.id === b.dataset.buyscope);
-        if (!s || points < s.cost) return;
+        if (!s) return;
+        if (getMaxTripodTier() < s.tier) {
+          const reqTr = TRIPODS.find(t => t.tier === s.tier);
+          return showToast(`🔒 Сначала купи штатив: ${reqTr ? reqTr.name[currentLang] : 'Tier ' + s.tier}`);
+        }
+        if (points < s.cost) return;
         points -= s.cost;
         ownedScopes.push(s.id);
         equippedScope = s.id;
@@ -767,6 +815,16 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.29</strong> — Отдельные <strong>штативы и монтировки</strong> в «Оптике» (от лёгкого LT-1 до обсерваторной колонны EQ-6R и флагманского <strong>EQ-360° Pro</strong>): мощные телескопы заблокированы без подходящего штатива, на EQ-360° Pro труба свободно вращается на 360° по горизонтали и вертикали, плюс добавлены плавные анимации ко всем кнопкам и элементам интерфейса.<br>
+            <strong>v5.28</strong> — Живое реальное небо: при запуске берётся текущее время и настоящий расчёт <code>GMST</code> + 3D-орбиты Кеплера для всех планет, Солнца и Луны (совпадает со Stellarium в реальном времени), убрана «резьба» на кольцах Сатурна и рывки на 3200×/6400×.<br>
+            <strong>v5.27</strong> — Двусторонние тени на кольцах Сатурна (тень планеты на кольца и колец на облака с просветом щели Кассини), реальная сплюснутость Сатурна (<code>0.902</code>) и Юпитера (<code>0.935</code>), реальные наклоны осей (IAU J2000) и спутников в данную секунду.<br>
+            <strong>v5.26</strong> — Улучшен реализм галактики Андромеды (M31) и туманности Ориона (M42), в автонаводку добавлено меню <strong>«▶ ⭐ Звёзды»</strong> с 13 знаменитыми звёздами (Бетельгейзе, Ригель, Сириус, UY Щита и др.) с конвективной грануляцией и дифракционными лучами.<br>
+            <strong>v5.25</strong> — Крупное обновление: 24 созвездия с линиями, переработанные скопления (Плеяды M45, NGC 869, M37, M15), Солнце в GoTo, день/ночь и затмения, искатель Telrad 8×50 и Фотоальбом.<br>
+            <strong>v5.24</strong> — Широкоугольный искатель <strong>Telrad 8×50</strong> (красные прицельные кольца для ручного поиска), <strong>Фотоальбом</strong> в Атласе с реальными кадрами из телескопа, приливной захват Луны и кнопка скрытия меню (<code>▼ Скрыть меню</code>).<br>
+            <strong>v5.23</strong> — Плавная смена времени суток и две отдельные кнопки для Лунного (Кровавая Луна) и Солнечного затмений (сумерки и корона).<br>
+            <strong>v5.22</strong> — 4 реальных звёздных скопления (Плеяды M45, Двойное скопление Персея, M37, M15), атмосферная турбулентность (Seeing), стекинг 20 кадров на ноутбуке (+35% ✨), переключатель EQ-трекинга, облачность и ежедневные задания.<br>
+            <strong>v5.21</strong> — Смена времени суток (рассвет, день, закат, ночь), быстрые пресеты времени, реальное движение Солнца и дневная/сумеречная атмосфера.<br>
+            <strong>v5.20</strong> — Реальное звёздное небо (24 созвездия, каталог ярких звёзд J2000, Млечный Путь по галактической плоскости) и единое суточное вращение неба.<br>
             <strong>v5.19</strong> — Режим <strong>«💻 Смотреть в ноутбук»</strong>: камера подъезжает прямо к экрану 3D-ноутбука, картинка стала ближе (<code>1.6×</code>, <code>768×480</code>), а под экраном появился независимый зум <code>0.5×–12.0×</code> и съёмка кадра без смены окуляра телескопа.<br>
             <strong>v5.18</strong> — Детализация всех 17 спутников (Ио, Европа, Ганимед, Каллисто, Энцелад, Титан, Япет, Тритон, Харон, Фобос, Деймос и др.) с картами поверхности, рельефом и реальными орбитами <code>J2000</code> + чистые тени на Юпитере без контуров.<br>
             <strong>v5.17</strong> — Плавный 2-секундный автофокус EAF со скрытием лишнего ползунка, удобное расположение 3D-столика с ноутбуком и чистое разделение колец Сатурна и Урана без просвечивания на 3200×.<br>
@@ -1103,7 +1161,15 @@
       }
       manualSteerMode = false;
 
+      if (targetObj.id === 'sun' && getSolarState().alt < 4) {
+        setSkyTimeMinutes(780, true);
+      }
       const oc = getObjectCoords(targetObj);
+      if (getLocation().id !== 'orbit' && targetObj.id !== 'sun' && oc.alt < 3) {
+        triggerHaptic('warning');
+        showToast(`🌅 ${targetObj.name[currentLang]} сейчас за горизонтом (Alt ${oc.alt.toFixed(0)}°). Прокрути время или выбери «Орбита»!`);
+        return;
+      }
       window._gotoTargetCoords = oc;
       window._gotoTargetObj = targetObj;
       const startAz = scopeAz, startAlt = scopeAlt;
@@ -1187,27 +1253,29 @@
       document.getElementById('openGoToBtn').click();
     });
     document.getElementById('stopGoToBtn').addEventListener('click', () => stopGoToSlew(false));
+    function completeGoToInstant() {
+      if (!isGoToSlewing || !window._gotoTargetCoords) return false;
+      const oc = window._gotoTargetCoords;
+      stopGoToSlew(true);
+      scopeAz = oc.az;
+      scopeAlt = oc.alt;
+      if (ownedOptics.includes('autofocus') && window._gotoTargetObj) {
+        window._eafLastKey = '';
+        const autoF = getIdealFocusForObj(window._gotoTargetObj);
+        focusVal = autoF > 50 ? Math.max(8, autoF - 24) : Math.min(92, autoF + 24);
+        window._eafAnim = { startFocus: focusVal, targetFocus: autoF, startMs: Date.now(), dur: 2000 };
+        const fs = document.getElementById('focusSlider');
+        if (fs) fs.value = focusVal;
+      }
+      playMechClick(440, 0.08);
+      triggerHaptic('success');
+      updateScopeHUD();
+      showToast(`⚡ GoTo завершён: ${gotoTargetName} в центре!`);
+      return true;
+    }
     document.getElementById('skipGoToAdBtn').addEventListener('click', () => {
       if (!isGoToSlewing || !window._gotoTargetCoords) return;
-      showRewardedAd(() => {
-        if (!isGoToSlewing || !window._gotoTargetCoords) return;
-        const oc = window._gotoTargetCoords;
-        stopGoToSlew(true);
-        scopeAz = oc.az;
-        scopeAlt = oc.alt;
-        if (ownedOptics.includes('autofocus') && window._gotoTargetObj) {
-          window._eafLastKey = '';
-          const autoF = getIdealFocusForObj(window._gotoTargetObj);
-          focusVal = autoF > 50 ? Math.max(8, autoF - 24) : Math.min(92, autoF + 24);
-          window._eafAnim = { startFocus: focusVal, targetFocus: autoF, startMs: Date.now(), dur: 2000 };
-          const fs = document.getElementById('focusSlider');
-          if (fs) fs.value = focusVal;
-        }
-        playMechClick(440, 0.08);
-        triggerHaptic('success');
-        updateScopeHUD();
-        showToast(`⚡ GoTo завершён: ${gotoTargetName} в центре!`);
-      });
+      showRewardedAd(() => { completeGoToInstant(); });
     });
     document.getElementById('doubleShotAdBtn').addEventListener('click', () => {
       if (!window._lastShotEarned || window._lastShotDoubled) return;
@@ -1226,8 +1294,36 @@
     document.getElementById('openGoToBtn').addEventListener('click', () => {
       if (!ownedOptics.includes('goto_mount')) return showToast('🔒 Купи Автонаводку GoTo в «Оптике»');
       const list = document.getElementById('gotoTargetList');
-      const targets = activeRareEvent ? [...CELESTIAL_OBJECTS, activeRareEvent] : CELESTIAL_OBJECTS;
-      list.innerHTML = targets.map(o => `<button class="q-btn" data-gotoid="${o.id}" style="text-align:left;padding:7px 9px;font-size:11.5px;">${o.name[currentLang]}</button>`).join('');
+      const sunGoToObj = { id: 'sun', isSunTarget: true, name: { ru: '☀️ Солнце', en: '☀️ Sun', ua: '☀️ Сонце' } };
+      const mainObjects = CELESTIAL_OBJECTS.filter(o => !o.isStarTarget);
+      const starObjects = CELESTIAL_OBJECTS.filter(o => o.isStarTarget);
+      const targets = [sunGoToObj, ...(activeRareEvent ? [...mainObjects, activeRareEvent] : mainObjects), ...starObjects];
+      const isOrbitLoc = getLocation().id === 'orbit';
+      const fmtGoToBtn = (o, extraStyle = '') => {
+        const alt = getObjectCoords(o).alt;
+        const low = !isOrbitLoc && o.id !== 'sun' && alt < 3;
+        const tag = low ? ` <span style="opacity:0.75;font-size:10px;">(🌅 ${alt.toFixed(0)}°)</span>` : '';
+        const dim = low ? 'opacity:0.55;' : '';
+        return `<button class="q-btn" data-gotoid="${o.id}" style="text-align:left;padding:7px 9px;font-size:11.5px;${extraStyle}${dim}">${o.name[currentLang]}${tag}</button>`;
+      };
+      const mainHtml = [sunGoToObj, ...(activeRareEvent ? [...mainObjects, activeRareEvent] : mainObjects)]
+        .map(o => fmtGoToBtn(o)).join('');
+      const starsHtml = starObjects
+        .map(o => fmtGoToBtn(o, 'border-color:rgba(250,204,21,0.28);')).join('');
+      list.innerHTML = `
+        ${mainHtml}
+        <button class="q-btn" id="toggleGotoStarsBtn" style="grid-column:1/-1;text-align:left;padding:8px 10px;font-size:12px;font-weight:800;color:#fde047;border-color:rgba(250,204,21,0.45);background:rgba(234,179,8,0.10);">▶ ⭐ Звёзды (${starObjects.length})</button>
+        <div id="gotoStarsSublist" style="display:none;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:6px;">${starsHtml}</div>
+      `;
+      const starsToggle = document.getElementById('toggleGotoStarsBtn');
+      const starsSub = document.getElementById('gotoStarsSublist');
+      if (starsToggle && starsSub) {
+        starsToggle.addEventListener('click', () => {
+          const open = starsSub.style.display === 'grid';
+          starsSub.style.display = open ? 'none' : 'grid';
+          starsToggle.textContent = `${open ? '▶' : '▼'} ⭐ Звёзды (${starObjects.length})`;
+        });
+      }
       list.querySelectorAll('[data-gotoid]').forEach(b => b.addEventListener('click', () => {
         const t = targets.find(x => x.id === b.dataset.gotoid);
         gotoModal.classList.remove('open');
@@ -1291,9 +1387,16 @@
     if (lEcEl) lEcEl.addEventListener('click', () => startOrStopEclipse('lunar'));
     const sEcEl = document.getElementById('toggleSolarEclipseBtn');
     if (sEcEl) sEcEl.addEventListener('click', () => startOrStopEclipse('solar'));
-    let controlsCollapsed = false;
+    var controlsCollapsed = false;
     const ctrlDockEl = document.getElementById('scopeControlsDock');
     const ctrlToggleBtn = document.getElementById('toggleControlsPanelBtn');
+    const quickViewBtn = document.getElementById('quickViewSquareBtn');
+    if (quickViewBtn) {
+      quickViewBtn.addEventListener('click', () => {
+        const tvBtn = document.getElementById('toggleViewModeBtn');
+        if (tvBtn) tvBtn.click();
+      });
+    }
     if (ctrlToggleBtn && ctrlDockEl) {
       ctrlToggleBtn.addEventListener('click', () => {
         controlsCollapsed = !controlsCollapsed;
@@ -1301,6 +1404,10 @@
         ctrlToggleBtn.textContent = controlsCollapsed
           ? (currentLang === 'en' ? '▲ Menu' : '▲ Меню')
           : (currentLang === 'en' ? '▼ Hide menu' : '▼ Скрыть меню');
+        if (quickViewBtn) {
+          quickViewBtn.style.display = (controlsCollapsed && !laptopViewMode) ? 'flex' : 'none';
+          quickViewBtn.textContent = nakedEyeMode ? '🔭' : '👁️';
+        }
         triggerHaptic('light');
       });
     }
@@ -1420,6 +1527,8 @@
     document.getElementById('closeAdminBtn').addEventListener('click', () => adminModal.classList.remove('open'));
     document.getElementById('admAddPtsBtn').addEventListener('click', () => { points += 10000; saveState(); updateAllUI(); showToast('+10 000 ✨'); });
     document.getElementById('admUnlockAllBtn').addEventListener('click', () => {
+      ownedTripods = TRIPODS.map(t => t.id);
+      equippedTripod = 'tripod_omni360';
       ownedScopes = TELESCOPES.map(s => s.id);
       ownedOptics = EYEPIECES.map(e => e.id);
       ownedLocations = LOCATIONS.map(l => l.id);
@@ -1437,6 +1546,12 @@
       const oc = getObjectCoords(activeRareEvent);
       camAz = oc.az; camAlt = oc.alt;
       updateAllUI();
+      adminModal.classList.remove('open');
+    });
+    const admSkipBtn = document.getElementById('admSkipGoToBtn');
+    if (admSkipBtn) admSkipBtn.addEventListener('click', () => {
+      if (!isOwnerAdmin()) return;
+      if (!completeGoToInstant()) return showToast('Автонаводка сейчас не идёт');
       adminModal.classList.remove('open');
     });
     document.getElementById('shareShotBtn').addEventListener('click', async () => {
@@ -1758,7 +1873,7 @@
       const btn = e.target.closest('[data-vote-bug]');
       if (btn) toggleBoardVote('bug', btn.dataset.voteBug);
     });
-    const WHATS_NEW_VERSION = '5.19';
+    const WHATS_NEW_VERSION = '5.29';
     function dismissWhatsNew() {
       localStorage.setItem('ss_seen_major_ver', WHATS_NEW_VERSION);
       document.getElementById('whatsNewModal').classList.remove('open');
@@ -1768,17 +1883,22 @@
     document.getElementById('whatsNewModal').addEventListener('click', (e) => {
       if (e.target.id === 'whatsNewModal') dismissWhatsNew();
     });
-    setTimeout(() => {
-      if (localStorage.getItem('ss_seen_major_ver') !== WHATS_NEW_VERSION) {
-        document.getElementById('whatsNewTitle').textContent = `🚀 Что нового в v${WHATS_NEW_VERSION}`;
-        document.getElementById('whatsNewBody').innerHTML = `
-          • <strong>💻 Просмотр ноутбука и зум экрана:</strong> нажми «Смотреть в ноутбук» — камера подъедет к экрану, а ползунок <strong>0.5×–12.0×</strong> позволит приближать картинку прямо на ноутбуке, не меняя окуляр телескопа.<br>
-          • <strong>🪐 Детали всех 17 спутников + реальное время:</strong> Ио, Европа, Титан, Энцелад, Тритон, Харон и др. получили детализированные поверхности, рельеф, реальные орбиты J2000 и чистые тени на Юпитере.<br>
-          • <strong>🎯 Плавный EAF (2 сек) и чистые кольца:</strong> при автофокусе слайдер скрыт, резкость плавно наводится за 2 секунды, а кольца Сатурна и Урана не просвечивают на 3200×.
-        `;
-        document.getElementById('whatsNewModal').classList.add('open');
-      }
-    }, 600);
+    function showWhatsNewIfNeeded() {
+      if (localStorage.getItem('ss_seen_major_ver') === WHATS_NEW_VERSION) return;
+      document.getElementById('whatsNewTitle').textContent = `🚀 Что нового в v${WHATS_NEW_VERSION}`;
+      document.getElementById('whatsNewBody').innerHTML = `
+        • <strong>🦾 Штативы и вращение 360°:</strong> в «Оптике» появились штативы от лёгкого LT-1 до гиро-штатива <strong>EQ-360° Pro</strong> (без покупки нужного штатива мощный телескоп не купить). На EQ-360° Pro телескоп крутится на полные 360° и по горизонтали, и по вертикали!<br>
+        • <strong>🪐 Реальное небо прямо сейчас:</strong> игра синхронизирована с живым временем и настоящим звёздным временем (GMST) — положение всех планет, Луны, наклон их осей, колец и спутников совпадают с реальностью.<br>
+        • <strong>🌑 Двусторонние тени и сплюснутость Сатурна:</strong> Сатурн и Юпитер сплюснуты у полюсов, планета отбрасывает тень на кольца, а кольца — на облачные пояса с просветом щели Кассини и без «резьбы».<br>
+        • <strong>✨ Плавный интерфейс и EQ-трекинг:</strong> добавлены плавные анимации для всех кнопок, вкладок, карточек и панелей, убраны рывки на 3200×/6400×, а при скрытом меню в углу появился быстрый квадрат <strong>👁️/🔭</strong>.
+      `;
+      document.getElementById('whatsNewModal').classList.add('open');
+    }
+    if (window._bootSplashDone) {
+      setTimeout(showWhatsNewIfNeeded, 350);
+    } else {
+      window._onBootSplashClosed = () => setTimeout(showWhatsNewIfNeeded, 350);
+    }
     document.getElementById('closeTechLogBtn').addEventListener('click', () => {
       document.getElementById('techLogModal').classList.remove('open');
     });

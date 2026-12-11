@@ -4,8 +4,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.24.8';
-    const LAST_UPDATED_AT = '10.12.2026 20:30';
+    const APP_VERSION = '5.29.1';
+    const LAST_UPDATED_AT = '11.12.2026 17:36';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:
@@ -94,6 +94,26 @@
     }
 
     // Real Telescope Specs (D = aperture mm, F = focal length mm)
+    const TRIPODS = [
+      { id: 'tripod_light', tier: 1, cost: 0, minAlt: 6, maxAlt: 82, full360: false,
+        name: { ru: 'Лёгкий фотоштатив LT-1', ua: 'Легкий фотоштатив LT-1', en: 'Light Tripod LT-1' },
+        desc: { ru: 'Для лёгких труб (Tier 1) • Угол Alt 6°–82°', ua: 'Для легких труб (Tier 1) • Кут Alt 6°–82°', en: 'For light scopes (Tier 1) • Alt 6°–82°' } },
+      { id: 'tripod_az2', tier: 2, cost: 420, minAlt: 4, maxAlt: 85, full360: false,
+        name: { ru: 'Штатив AZ-2 Стандарт', ua: 'Штатив AZ-2 Стандарт', en: 'AZ-2 Standard Tripod' },
+        desc: { ru: 'Держит рефракторы до Tier 2 • Угол Alt 4°–85°', ua: 'Тримає рефрактори до Tier 2 • Кут Alt 4°–85°', en: 'Supports up to Tier 2 • Alt 4°–85°' } },
+      { id: 'tripod_eq3', tier: 3, cost: 1500, minAlt: 2, maxAlt: 88, full360: false,
+        name: { ru: 'Штатив EQ-3 Металл', ua: 'Штатив EQ-3 Метал', en: 'EQ-3 Steel Mount' },
+        desc: { ru: 'Стальные ноги с противовесом до Tier 3 • Alt 2°–88°', ua: 'Сталеві ноги з противагою до Tier 3 • Alt 2°–88°', en: 'Steel legs & counterweight up to Tier 3 • Alt 2°–88°' } },
+      { id: 'tripod_heq5', tier: 4, cost: 4800, minAlt: 0, maxAlt: 88, full360: false,
+        name: { ru: 'Усиленный штатив HEQ-5 Pro', ua: 'Посилений штатив HEQ-5 Pro', en: 'HEQ-5 Pro Heavy Tripod' },
+        desc: { ru: 'Тяжёлая монтировка до Tier 4 (Максутов / Добсон 250) • Alt 0°–88°', ua: 'Важка монтировка до Tier 4 • Alt 0°–88°', en: 'Heavy-duty mount up to Tier 4 • Alt 0°–88°' } },
+      { id: 'tripod_eq6', tier: 5, cost: 14500, minAlt: -5, maxAlt: 89, full360: false,
+        name: { ru: 'Обсерваторная колонна EQ-6R', ua: 'Обсерваторна колона EQ-6R', en: 'EQ-6R Observatory Pier' },
+        desc: { ru: 'Мощная колонна для астрографов Tier 5 • Alt -5°–89°', ua: 'Потужна колона для астрографів Tier 5 • Alt -5°–89°', en: 'Observatory pier up to Tier 5 • Alt -5°–89°' } },
+      { id: 'tripod_omni360', tier: 6, cost: 36000, minAlt: 0, maxAlt: 360, full360: true,
+        name: { ru: 'Экваториальный штатив EQ-360° Pro', ua: 'Екваторіальний штатив EQ-360° Pro', en: 'EQ-360° Pro Equatorial Mount' },
+        desc: { ru: 'Для всех телескопов (Tier 6) • Полное вращение 360° по горизонтали И вертикали!', ua: 'Для всіх телескопів (Tier 6) • Повне обертання 360° горизонтально і вертикально!', en: 'All telescopes (Tier 6) • Full 360° horizontal & vertical rotation!' } }
+    ];
     const TELESCOPES = [
       { id: 'binoc', aperture: 50, focal: 300, cost: 0, tier: 1,
         name: { ru: 'Труба 50/300', ua: 'Труба 50/300', en: 'Scope 50/300' },
@@ -252,6 +272,45 @@
       { id: 'm15', ra: 322.49, dec: 12.17, az: -102, alt: 16, reqTier: 4, idealFocus: 86, reward: 540, color: 0xfde68a, radius: 0.48, isCluster: true, clusterType: 'globular',
         name: { ru: 'Шаровое скопление (M15)', ua: 'Кулясте скупчення (M15)', en: 'Pegasus Globular (M15)' },
         fact: { ru: 'Древний плотный шар из 100 000 звёзд на краю созвездия Пегас.', ua: 'Давня куля зі 100 000 зірок у сузір’ї Пегаса.', en: 'Ancient dense ball of 100,000+ stars in Pegasus.' } },
+      { id: 'star_betelgeuse', ra: 88.79, dec: 7.41, az: 0, alt: 46, reqTier: 1, idealFocus: 50, reward: 120, color: 0xfb923c, radius: 0.022, isStarTarget: true, starTemp: 'red',
+        name: { ru: 'Бетельгейзе (α Ori)', ua: 'Бетельгейзе (α Ori)', en: 'Betelgeuse (α Ori)' },
+        fact: { ru: 'Красный сверхгигант в Орионе — больше Солнца примерно в 760 раз.', ua: 'Червоний надгігант в Оріоні (~760× Сонця).', en: 'Red supergiant in Orion, ~760× wider than the Sun.' } },
+      { id: 'star_rigel', ra: 78.63, dec: -8.20, az: 10, alt: 32, reqTier: 1, idealFocus: 50, reward: 115, color: 0x93c5fd, radius: 0.017, isStarTarget: true, starTemp: 'blue',
+        name: { ru: 'Ригель (β Ori)', ua: 'Рігель (β Ori)', en: 'Rigel (β Ori)' },
+        fact: { ru: 'Ярчайший голубой сверхгигант Ориона — светимость выше Солнца в ~120 000 раз.', ua: 'Найяскравіший блакитний надгігант Оріона.', en: 'Luminous blue supergiant in Orion (~120,000× solar luminosity).' } },
+      { id: 'star_alnitak', ra: 85.19, dec: -1.94, az: 4, alt: 38, reqTier: 1, idealFocus: 50, reward: 110, color: 0xbae6fd, radius: 0.015, isStarTarget: true, starTemp: 'blue',
+        name: { ru: 'Альнитак (Пояс Ориона)', ua: 'Альнітак (Пояс Оріона)', en: 'Alnitak (Orion’s Belt)' },
+        fact: { ru: 'Левая звезда Пояса Ориона — тройная система с голубым сверхгигантом (~20× Солнца).', ua: 'Ліва зірка Поясу Оріона (~20× Сонця).', en: 'Eastern star of Orion’s Belt, a triple blue supergiant (~20× Sun).' } },
+      { id: 'star_alnilam', ra: 84.05, dec: -1.20, az: 5, alt: 39, reqTier: 1, idealFocus: 50, reward: 110, color: 0xbfdbfe, radius: 0.016, isStarTarget: true, starTemp: 'blue',
+        name: { ru: 'Альнилам (Пояс Ориона)', ua: 'Альнілам (Пояс Оріона)', en: 'Alnilam (Orion’s Belt)' },
+        fact: { ru: 'Центральная звезда Пояса Ориона — мощный голубой сверхгигант (~32× Солнца).', ua: 'Центральна зірка Поясу Оріона (~32× Сонця).', en: 'Center star of Orion’s Belt, massive blue supergiant (~32× Sun).' } },
+      { id: 'star_mintaka', ra: 83.00, dec: -0.30, az: 6, alt: 40, reqTier: 1, idealFocus: 50, reward: 110, color: 0xdbeafe, radius: 0.015, isStarTarget: true, starTemp: 'blue',
+        name: { ru: 'Минтака (Пояс Ориона)', ua: 'Мінтака (Пояс Оріона)', en: 'Mintaka (Orion’s Belt)' },
+        fact: { ru: 'Правая звезда Пояса Ориона — кратная система голубых гигантов (~16× Солнца).', ua: 'Права зірка Поясу Оріона (~16× Сонця).', en: 'Western star of Orion’s Belt, multiple blue giant (~16× Sun).' } },
+      { id: 'star_sirius', ra: 101.29, dec: -16.72, az: -12, alt: 24, reqTier: 1, idealFocus: 50, reward: 105, color: 0xe0f2fe, radius: 0.015, isStarTarget: true, starTemp: 'white', hasCompanion: true,
+        name: { ru: 'Сириус (α Большого Пса)', ua: 'Сіріус (α Великого Пса)', en: 'Sirius (α Canis Majoris)' },
+        fact: { ru: 'Ярчайшая звезда ночного неба со спутником — белым карликом Сириус B.', ua: 'Найяскравіша зірка нічного неба із супутником Сіріус B.', en: 'Brightest star in Earth’s night sky with white dwarf companion Sirius B.' } },
+      { id: 'star_regulus', ra: 152.09, dec: 11.97, az: -55, alt: 44, reqTier: 1, idealFocus: 50, reward: 120, color: 0x93c5fd, radius: 0.015, isStarTarget: true, starTemp: 'blue', isOblate: true,
+        name: { ru: 'Регул (α Льва)', ua: 'Регул (α Лева)', en: 'Regulus (α Leonis)' },
+        fact: { ru: 'Сердце Льва — быстро вращающаяся сплюснутая бело-голубая звезда (оборот за 15.9 ч).', ua: 'Серце Лева — швидко обертова сплюснута біло-блакитна зірка.', en: 'Heart of Leo — fast-spinning oblate blue-white star.' } },
+      { id: 'star_aldebaran', ra: 68.98, dec: 16.51, az: 22, alt: 54, reqTier: 1, idealFocus: 50, reward: 115, color: 0xfdba74, radius: 0.017, isStarTarget: true, starTemp: 'orange',
+        name: { ru: 'Альдебаран (α Тельца)', ua: 'Альдебаран (α Тельця)', en: 'Aldebaran (α Tauri)' },
+        fact: { ru: 'Оранжевый гигант «Глаз Тельца» — крупнее Солнца примерно в 44 раза.', ua: 'Помаранчевий гігант «Око Тельця» (~44× Сонця).', en: 'Orange giant Eye of Taurus, ~44× wider than the Sun.' } },
+      { id: 'star_antares', ra: 247.35, dec: -26.43, az: 120, alt: 14, reqTier: 2, idealFocus: 54, reward: 150, color: 0xf87171, radius: 0.021, isStarTarget: true, starTemp: 'red',
+        name: { ru: 'Антарес (α Скорпиона)', ua: 'Антарес (α Скорпіона)', en: 'Antares (α Scorpii)' },
+        fact: { ru: 'Красный сверхгигант «Соперник Марса» — больше Солнца примерно в 680 раз.', ua: 'Червоний надгігант (~680× Сонця).', en: 'Red supergiant Rival of Mars, ~680× wider than the Sun.' } },
+      { id: 'star_vega', ra: 279.23, dec: 38.78, az: 82, alt: 58, reqTier: 1, idealFocus: 50, reward: 105, color: 0xdbeafe, radius: 0.014, isStarTarget: true, starTemp: 'white',
+        name: { ru: 'Вега (α Лиры)', ua: 'Вега (α Ліри)', en: 'Vega (α Lyrae)' },
+        fact: { ru: 'Яркая бело-голубая звезда — эталон астрономической шкалы звёздных величин.', ua: 'Яскрава біло-блакитна зірка — еталон шкали блиску.', en: 'Brilliant blue-white star and standard zero-point for magnitude.' } },
+      { id: 'star_polaris', ra: 37.95, dec: 89.26, az: 0, alt: 49, reqTier: 1, idealFocus: 50, reward: 115, color: 0xfef3c7, radius: 0.015, isStarTarget: true, starTemp: 'yellow',
+        name: { ru: 'Полярная звезда (α UMi)', ua: 'Полярна зірка (α UMi)', en: 'Polaris (North Star)' },
+        fact: { ru: 'Жёлтый сверхгигант-цефеида у Северного полюса мира (~46× Солнца).', ua: 'Жовтий надгігант біля Північного полюса світу.', en: 'Yellow supergiant Cepheid near the North Celestial Pole.' } },
+      { id: 'star_vycma', ra: 110.74, dec: -25.77, az: -18, alt: 16, reqTier: 2, idealFocus: 62, reward: 220, color: 0xf97316, radius: 0.025, isStarTarget: true, starTemp: 'red',
+        name: { ru: 'VY Большого Пса', ua: 'VY Великого Пса', en: 'VY Canis Majoris' },
+        fact: { ru: 'Один из крупнейших известных красных гипергигантов — больше Солнца примерно в 1 420 раз!', ua: 'Один із найбільших червоних гіпергігантів (~1 420× Сонця).', en: 'Extreme red hypergiant ~1,420× wider than the Sun!' } },
+      { id: 'star_uyscuti', ra: 276.91, dec: -12.46, az: 94, alt: 22, reqTier: 3, idealFocus: 68, reward: 280, color: 0xef4444, radius: 0.026, isStarTarget: true, starTemp: 'red',
+        name: { ru: 'UY Щита', ua: 'UY Щита', en: 'UY Scuti' },
+        fact: { ru: 'Колоссальный красный сверхгигант в созвездии Щит — радиус около 1 700 солнечных!', ua: 'Колосальний червоний надгігант (~1 700× Сонця).', en: 'Colossal red supergiant in Scutum (~1,700× solar radii)!' } },
       { id: 'blackhole', ra: 299.59, dec: 35.2, az: 78, alt: 67, reqTier: 5, idealFocus: 95, reward: 1800, color: 0xf97316, radius: 0.0045, isBlackHole: true,
         name: { ru: 'Чёрная дыра (Стрелец A*)', ua: 'Чорна діра (Стрілець A*)', en: 'Black Hole (Sagittarius A*)' },
         fact: { ru: 'Сверхмассивный центр Млечного Пути.', ua: 'Надмасивний центр Чумацького Шляху.', en: 'Supermassive core of the Milky Way.' } }
@@ -260,6 +319,17 @@
     let points = parseInt(localStorage.getItem('ss_points'), 10);
     if (isNaN(points)) points = 150;
     let ownedScopes = JSON.parse(localStorage.getItem('ss_scopes') || '["binoc"]');
+    let ownedTripods = JSON.parse(localStorage.getItem('ss_tripods') || '["tripod_light"]');
+    let equippedTripod = localStorage.getItem('ss_eq_tripod') || 'tripod_light';
+    // Migrate existing players who already own higher-tier scopes
+    (function migrateTripods() {
+      const maxOwnedScTier = ownedScopes.reduce((mx, sid) => Math.max(mx, (TELESCOPES.find(t => t.id === sid) || {}).tier || 1), 1);
+      TRIPODS.forEach(tr => { if (tr.tier <= maxOwnedScTier && !ownedTripods.includes(tr.id)) ownedTripods.push(tr.id); });
+      if (!ownedTripods.includes(equippedTripod)) {
+        const best = TRIPODS.filter(tr => ownedTripods.includes(tr.id)).sort((a, b) => b.tier - a.tier)[0];
+        equippedTripod = best ? best.id : 'tripod_light';
+      }
+    })();
     let ownedLocations = JSON.parse(localStorage.getItem('ss_locs') || '["meadow"]');
     let equippedLocation = localStorage.getItem('ss_eq_loc') || 'meadow';
     function getLocation() { return LOCATIONS.find(l => l.id === equippedLocation) || LOCATIONS[0]; }
@@ -276,7 +346,7 @@
     let videoCamActive = localStorage.getItem('ss_vcam') === '1';
     let showReticle = localStorage.getItem('ss_reticle') !== '0';
     let showConstellations = localStorage.getItem('ss_constellations') !== '0';
-    let skyTimeHours = parseFloat(localStorage.getItem('ss_time_hours')); if (isNaN(skyTimeHours)) skyTimeHours = 22.0;
+    const _bootNowDt = new Date(); let skyTimeHours = _bootNowDt.getHours() + _bootNowDt.getMinutes() / 60.0 + _bootNowDt.getSeconds() / 3600.0;
     let eqTracking = localStorage.getItem('ss_eq_track') === '1';
     let finderMode = false;
     let photoAlbum = [];
@@ -344,22 +414,32 @@
     }
 
     const PLANET_ORBITS = {
-      mercury: { a: 0.3871, e: 0.2056, M0: 174.79, L0: 252.25, period: 87.969 },
-      venus:   { a: 0.7233, e: 0.0068, M0: 50.42,  L0: 181.98, period: 224.701 },
-      earth:   { a: 1.0000, e: 0.0167, M0: 357.53, L0: 100.46, period: 365.256 },
-      mars:    { a: 1.5237, e: 0.0934, M0: 19.37,  L0: 355.45, period: 686.980 },
-      jupiter: { a: 5.2034, e: 0.0489, M0: 20.02,  L0: 34.40,  period: 4332.59 },
-      saturn:  { a: 9.5371, e: 0.0565, M0: 317.02, L0: 49.94,  period: 10759.22 },
-      uranus:  { a: 19.191, e: 0.0457, M0: 142.59, L0: 313.23, period: 30688.5 },
-      neptune: { a: 30.069, e: 0.0113, M0: 256.23, L0: 304.88, period: 60182.0 },
-      pluto:   { a: 39.482, e: 0.2488, M0: 14.53,  L0: 238.93, period: 90560.0 }
+      mercury: { a: 0.387099, e: 0.205636, i: 7.00498, om: 48.3308,  wbar: 77.4561,  M0: 174.795, L0: 252.2509, period: 87.96926 },
+      venus:   { a: 0.723336, e: 0.006777, i: 3.39468, om: 76.6799,  wbar: 131.5637, M0: 50.416,  L0: 181.9798, period: 224.7008 },
+      earth:   { a: 1.000003, e: 0.016711, i: 0.00005, om: 0.0,      wbar: 102.9377, M0: 357.527, L0: 100.4646, period: 365.25636 },
+      mars:    { a: 1.523710, e: 0.093394, i: 1.84969, om: 49.5595,  wbar: 336.0564, M0: 19.390,  L0: 355.4466, period: 686.980 },
+      jupiter: { a: 5.202887, e: 0.048386, i: 1.30439, om: 100.4739, wbar: 14.7285,  M0: 19.668,  L0: 34.3964,  period: 4332.589 },
+      saturn:  { a: 9.536676, e: 0.053862, i: 2.48599, om: 113.6624, wbar: 92.5989,  M0: 317.355, L0: 49.9542,  period: 10759.22 },
+      uranus:  { a: 19.18916, e: 0.047257, i: 0.77264, om: 74.0169,  wbar: 170.9543, M0: 142.284, L0: 313.2381, period: 30685.4 },
+      neptune: { a: 30.06992, e: 0.008590, i: 1.77004, om: 131.7842, wbar: 44.9648,  M0: 259.915, L0: 304.8800, period: 60189.0 },
+      pluto:   { a: 39.48212, e: 0.248827, i: 17.1400, om: 110.3039, wbar: 224.0689, M0: 14.860,  L0: 238.9290, period: 90560.0 }
     };
 
     function wrapAz(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
-    const OBSERVER_LAT_DEG = 48.5;
+    const OBSERVER_LAT_DEG = 48.9;
+    const OBSERVER_LON_DEG = 22.45;
     let SKY_EPOCH_MS = Date.now();
-    const BASE_LST_DEG = 48.0; // Prime evening sky at 22:00
+    const J2000_UTC_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
     const SIDEREAL_DEG_PER_SEC = 360.985647 / 86400.0;
+    function getEffectiveNowMs() {
+      const nowMs = Date.now();
+      const dt = new Date(nowMs);
+      const realHrs = dt.getHours() + dt.getMinutes() / 60.0 + dt.getSeconds() / 3600.0 + dt.getMilliseconds() / 3600000.0;
+      let deltaHrs = getCurrentSkyTimeHours() - realHrs;
+      if (deltaHrs > 12) deltaHrs -= 24;
+      if (deltaHrs < -12) deltaHrs += 24;
+      return nowMs + deltaHrs * 3600000.0;
+    }
     function getCurrentSkyTimeHours() {
       const elapsedHrs = (Date.now() - SKY_EPOCH_MS) / 3600000.0;
       const targetH = ((skyTimeHours + elapsedHrs) % 24.0 + 24.0) % 24.0;
@@ -392,22 +472,84 @@
       }
     }
     function getCurrentLSTDeg() {
-      const h = getCurrentSkyTimeHours();
-      const deltaHrs = h - 22.0;
-      return ((BASE_LST_DEG + deltaHrs * 15.0410686) % 360.0 + 360.0) % 360.0;
+      const dDays = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000.0;
+      const gmst = 280.46061837 + 360.98564736629 * dDays;
+      return ((gmst + OBSERVER_LON_DEG) % 360.0 + 360.0) % 360.0;
+    }
+    function getHelio3D(orb, dDays) {
+      const deg = Math.PI / 180;
+      const L = (orb.L0 + (360 / orb.period) * dDays) * deg;
+      const wbar = (orb.wbar || 0) * deg;
+      const om = (orb.om || 0) * deg;
+      const inc = (orb.i || 0) * deg;
+      const M = L - wbar;
+      const e = orb.e || 0;
+      let E = M + e * Math.sin(M);
+      for (let k = 0; k < 4; k++) {
+        E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+      }
+      const xOrb = orb.a * (Math.cos(E) - e);
+      const yOrb = orb.a * Math.sqrt(1 - e * e) * Math.sin(E);
+      const w = wbar - om;
+      const cw = Math.cos(w), sw = Math.sin(w);
+      const co = Math.cos(om), so = Math.sin(om);
+      const ci = Math.cos(inc), si = Math.sin(inc);
+      return {
+        x: (cw * co - sw * so * ci) * xOrb + (-sw * co - cw * so * ci) * yOrb,
+        y: (cw * so + sw * co * ci) * xOrb + (-sw * so + cw * co * ci) * yOrb,
+        z: (sw * si) * xOrb + (cw * si) * yOrb
+      };
+    }
+    function getRealPlanetRaDec(id, dDays) {
+      const orb = PLANET_ORBITS[id];
+      const earth = PLANET_ORBITS.earth;
+      if (!orb || !earth) return null;
+      const pe = getHelio3D(earth, dDays);
+      const pp = getHelio3D(orb, dDays);
+      const gx = pp.x - pe.x, gy = pp.y - pe.y, gz = pp.z - pe.z;
+      const eps = 23.43928 * Math.PI / 180;
+      const xEq = gx;
+      const yEq = gy * Math.cos(eps) - gz * Math.sin(eps);
+      const zEq = gy * Math.sin(eps) + gz * Math.cos(eps);
+      return {
+        ra: ((Math.atan2(yEq, xEq) * 180 / Math.PI) % 360 + 360) % 360,
+        dec: Math.atan2(zEq, Math.hypot(xEq, yEq)) * 180 / Math.PI
+      };
+    }
+    function getRealSunRaDec(dDays) {
+      const pe = getHelio3D(PLANET_ORBITS.earth, dDays);
+      const gx = -pe.x, gy = -pe.y, gz = -pe.z;
+      const eps = 23.43928 * Math.PI / 180;
+      const yEq = gy * Math.cos(eps) - gz * Math.sin(eps);
+      const zEq = gy * Math.sin(eps) + gz * Math.cos(eps);
+      return {
+        ra: ((Math.atan2(yEq, gx) * 180 / Math.PI) % 360 + 360) % 360,
+        dec: Math.atan2(zEq, Math.hypot(gx, yEq)) * 180 / Math.PI
+      };
+    }
+    function getRealMoonRaDec(dDays) {
+      const deg = Math.PI / 180;
+      const Lp = (218.316 + 13.176396 * dDays) * deg;
+      const Mm = (134.963 + 13.064993 * dDays) * deg;
+      const F  = (93.272  + 13.229350 * dDays) * deg;
+      const D  = (297.850 + 12.190749 * dDays) * deg;
+      const Ms = (357.529 + 0.985600  * dDays) * deg;
+      const lam = Lp + (6.289 * Math.sin(Mm) + 1.274 * Math.sin(2 * D - Mm) + 0.658 * Math.sin(2 * D) + 0.214 * Math.sin(2 * Mm) - 0.186 * Math.sin(Ms)) * deg;
+      const bet = (5.128 * Math.sin(F) + 0.280 * Math.sin(Mm + F) - 0.277 * Math.sin(F - Mm) - 0.173 * Math.sin(2 * D - F)) * deg;
+      const eps = 23.43928 * deg;
+      const xEq = Math.cos(bet) * Math.cos(lam);
+      const yEq = Math.cos(bet) * Math.sin(lam) * Math.cos(eps) - Math.sin(bet) * Math.sin(eps);
+      const zEq = Math.cos(bet) * Math.sin(lam) * Math.sin(eps) + Math.sin(bet) * Math.cos(eps);
+      return {
+        ra: ((Math.atan2(yEq, xEq) / deg) % 360 + 360) % 360,
+        dec: Math.atan2(zEq, Math.hypot(xEq, yEq)) / deg
+      };
     }
     function getSolarState(h = getCurrentSkyTimeHours()) {
-      // Sun RA ~258 deg (Dec -23 deg in Dec, or mild seasonal arc); compute smooth solar altitude & azimuth
-      const hourAngleDeg = (h - 12.5) * 15.0; // Noon ~12:30
-      const sunH = THREE.MathUtils.degToRad(hourAngleDeg);
-      const sunDec = THREE.MathUtils.degToRad(-12.0);
-      const lat = THREE.MathUtils.degToRad(OBSERVER_LAT_DEG);
-      const sinAlt = Math.sin(sunDec) * Math.sin(lat) + Math.cos(sunDec) * Math.cos(lat) * Math.cos(sunH);
-      const alt = THREE.MathUtils.radToDeg(Math.asin(Math.max(-1, Math.min(1, sinAlt))));
-      const N = Math.sin(sunDec) * Math.cos(lat) - Math.cos(sunDec) * Math.sin(lat) * Math.cos(sunH);
-      const E = -Math.cos(sunDec) * Math.sin(sunH);
-      const az = wrapAz(THREE.MathUtils.radToDeg(Math.atan2(E, N)));
-      return { az, alt, hours: h };
+      const dDays = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000.0;
+      const sunRD = getRealSunRaDec(dDays);
+      const aa = raDecToAzAlt(sunRD.ra, sunRD.dec, getCurrentLSTDeg(), OBSERVER_LAT_DEG);
+      return { az: aa.az, alt: aa.alt, hours: h };
     }
     function raDecToEqVec(raDeg, decDeg, radius = 1.0) {
       const ra = THREE.MathUtils.degToRad(raDeg);
@@ -475,20 +617,33 @@
         };
       }
       if (!obj) return { az: 0, alt: 30 };
+      if (obj.id === 'sun') return getSolarState();
+      const dDaysNow = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000.0;
+      if (obj.id === 'moon') {
+        const mRD = getRealMoonRaDec(dDaysNow);
+        return raDecToAzAlt(mRD.ra, mRD.dec, getCurrentLSTDeg(), OBSERVER_LAT_DEG);
+      }
+      if (PLANET_ORBITS[obj.id]) {
+        const pRD = getRealPlanetRaDec(obj.id, dDaysNow);
+        if (pRD) return raDecToAzAlt(pRD.ra, pRD.dec, getCurrentLSTDeg(), OBSERVER_LAT_DEG);
+      }
       if (typeof obj.ra === 'number' && typeof obj.dec === 'number') {
-        let ra = obj.ra;
-        let dec = obj.dec;
-        // Subtle real daily orbital drift for Solar System planets (keeps lockstep with sidereal sky)
-        if (PLANET_ORBITS[obj.id]) {
-          const elapsedDays = (Date.now() - SKY_EPOCH_MS) / 86400000.0;
-          const orb = PLANET_ORBITS[obj.id];
-          const dailyDeg = Math.min(1.2, 360.0 / orb.period);
-          ra += dailyDeg * elapsedDays;
-        }
-        return raDecToAzAlt(ra, dec, getCurrentLSTDeg(), OBSERVER_LAT_DEG);
+        return raDecToAzAlt(obj.ra, obj.dec, getCurrentLSTDeg(), OBSERVER_LAT_DEG);
       }
       return { az: wrapAz(obj.az || 0), alt: obj.alt || 30 };
     }
+
+    const PLANET_POLES = {
+      mercury: { ra: 281.010, dec: 61.450 },
+      venus:   { ra: 272.760, dec: 67.160 },
+      mars:    { ra: 317.681, dec: 52.887 },
+      jupiter: { ra: 268.057, dec: 64.495 },
+      saturn:  { ra:  40.589, dec: 83.537 },
+      uranus:  { ra: 257.311, dec: -15.175 },
+      neptune: { ra: 299.360, dec: 42.950 },
+      pluto:   { ra: 132.993, dec: -6.163 },
+      moon:    { ra: 266.860, dec: 65.640 }
+    };
 
     function getEllipticHelioPos(orb, d) {
       const M = (((orb.M0 || 0) + (360 / orb.period) * d) * Math.PI) / 180;
@@ -754,6 +909,8 @@
     function saveState() {
       localStorage.setItem('ss_points', String(Math.floor(points)));
       localStorage.setItem('ss_scopes', JSON.stringify(ownedScopes));
+      localStorage.setItem('ss_tripods', JSON.stringify(ownedTripods));
+      localStorage.setItem('ss_eq_tripod', equippedTripod);
       localStorage.setItem('ss_locs', JSON.stringify(ownedLocations));
       localStorage.setItem('ss_eq_loc', equippedLocation);
       localStorage.setItem('ss_eq_scope', equippedScope);
@@ -787,6 +944,13 @@
 
 
     function getScope() { return TELESCOPES.find(s => s.id === equippedScope) || TELESCOPES[0]; }
+    function getTripod() { return TRIPODS.find(t => t.id === equippedTripod) || TRIPODS[0]; }
+    function getMaxTripodTier() { return ownedTripods.reduce((mx, tid) => Math.max(mx, (TRIPODS.find(t => t.id === tid) || {}).tier || 1), 1); }
+    function clampScopeAlt(altDeg) {
+      const tr = getTripod();
+      if (tr.full360) return ((altDeg % 360) + 360) % 360;
+      return Math.max(tr.minAlt, Math.min(tr.maxAlt, altDeg));
+    }
     function getEp() { return EYEPIECES.find(e => e.id === equippedEp) || EYEPIECES[0]; }
 
     function getMaxUsefulMag(sc = getScope(), locId = equippedLocation) {

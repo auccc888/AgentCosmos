@@ -1,16 +1,39 @@
     function animate3D() {
       requestAnimationFrame(animate3D);
       updateShootingStar(Date.now());
-      visualCamAz += (camAz - visualCamAz) * 0.18;
-      visualCamAlt += (camAlt - visualCamAlt) * 0.18;
-      visualScopeAz += (scopeAz - visualScopeAz) * 0.16;
-      visualScopeAlt += (scopeAlt - visualScopeAlt) * 0.16;
+      stepSmoothSkyTime();
+      const nowDays = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000;
+      const skyMats = computeEqToHorMatrices(getCurrentLSTDeg(), OBSERVER_LAT_DEG);
+      celestialSphereGroup.quaternion.setFromRotationMatrix(skyMats.eqToHor4);
+      skyDomeMat.uniforms.uHorToEq.value.copy(skyMats.horToEq3);
+      if (eqTracking && (!nakedEyeMode || laptopViewMode) && !isGoToSlewing && !window._userDragging) {
+        if (!window._eqLockedRaDec) window._eqLockedRaDec = azAltToRaDec(scopeAz, scopeAlt);
+        const eqPos = raDecToAzAlt(window._eqLockedRaDec.ra, window._eqLockedRaDec.dec);
+        const trEq = (typeof getTripod === 'function') ? getTripod() : { minAlt: 2, maxAlt: 88, full360: false }; const minEqAlt = (getLocation().id === 'orbit' || trEq.full360) ? -360 : trEq.minAlt; const maxEqAlt = trEq.full360 ? 360 : trEq.maxAlt; if (eqPos.alt >= minEqAlt && eqPos.alt <= maxEqAlt) {
+          scopeAz = eqPos.az; scopeAlt = eqPos.alt;
+          camAz = scopeAz; camAlt = scopeAlt;
+        }
+      } else if (!eqTracking || isGoToSlewing || window._userDragging) {
+        window._eqLockedRaDec = null;
+      }
+      if (eqTracking && (!nakedEyeMode || laptopViewMode) && !isGoToSlewing && !window._userDragging && Math.abs(shortestAzDiff(camAz, visualCamAz)) < 0.25 && Math.abs(camAlt - visualCamAlt) < 0.25) {
+        visualCamAz = camAz;
+        visualCamAlt = camAlt;
+        visualScopeAz = scopeAz;
+        visualScopeAlt = scopeAlt;
+      } else {
+        visualCamAz += shortestAzDiff(camAz, visualCamAz) * 0.18;
+        visualCamAlt += (camAlt - visualCamAlt) * 0.18;
+        visualScopeAz += shortestAzDiff(scopeAz, visualScopeAz) * 0.16;
+        visualScopeAlt += (scopeAlt - visualScopeAlt) * 0.16;
+      }
       if (laptopViewMode && laptopScreenMesh) {
         const lapTarget = new THREE.Vector3();
         laptopScreenMesh.getWorldPosition(lapTarget);
         const lapDist = Math.max(0.56, 0.23 / Math.max(0.40, (camera.aspect || 0.55) * 0.384));
         const lapCamPos = laptopScreenMesh.localToWorld(new THREE.Vector3(0, -0.025, lapDist));
         if (!window._fovAnimActive) camera.position.lerp(lapCamPos, 0.28);
+        camera.up.set(0, 1, 0);
         camera.lookAt(lapTarget);
       } else {
         let lookAz = visualCamAz, lookAlt = visualCamAlt;
@@ -19,10 +42,17 @@
           const isStacked = nearObj && window._stackedTargetId === nearObj.id && (Date.now() - (window._stackedAtMs || 0) < 45000);
           if (!isStacked) {
             const tSec = Date.now() * 0.001;
-            const amp = camera.fov * 0.016 * (1.0 + weatherMode * 0.45);
-            lookAz += (Math.sin(tSec * 7.3) + 0.5 * Math.cos(tSec * 13.1)) * amp;
-            lookAlt += (Math.cos(tSec * 6.7) + 0.5 * Math.sin(tSec * 11.9)) * amp;
+            const zenithDamp = Math.max(0.15, Math.cos(THREE.MathUtils.degToRad(Math.min(84, Math.max(0, lookAlt)))));
+            const eqDamp = eqTracking ? (camera.fov < 0.06 ? 0.28 : 0.55) : 1.0;
+            const amp = camera.fov * 0.0030 * (1.0 + weatherMode * 0.40) * zenithDamp * eqDamp;
+            lookAz += (Math.sin(tSec * 2.1) + 0.45 * Math.cos(tSec * 3.7)) * amp;
+            lookAlt += (Math.cos(tSec * 1.9) + 0.45 * Math.sin(tSec * 3.3)) * amp;
           }
+        }
+        if (!nakedEyeMode && typeof getTripod === 'function' && getTripod().full360) {
+          camera.up.copy(azAltToVec(lookAz, lookAlt + 90, 1));
+        } else {
+          camera.up.set(0, 1, 0);
         }
         camera.lookAt(azAltToVec(lookAz, lookAlt, 160));
       }
@@ -48,39 +78,52 @@
           }
         }
         scopeTubePivot.rotation.y = THREE.MathUtils.degToRad(-visualScopeAz) - scopeRig.rotation.y;
-        scopeTubePivot.rotation.x = THREE.MathUtils.degToRad(Math.max(6, visualScopeAlt) * 0.75);
+        if (window.scopeMountHeadPivot) window.scopeMountHeadPivot.rotation.y = scopeTubePivot.rotation.y;
+        const _trRig = (typeof getTripod === 'function') ? getTripod() : { minAlt: 6, full360: false }; scopeTubePivot.rotation.x = _trRig.full360 ? THREE.MathUtils.degToRad(visualScopeAlt) : THREE.MathUtils.degToRad(Math.max(_trRig.minAlt, visualScopeAlt) * 0.75);
       }
-      stepSmoothSkyTime();
-      const nowDays = (Date.now() - J2000_MS) / 86400000;
-      const skyMats = computeEqToHorMatrices(getCurrentLSTDeg(), OBSERVER_LAT_DEG);
-      celestialSphereGroup.quaternion.setFromRotationMatrix(skyMats.eqToHor4);
-      skyDomeMat.uniforms.uHorToEq.value.copy(skyMats.horToEq3);
-      if (eqTracking && !nakedEyeMode && !isGoToSlewing) {
-        if (!window._eqLockedRaDec) window._eqLockedRaDec = azAltToRaDec(scopeAz, scopeAlt);
-        const eqPos = raDecToAzAlt(window._eqLockedRaDec.ra, window._eqLockedRaDec.dec);
-        if (eqPos.alt >= 6 && eqPos.alt <= 78) {
-          scopeAz = eqPos.az; scopeAlt = eqPos.alt;
-          camAz = scopeAz; camAlt = scopeAlt;
-        }
-      } else {
-        window._eqLockedRaDec = null;
-      }
+
       updateTimeOfDayAtmosphere();
       Object.values(celestialMeshes).forEach(g => {
         if (g.userData && g.userData.spinTarget) {
           g.userData.spinTarget.rotation.y += 0.0008;
         }
+        let realB = 0;
         if (g.userData && g.userData.objRef) {
           const oc = getObjectCoords(g.userData.objRef);
           g.position.copy(azAltToVec(oc.az, oc.alt, 170));
           const pIdPos = g.userData.objRef.id;
-          g.lookAt(0, 0, 0);
-          if (pIdPos === 'saturn' || pIdPos === 'jupiter') {
-            g.rotateZ(pIdPos === 'saturn' ? 0.34 : 0.14);
+          const poleSpec = (typeof PLANET_POLES !== 'undefined') ? PLANET_POLES[pIdPos] : null;
+          if (poleSpec) {
+            const poleHorAA = raDecToAzAlt(poleSpec.ra, poleSpec.dec);
+            const poleHor = azAltToVec(poleHorAA.az, poleHorAA.alt, 1).normalize();
+            const toEarth = g.position.clone().negate().normalize();
+            const dotPE = Math.max(-0.9999, Math.min(0.9999, poleHor.dot(toEarth)));
+            realB = Math.asin(dotPE);
+            const northSky = poleHor.clone().addScaledVector(toEarth, -dotPE);
+            if (northSky.lengthSq() < 1e-6) northSky.set(0, 1, 0);
+            else northSky.normalize();
+            const rightSky = new THREE.Vector3().crossVectors(northSky, toEarth).normalize();
+            const basisM = new THREE.Matrix4().makeBasis(rightSky, northSky, toEarth);
+            g.quaternion.setFromRotationMatrix(basisM);
+            if (g.userData.planetSphere && pIdPos !== 'moon') {
+              g.userData.planetSphere.rotation.x = realB;
+            }
+            if (g.userData.uranusRingPivot) {
+              g.userData.uranusRingPivot.rotation.x = realB;
+            }
+          } else {
+            g.lookAt(0, 0, 0);
           }
           if (g.userData.sunDirUniform) {
             g.userData.sunDirUniform.value.copy(computeSunDirForObj(g.userData.objRef));
           }
+        }
+        if (g.userData && g.userData.planetWorldPosUniform) {
+          g.userData.planetWorldPosUniform.value.copy(g.position);
+        }
+        if (g.userData && g.userData.saturnRingNormalUniform) {
+          const bUse = realB;
+          g.userData.saturnRingNormalUniform.value.set(0, Math.cos(bUse), Math.sin(bUse)).applyQuaternion(g.quaternion).normalize();
         }
         if (g.userData && g.userData.moons) {
           const R = g.userData.planetRadius || 0.25;
@@ -89,22 +132,23 @@
           const galState = pId === 'jupiter' ? getGalileanMoonsState(nowDays) : null;
           const satState = pId === 'saturn' ? getSaturnMoonsState(nowDays) : null;
           if (satState) {
+            const bSat = realB || satState.B_rad;
             if (g.userData.saturnRingBUniform) {
-              g.userData.saturnRingBUniform.value = satState.B_rad;
+              g.userData.saturnRingBUniform.value = bSat;
             }
             if (g.userData.saturnRingMeshes) {
-              g.userData.saturnRingMeshes.forEach(rm => { rm.rotation.x = Math.PI * 0.5 + satState.B_rad; });
+              g.userData.saturnRingMeshes.forEach(rm => { rm.rotation.x = Math.PI * 0.5 + bSat; });
             }
             if (g.userData.saturnSphere) {
-              g.userData.saturnSphere.rotation.x = satState.B_rad;
+              g.userData.saturnSphere.rotation.x = bSat;
+            }
+            if (g.userData.saturnRingNormalUniform) {
+              g.userData.saturnRingNormalUniform.value.set(0, Math.cos(bSat), Math.sin(bSat)).applyQuaternion(g.quaternion).normalize();
             }
           }
           if (g.userData.uranusRingMeshes) {
             const uOp = (typeof cmosActive !== 'undefined' && cmosActive) ? 0.10 : 0.0;
             g.userData.uranusRingMeshes.forEach(um => { um.visible = uOp > 0.001; um.material.opacity = uOp; });
-          }
-          if (g.userData.planetWorldPosUniform) {
-            g.userData.planetWorldPosUniform.value.copy(g.position);
           }
           g.userData.moons.forEach((m, mIdx) => {
             const gm = m.userData;
@@ -113,7 +157,7 @@
               const gs = galState[mIdx];
               const radScale = R * 0.28;
               xOff = gs.rJ * radScale * Math.sin(gs.u);
-              yOff = -gs.rJ * radScale * Math.cos(gs.u) * Math.sin(gs.De) + xOff * 0.08;
+              yOff = -gs.rJ * radScale * Math.cos(gs.u) * Math.sin(gs.De);
               zOff = gs.rJ * radScale * Math.cos(gs.u);
             } else if (satState && satState.moons[mIdx]) {
               const sm = satState.moons[mIdx];
@@ -124,9 +168,10 @@
             } else {
               const lMoon = (gm.L0Deg * Math.PI / 180) + (nowDays / gm.periodDays) * Math.PI * 2;
               const ang = lMoon - earthLon;
-              xOff = gm.vertical ? Math.sin(ang) * gm.orbitR * 0.15 : Math.sin(ang) * gm.orbitR;
-              yOff = gm.vertical ? Math.sin(ang) * gm.orbitR : Math.sin(ang) * gm.orbitR * (gm.tilt || 0.08);
-              zOff = Math.cos(ang) * gm.orbitR;
+              const effTilt = realB + (gm.tilt || 0);
+              xOff = Math.sin(ang) * gm.orbitR;
+              yOff = -Math.cos(ang) * gm.orbitR * Math.sin(effTilt);
+              zOff = Math.cos(ang) * gm.orbitR * Math.cos(effTilt);
             }
             m.position.set(xOff, yOff, zOff);
             m.lookAt(0, 0, 0);
@@ -418,7 +463,8 @@
         const oRef = grp.userData && grp.userData.objRef;
         if (sp && oRef && oRef.id !== 'moon') {
           const minOp = (oRef.id === 'venus' || oRef.id === 'jupiter') ? 0.14 : 0.0;
-          sp.material.opacity = Math.max(minOp, starVis);
+          const baseOp = (sp.userData && typeof sp.userData.targetOpacity === 'number') ? sp.userData.targetOpacity : 0.92;
+          sp.material.opacity = baseOp * Math.max(minOp, starVis);
         }
       });
     }
@@ -471,9 +517,16 @@
       const zoomComp = fovDeg < 18 ? 0.55 : 1.0;
       catalogStarMat.uniforms.uTanScale.value = Math.max(0.18, Math.min(1.4, Math.pow(tanScale, 0.22) * zoomComp));
       mwStarMat.size = Math.max(0.00015, 0.48 * tanScale * zoomComp);
+      const pxToWorld = 340 * Math.tan(THREE.MathUtils.degToRad(Math.max(0.004, fovDeg) * 0.5)) / 750;
+      const clusterZoomBoost = Math.max(1.0, Math.min(3.1, Math.pow(58 / Math.max(0.02, fovDeg), 0.22)));
       Object.values(celestialMeshes).forEach(grp => {
         if (grp.userData && grp.userData.clusterMat) {
-          grp.userData.clusterMat.size = Math.max(0.002, grp.userData.clusterBaseSize * Math.pow(tanScale, 0.38));
+          const px = (grp.userData.clusterBasePx || 3.0) * clusterZoomBoost;
+          grp.userData.clusterMat.size = Math.max(0.00005, px * pxToWorld);
+        }
+        if (grp.userData && grp.userData.clusterBrightMat) {
+          const px = (grp.userData.clusterBrightBasePx || 6.2) * clusterZoomBoost;
+          grp.userData.clusterBrightMat.size = Math.max(0.00012, px * pxToWorld);
         }
       });
             if (typeof constellationLineMat !== 'undefined') {

@@ -42,7 +42,8 @@
         uHor: { value: new THREE.Color(initSkyCols.hor) },
         uMwStrength: { value: initSkyCols.mw },
         uFov: { value: 58.0 },
-        uHorToEq: { value: computeEqToHorMatrices(BASE_LST_DEG, OBSERVER_LAT_DEG).horToEq3 }
+        uHorizonFade: { value: 1.0 },
+        uHorToEq: { value: computeEqToHorMatrices(getCurrentLSTDeg(), OBSERVER_LAT_DEG).horToEq3 }
       },
       vertexShader: `
         precision highp float;
@@ -59,6 +60,7 @@
         uniform vec3 uHor;
         uniform float uMwStrength;
         uniform float uFov;
+        uniform float uHorizonFade;
         uniform mat3 uHorToEq;
         varying vec3 vWorldDir;
 
@@ -123,7 +125,8 @@
           float rift = 1.0;
           float mwGlowZoomFade = smoothstep(1.8, 18.0, uFov);
 
-          if (bandWide > 0.018 && h > -0.04) {
+          float skyHorFade = mix(1.0, smoothstep(-0.02, 0.12, h), uHorizonFade);
+          if (bandWide > 0.018 && skyHorFade > 0.005) {
             vec3 galCoreDir = normalize(vec3(-0.054876, -0.872764, -0.484919));
             float core = exp(-dot(dEq - galCoreDir, dEq - galCoreDir) * 3.6);
             float innerCore = exp(-dot(dEq - galCoreDir, dEq - galCoreDir) * 16.0);
@@ -148,20 +151,24 @@
             rift = clamp(primaryRift * secondaryRift, 0.05, 1.0);
 
             if (mwGlowZoomFade > 0.01) {
-              vec3 outerMw = vec3(0.42, 0.56, 0.88);
-              vec3 midMw = vec3(0.80, 0.82, 0.88);
-              vec3 coreMw = vec3(0.92, 0.84, 0.72);
-              vec3 dustWarm = vec3(0.14, 0.09, 0.06);
-              vec3 h2Tint = vec3(0.92, 0.38, 0.56);
-              float h2Mask = smoothstep(0.68, 0.90, clouds) * smoothstep(0.55, 0.85, fineClouds) * bandTight;
+              vec3 outerMw = vec3(0.38, 0.54, 0.90);
+              vec3 midMw = vec3(0.84, 0.82, 0.80);
+              vec3 coreMw = vec3(1.00, 0.76, 0.34);
+              vec3 innerGold = vec3(1.00, 0.88, 0.48);
+              vec3 dustWarm = vec3(0.24, 0.13, 0.06);
+              vec3 h2Tint = vec3(0.94, 0.40, 0.58);
+              float h2Mask = smoothstep(0.66, 0.90, clouds) * smoothstep(0.55, 0.85, fineClouds) * bandTight;
+              float cygnusWarm = exp(-dot(dEq - normalize(vec3(0.45, -0.62, 0.64)), dEq - normalize(vec3(0.45, -0.62, 0.64))) * 4.2);
 
-              vec3 mwColor = mix(outerMw, midMw, starCloud * 0.68);
-              mwColor = mix(mwColor, coreMw, clamp(core * 0.82 + innerCore * 0.40, 0.0, 1.0));
-              mwColor = mix(mwColor, dustWarm, (1.0 - rift) * 0.45 * core);
-              mwColor = mix(mwColor, h2Tint, h2Mask * 0.18);
+              vec3 mwColor = mix(outerMw, midMw, starCloud * 0.70);
+              mwColor = mix(mwColor, coreMw, clamp(core * 0.96 + cygnusWarm * 0.62, 0.0, 1.0));
+              mwColor = mix(mwColor, innerGold, clamp(innerCore * 0.88 + cygnusWarm * 0.25, 0.0, 1.0));
+              mwColor = mix(mwColor, dustWarm, (1.0 - rift) * 0.44 * (core + 0.25));
+              mwColor = mix(mwColor, h2Tint, h2Mask * 0.20);
 
-              float mwTotal = (bandWide * 0.44 + bandTight * 0.56) * (0.12 + 0.88 * starCloud) * rift * (0.45 + 1.15 * core) * mwGlowZoomFade;
-              col += mwColor * mwTotal * 0.22 * uMwStrength * smoothstep(-0.02, 0.14, h);
+              float coreGlow = core * 1.95 + innerCore * 1.15 + cygnusWarm * 0.75;
+              float mwTotal = (bandWide * 0.46 + bandTight * 0.54) * (0.16 + 0.84 * starCloud) * mix(rift, 1.0, innerCore * 0.45) * (0.48 + coreGlow) * mwGlowZoomFade;
+              col += mwColor * mwTotal * 0.38 * uMwStrength * skyHorFade;
             }
           }
 
@@ -179,7 +186,7 @@
             cuv = dEq.xy / ad.z;
             cface = dEq.z > 0.0 ? 4.0 : 5.0;
           }
-          float horizonVis = smoothstep(-0.02, 0.10, h);
+          float horizonVis = mix(1.0, smoothstep(-0.02, 0.10, h), uHorizonFade);
           float mwDensBoost = clamp((bandWide * 0.65 + bandTight * 0.90) * rift * uMwStrength, 0.0, 1.0);
 
           // 1x..10x Milky Way pinpoint starfield so the band visibly sparkles with real stars
@@ -316,9 +323,9 @@
       const g = c.getContext('2d');
       const grad = g.createRadialGradient(32, 32, 0, 32, 32, 30);
       grad.addColorStop(0, 'rgba(255,255,255,1)');
-      grad.addColorStop(0.42, 'rgba(255,255,255,0.92)');
-      grad.addColorStop(0.72, 'rgba(255,255,255,0.12)');
-      grad.addColorStop(0.82, 'rgba(0,0,0,0)');
+      grad.addColorStop(0.24, 'rgba(255,255,255,0.95)');
+      grad.addColorStop(0.48, 'rgba(255,255,255,0.22)');
+      grad.addColorStop(0.66, 'rgba(0,0,0,0)');
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, 64, 64);
@@ -330,7 +337,7 @@
     }
     const celestialSphereGroup = new THREE.Group();
     celestialSphereGroup.quaternion.setFromRotationMatrix(
-      computeEqToHorMatrices(BASE_LST_DEG, OBSERVER_LAT_DEG).eqToHor4
+      computeEqToHorMatrices(getCurrentLSTDeg(), OBSERVER_LAT_DEG).eqToHor4
     );
     scene.add(celestialSphereGroup);
 
@@ -730,6 +737,7 @@
       if (typeof mwStarMat !== 'undefined') mwStarMat.opacity = Math.min(0.96, Math.max(0.42, sc.mw * 0.80));
       catalogStarMat.uniforms.uOpacity.value = loc.id === 'balcony' ? 0.55 : loc.id === 'meadow' ? 0.88 : 1.0;
       catalogStarMat.uniforms.uHorizonFade.value = loc.id === 'orbit' ? 0.0 : 1.0;
+      skyDomeMat.uniforms.uHorizonFade.value = loc.id === 'orbit' ? 0.0 : 1.0;
       mwStarMat.opacity = Math.min(0.92, sc.mw * 0.65);
 
       if (loc.id === 'orbit') {
@@ -747,22 +755,7 @@
         atmo.position.copy(earthMesh.position);
         groundGroup.add(atmo);
 
-        const shieldMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85, side: THREE.DoubleSide });
-        for (let l = 0; l < 3; l++) {
-          const shield = new THREE.Mesh(new THREE.BoxGeometry(2.6 - l * 0.14, 0.015, 3.6 - l * 0.16), shieldMat);
-          shield.position.set(0.62, -1.68 - l * 0.05, -2.05);
-          groundGroup.add(shield);
-        }
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.16, metalness: 0.95 });
-        for (let hx = -1; hx <= 1; hx++) {
-          for (let hy = -1; hy <= 1; hy++) {
-            if (hx === 0 && hy === 0) continue;
-            const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 6), goldMat);
-            hex.rotation.x = Math.PI / 2;
-            hex.position.set(0.62 + hx * 0.30, -0.45 + hy * 0.28, -2.68);
-            groundGroup.add(hex);
-          }
-        }
+        // Clean unobstructed orbital view above Earth's limb
         return;
       }
 

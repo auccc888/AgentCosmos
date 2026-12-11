@@ -4,6 +4,7 @@
       if (typeof scopeGroundLight !== 'undefined' && typeof warmRimLight !== 'undefined') scopeRig.add(scopeGroundLight, warmRimLight);
       const sc = getScope();
       const ep = getEp();
+      const tripod = (typeof getTripod === 'function') ? getTripod() : { tier: 1, full360: false };
 
       const metalDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.72 });
       const metalSilver = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.88 });
@@ -28,7 +29,11 @@
         metalness: 0.48
       });
 
-      const isDob = (sc.id === 'dob250' || sc.id === 'dob600');
+      const isDob = (sc.id === 'dob250' || sc.id === 'dob600') && tripod.tier < 5;
+      const isOmni = !!tripod.full360;
+      const isPier = tripod.tier === 5 && !isOmni;
+      const mountWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.24, metalness: 0.18 });
+      const mountGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.32, metalness: 0.45 });
       if (isDob) {
         const dobBase = new THREE.Mesh(
           new THREE.CylinderGeometry(0.28, 0.31, 0.78, 24),
@@ -36,70 +41,103 @@
         );
         dobBase.position.y = 0.39;
         scopeRig.add(dobBase);
+      } else if (isPier) {
+        // Heavy observatory pier (Tier 5 EQ-6R)
+        const pierMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.28, metalness: 0.82 });
+        const pierFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.08, 24), metalDark);
+        pierFoot.position.y = 0.04;
+        const pierCol = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.90, 24), pierMat);
+        pierCol.position.y = 0.50;
+        scopeRig.add(pierFoot, pierCol);
       } else {
-        // Detailed two-section stainless tripod legs + spreader struts + tray!
-        const trayY = 0.50;
-        const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.018, 18), metalDark);
-        tray.position.y = trayY;
-        scopeRig.add(tray);
-
+        // Detailed two-section tripod legs scaled by tripod tier (T1 light -> T4 HEQ-5 -> T6 heavy steel EQ-360°)
+        const legScale = isOmni ? 1.48 : (0.68 + tripod.tier * 0.14);
+        const legMat = tripod.tier === 1 ? new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.55 }) : metalSilver;
+        if (tripod.tier >= 2) {
+          const trayY = 0.50;
+          const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.018, 18), metalDark);
+          tray.position.y = trayY;
+          scopeRig.add(tray);
+          [-0.05, 0.05].forEach((ox, idx) => {
+            const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.045, 10), idx === 0 ? metalDark : metalOrange);
+            spare.position.set(ox, trayY + 0.03, 0.02);
+            scopeRig.add(spare);
+          });
+        }
         for (let i = 0; i < 3; i++) {
           const a = (i / 3) * Math.PI * 2 + 0.45;
           const legPivot = new THREE.Group();
           legPivot.position.set(0, 0.96, 0);
           legPivot.rotation.y = -a;
-          // Upper thicker leg + clamp + lower thinner leg angled outward
           const legGroup = new THREE.Group();
           legGroup.rotation.z = -0.30;
-          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.020, 0.52, 10), metalSilver);
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.020 * legScale, 0.018 * legScale, 0.52, 10), legMat);
           upper.position.y = -0.26;
-          const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.055, 10), metalDark);
+          const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * legScale, 0.025 * legScale, 0.055, 10), metalDark);
           clamp.position.y = -0.52;
-          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.52, 10), metalSilver);
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * legScale, 0.011 * legScale, 0.52, 10), legMat);
           lower.position.y = -0.76;
           legGroup.add(upper, clamp, lower);
           legPivot.add(legGroup);
           scopeRig.add(legPivot);
-
-          // Connecting strut from tray to each leg
-          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.13, 8), metalDark);
-          strut.position.set(Math.cos(a) * 0.075, trayY, Math.sin(a) * 0.075);
-          strut.rotation.y = -a;
-          strut.rotation.z = Math.PI / 2;
-          scopeRig.add(strut);
+          if (tripod.tier >= 2) {
+            const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.13, 8), metalDark);
+            strut.position.set(Math.cos(a) * 0.075, 0.50, Math.sin(a) * 0.075);
+            strut.rotation.y = -a;
+            strut.rotation.z = Math.PI / 2;
+            scopeRig.add(strut);
+          }
         }
-
-        // Spare eyepieces resting on the tray
-        [-0.05, 0.05].forEach((ox, idx) => {
-          const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.045, 10), idx === 0 ? metalDark : metalOrange);
-          spare.position.set(ox, trayY + 0.03, 0.02);
-          scopeRig.add(spare);
-        });
       }
 
-      // Equatorial / Alt-Az Mount head (with polar axis housing & dual counterweight discs!)
-      const mountBase = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.12, 18), metalDark);
+      // Mount head & counterweights (EQ-3+ / Sky-Watcher white-green GEM on Tier 6 EQ-360°; rotates with scope)
+      const headMat = (isOmni || tripod.tier >= 4) ? mountWhite : metalDark;
+      const mountBase = new THREE.Mesh(new THREE.CylinderGeometry(isOmni ? 0.105 : 0.085, isOmni ? 0.115 : 0.10, 0.12, 20), isOmni ? metalDark : headMat);
       mountBase.position.y = isDob ? 0.84 : 0.98;
       scopeRig.add(mountBase);
 
-      if (!isDob && sc.id !== 'binoc') {
-        const raHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.20, 16), metalDark);
-        raHousing.position.set(0, 1.08, 0);
-        raHousing.rotation.x = 0.65;
-        scopeRig.add(raHousing);
+      window.scopeMountHeadPivot = new THREE.Group();
+      scopeRig.add(window.scopeMountHeadPivot);
+
+      if (!isDob && tripod.tier >= 3) {
+        const raHousing = new THREE.Mesh(new THREE.CylinderGeometry(isOmni ? 0.062 : 0.052, isOmni ? 0.062 : 0.052, isOmni ? 0.23 : 0.20, 18), headMat);
+        raHousing.position.set(0, 1.09, 0);
+        raHousing.rotation.x = 0.68;
+        window.scopeMountHeadPivot.add(raHousing);
+
+        if (isOmni) {
+          const decHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.19, 18), mountWhite);
+          decHousing.position.set(0, 1.13, 0.02);
+          decHousing.rotation.z = Math.PI / 2;
+          const greenRing1 = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.016, 18), mountGreen);
+          greenRing1.position.set(0, 1.09, 0.04);
+          greenRing1.rotation.x = 0.68;
+          const greenRing2 = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.015, 18), mountGreen);
+          greenRing2.position.set(0.05, 1.13, 0.02);
+          greenRing2.rotation.z = Math.PI / 2;
+          [-0.08, 0.08].forEach(kx => {
+            const clutchKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.032, 12), metalDark);
+            clutchKnob.position.set(kx, 1.03, 0.07);
+            clutchKnob.rotation.x = 0.68;
+            window.scopeMountHeadPivot.add(clutchKnob);
+          });
+          window.scopeMountHeadPivot.add(decHousing, greenRing1, greenRing2);
+        }
 
         const cwGroup = new THREE.Group();
-        cwGroup.position.set(0, 1.07, 0);
+        cwGroup.position.set(0, 1.09, 0);
         cwGroup.rotation.z = 2.48;
-        const cwRod = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.42, 10), metalSilver);
-        cwRod.position.y = 0.21;
+        const cwRod = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, isOmni ? 0.48 : 0.42, 10), metalSilver);
+        cwRod.position.y = isOmni ? 0.24 : 0.21;
         cwGroup.add(cwRod);
-        [0.26, 0.34].forEach(wy => {
-          const cwWeight = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.045, 18), metalDark);
+        const weights = isOmni ? [0.22, 0.30, 0.38] : (tripod.tier >= 4 ? [0.24, 0.31, 0.38] : [0.28]);
+        const cwMat = (isOmni || tripod.tier >= 4) ? mountWhite : metalDark;
+        weights.forEach(wy => {
+          const cwWeight = new THREE.Mesh(new THREE.CylinderGeometry(isOmni ? 0.062 : 0.052, isOmni ? 0.062 : 0.052, isOmni ? 0.054 : 0.045, 20), cwMat);
           cwWeight.position.y = wy;
           cwGroup.add(cwWeight);
         });
-        scopeRig.add(cwGroup);
+        window.scopeMountHeadPivot.add(cwGroup);
       }
 
       scopeTubePivot = new THREE.Group();
@@ -501,19 +539,28 @@
     }
     function applyCosmicLightingShader(mat, sunDirUniform, opts = {}) {
       const isRing = !!opts.isRing;
+      const isSaturn = !!opts.isSaturn;
       const ringPlanetR = opts.ringPlanetR || 0.0;
       const ringBUniform = opts.ringBUniform || null;
+      const ringNormalUniform = opts.ringNormalUniform || null;
       const isMoonRim = !!opts.isMoonRim;
       const isRocky = !!opts.isRocky;
       const isDwarfRim = !!opts.isDwarfRim;
       const moonShadowsUniform = opts.moonShadowsUniform || null;
       const planetWorldPosUniform = opts.planetWorldPosUniform || null;
       const hasMoonShadows = !!(moonShadowsUniform && planetWorldPosUniform);
-      mat.customProgramCacheKey = () => `cosmic_${isRing?1:0}_${ringBUniform?1:0}_${isMoonRim?1:0}_${isRocky?1:0}_${isDwarfRim?1:0}_${hasMoonShadows?1:0}`;
+      const hasSaturnRingShadows = !!(isSaturn && ringNormalUniform && planetWorldPosUniform && ringPlanetR > 0);
+      const hasRingPlanetShadow = !!(isRing && ringNormalUniform && planetWorldPosUniform && ringPlanetR > 0);
+      mat.customProgramCacheKey = () => `cosmic_${isRing?1:0}_${isSaturn?1:0}_${ringBUniform?1:0}_${isMoonRim?1:0}_${isRocky?1:0}_${isDwarfRim?1:0}_${hasMoonShadows?1:0}`;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uCosmicSunDir = sunDirUniform;
         if (isRing && ringBUniform) {
           shader.uniforms.uRingB = ringBUniform;
+          shader.uniforms.uRingPlanetR = { value: ringPlanetR };
+        }
+        if (hasRingPlanetShadow || hasSaturnRingShadows) {
+          shader.uniforms.uRingNormalWorld = ringNormalUniform;
+          shader.uniforms.uPlanetWorldPos = planetWorldPosUniform;
           shader.uniforms.uRingPlanetR = { value: ringPlanetR };
         }
         if (isRocky && window._rockyDetailTex) shader.uniforms.uDetMap = { value: window._rockyDetailTex };
@@ -532,11 +579,15 @@
           vHeader += 'varying vec2 vRingLocal;\n';
           vBegin += '  vRingLocal = position.xy;\n';
         }
+        if (hasRingPlanetShadow) {
+          vHeader += 'varying vec3 vRingWorldPos;\n';
+          vBegin += '  vRingWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n';
+        }
         if (isRocky) {
           vHeader += 'varying vec2 vDetUv;\n';
           vBegin += '  vDetUv = uv * 20.0;\n';
         }
-        if (hasMoonShadows) {
+        if (hasMoonShadows || hasSaturnRingShadows) {
           vHeader += 'uniform vec3 uPlanetWorldPos;\nvarying vec3 vPosRelPlanet;\n';
           vBegin += '  vPosRelPlanet = (modelMatrix * vec4(transformed, 1.0)).xyz - uPlanetWorldPos;\n';
         }
@@ -545,8 +596,10 @@
         let fHeader = 'varying vec3 vCosmicSunView;\n';
         if (isMoonRim) fHeader += 'varying vec2 vMoonUv;\n';
         if (isRing && ringBUniform) fHeader += 'uniform float uRingB;\nuniform float uRingPlanetR;\nvarying vec2 vRingLocal;\n';
+        if (hasRingPlanetShadow) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec3 uRingNormalWorld;\nuniform vec3 uPlanetWorldPos;\nvarying vec3 vRingWorldPos;\n';
         if (isRocky) fHeader += 'uniform sampler2D uDetMap;\nvarying vec2 vDetUv;\n';
         if (hasMoonShadows) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec4 uMoonShadows[4];\nvarying vec3 vPosRelPlanet;\n';
+        if (hasSaturnRingShadows) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec3 uRingNormalWorld;\nuniform float uRingPlanetR;\nvarying vec3 vPosRelPlanet;\n';
         let frag = fHeader + shader.fragmentShader;
 
         if (isRocky) {
@@ -580,13 +633,26 @@
              float rPx = vRingLocal.x;
              float rPy = -vRingLocal.y * sin(uRingB);
              float rPz = vRingLocal.y * cos(uRingB);
-             if (rPz < 0.0 && (rPx * rPx + rPy * rPy) < (uRingPlanetR * uRingPlanetR * 0.995)) discard;` : ''}
+             if (rPz < 0.0 && (rPx * rPx + (rPy / 0.902) * (rPy / 0.902)) < (uRingPlanetR * uRingPlanetR * 0.992)) discard;` : ''}
              #include <lights_fragment_end>
              float cRingNdotL = abs(dot(normal, normalize(vCosmicSunView)));
-             reflectedLight.directDiffuse = diffuseColor.rgb * (0.62 + 0.42 * cRingNdotL);
+             float satRingShad = 1.0;
+             ${hasRingPlanetShadow ? `
+             vec3 pRingW = vRingWorldPos - uPlanetWorldPos;
+             vec3 sDirR = normalize(uCosmicSunDir);
+             float rProj = dot(pRingW, sDirR);
+             if (rProj < 0.0) {
+               vec3 perpR = pRingW - sDirR * rProj;
+               float pAxis = dot(perpR, normalize(uRingNormalWorld));
+               vec3 perpAdj = perpR + normalize(uRingNormalWorld) * (pAxis * (1.0 / 0.902 - 1.0));
+               satRingShad = smoothstep(uRingPlanetR * 0.955, uRingPlanetR * 1.015, length(perpAdj));
+             }` : ''}
+             float ringLit = mix(0.04, 1.0, satRingShad);
+             reflectedLight.directDiffuse = diffuseColor.rgb * (0.62 + 0.42 * cRingNdotL) * ringLit;
              reflectedLight.indirectDiffuse = vec3(0.0);
              reflectedLight.directSpecular = vec3(0.0);
-             reflectedLight.indirectSpecular = vec3(0.0);`
+             reflectedLight.indirectSpecular = vec3(0.0);
+             totalEmissiveRadiance *= ringLit;`
           : `#include <lights_fragment_end>
              float cNdotL = dot(normal, normalize(vCosmicSunView));
              float cDiff = max(0.0, cNdotL) * 0.82 + smoothstep(-0.04, 0.24, cNdotL) * 0.10;
@@ -606,6 +672,24 @@
                }
              }
              cDiff *= mShadow;` : ''}
+             ${hasSaturnRingShadows ? `
+             vec3 sWorldS = normalize(uCosmicSunDir);
+             vec3 rNormS = normalize(uRingNormalWorld);
+             float denomS = dot(sWorldS, rNormS);
+             if (abs(denomS) > 0.001) {
+               float tHitS = -dot(vPosRelPlanet, rNormS) / denomS;
+               if (tHitS > 0.0) {
+                 vec3 hitS = vPosRelPlanet + sWorldS * tHitS;
+                 float rNormHit = length(hitS) / uRingPlanetR;
+                 if (rNormHit >= 1.24 && rNormHit <= 2.28) {
+                   float tRing = (rNormHit - 1.24) / (2.28 - 1.24);
+                   float cassGap = smoothstep(0.576, 0.585, tRing) * (1.0 - smoothstep(0.645, 0.654, tRing));
+                   float cRingFade = smoothstep(0.0, 0.16, tRing);
+                   float rDens = mix(0.32, 0.88, cRingFade) * (1.0 - 0.82 * cassGap) * (1.0 - smoothstep(0.94, 1.0, tRing));
+                   cDiff *= (1.0 - rDens * 0.76);
+                 }
+               }
+             }` : ''}
              reflectedLight.directDiffuse = diffuseColor.rgb * cDiff;
              reflectedLight.indirectDiffuse = vec3(0.0);
              reflectedLight.directSpecular = vec3(0.0);
@@ -1317,7 +1401,7 @@
       const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       for (let x = 0; x < W; x++) {
         const t = x / W;
-        const ripple = Math.sin(t * 240) * 0.045 + Math.cos(t * 680) * 0.03 + Math.sin(t * 1450) * 0.018;
+        const ripple = Math.sin(t * 58) * 0.032 + Math.cos(t * 135) * 0.018;
         let r = 235, gr = 218, b = 185, alpha = 0;
         if (t < 0.16) {
           const fadeIn = ss(0.0, 0.025, t);
@@ -1356,7 +1440,8 @@
         g.fillRect(x, 0, 1, H);
       }
       const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 8;
+      tex.generateMipmaps = true;
+      tex.anisotropy = 16;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.needsUpdate = true;

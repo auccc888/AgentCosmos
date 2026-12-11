@@ -791,10 +791,20 @@
   </style>
 </head>
 <body>
+  <script>
+    window._jsErrs = [];
+    window.addEventListener('error', function(e) {
+      var msg = (e.message || 'Script error') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
+      window._jsErrs.push(msg);
+      var box = document.getElementById('bootDiagBox');
+      if (box) { box.style.display = 'block'; box.textContent = 'ERR: ' + window._jsErrs.join(' | '); }
+    });
+  </script>
+  <div id="bootDiagBox" style="display:none;position:fixed;top:6px;left:6px;right:6px;z-index:10000;background:#7f1d1d;color:#fecaca;font-size:11px;padding:8px 10px;border-radius:8px;border:1px solid #f87171;word-break:break-word;"></div>
   <div id="bootSplash">
     <div class="splash-ring"><span>🔭</span></div>
     <div style="font-size:22px;font-weight:900;letter-spacing:0.4px;color:#f8fafc;">AgentScope 3D</div>
-    <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.24.6</div>
+    <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.24.8</div>
     <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
     <div id="splashStatus" style="font-size:12px;color:#cbd5e1;min-height:18px;">Инициализация небесной сферы J2000...</div>
     <div id="splashPct" style="font-size:11px;color:#64748b;margin-top:4px;font-weight:700;">0%</div>
@@ -845,7 +855,7 @@
       <div class="brand">
         <div class="brand-icon">🔭</div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.24.6</span>
+        <span class="ver-pill" id="appVersionBadge">v5.24.8</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;">🏆</button>
@@ -1151,7 +1161,8 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;">✕</button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
-        <strong>v5.24.6</strong> — Добавлен сброс кэша (<code>?v=5.24.6</code>) для всех JS-модулей в Telegram WebView.<br>
+        <strong>v5.24.8</strong> — Скрипты перенесены в корень без папки <code>js/</code> для удобной загрузки всех 7 файлов на GitHub с телефона.<br>
+        <strong>v5.24.6</strong> — Добавлен сброс кэша (<code>?v=5.24.8</code>) для всех JS-модулей в Telegram WebView.<br>
         <strong>v5.24.5</strong> — Добавлен стартовый экран загрузки (5.8 сек с прогрессом инициализации неба и кнопкой «Пропустить»).<br>
         <strong>v5.24.4</strong> — Добавлена кнопка сворачивания нижнего меню (<code>▼ Скрыть меню</code> / <code>▲ Меню</code>) как в режиме 1× неба, так и в окуляре телескопа.<br>
         <strong>v5.24.3</strong> — Исправлен перенос телескопа в нужную сторону, съёмка кадра с 3D-ноутбука (через CMOS-матрицу), динамическое доведение GoTo по движущемуся небу и метаданные фото в искателе 8×50.<br>
@@ -1247,11 +1258,11 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/data_astro.js?v=5.24.6"></script>
-  <script src="js/sky_env.js?v=5.24.6"></script>
-  <script src="js/textures_rig.js?v=5.24.6"></script>
-  <script src="js/celestial.js?v=5.24.6"></script>
-  <script src="js/ui.js?v=5.24.6"></script>
-  <script src="js/engine.js?v=5.24.6"></script>
+  <script src="data_astro.js?v=5.24.8" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:data_astro.js';}"></script>
+  <script src="sky_env.js?v=5.24.8" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:sky_env.js';}"></script>
+  <script src="textures_rig.js?v=5.24.8" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:textures_rig.js';}"></script>
+  <script src="celestial.js?v=5.24.8" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:celestial.js';}"></script>
+  <script src="ui.js?v=5.24.8" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:ui.js';}"></script>
+  <script src="engine.js?v=5.24.8" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:engine.js';}"></script>
 </body>
 </html>

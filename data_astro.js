@@ -4,7 +4,7 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.24.7';
+    const APP_VERSION = '5.24.8';
     const LAST_UPDATED_AT = '10.12.2026 20:30';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 

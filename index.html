@@ -720,9 +720,126 @@
     .lb-name { font-weight: 800; font-size: 12.5px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lb-sub { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lb-pts { font-weight: 900; font-size: 12.5px; color: #fde047; white-space: nowrap; }
+    /* Boot Splash Screen */
+    #bootSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 35%, #0f1d3d 0%, #050a18 58%, #02050d 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.55s ease;
+    }
+    #bootSplash.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .splash-ring {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.25);
+      border-top-color: #38bdf8;
+      border-right-color: #818cf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.28);
+      animation: splashSpin 2.4s linear infinite;
+      margin-bottom: 18px;
+    }
+    .splash-ring > span {
+      animation: splashSpinRev 2.4s linear infinite;
+    }
+    @keyframes splashSpin { to { transform: rotate(360deg); } }
+    @keyframes splashSpinRev { to { transform: rotate(-360deg); } }
+    .splash-bar-wrap {
+      width: min(280px, 78vw);
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 10px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .splash-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+      transition: width 0.25s ease;
+    }
+    .splash-skip {
+      margin-top: 22px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #94a3b8;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .splash-skip.show { opacity: 1; }
   </style>
 </head>
 <body>
+  <div id="bootSplash">
+    <div class="splash-ring"><span>🔭</span></div>
+    <div style="font-size:22px;font-weight:900;letter-spacing:0.4px;color:#f8fafc;">AgentScope 3D</div>
+    <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.24.5</div>
+    <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
+    <div id="splashStatus" style="font-size:12px;color:#cbd5e1;min-height:18px;">Инициализация небесной сферы J2000...</div>
+    <div id="splashPct" style="font-size:11px;color:#64748b;margin-top:4px;font-weight:700;">0%</div>
+    <button class="splash-skip" id="splashSkipBtn">Пропустить →</button>
+  </div>
+  <script>
+    (function(){
+      const splash = document.getElementById('bootSplash');
+      const fill = document.getElementById('splashBarFill');
+      const st = document.getElementById('splashStatus');
+      const pctEl = document.getElementById('splashPct');
+      const skip = document.getElementById('splashSkipBtn');
+      const steps = [
+        [18, 'Инициализация небесной сферы J2000...'],
+        [42, 'Калибровка 24 созвездий и Млечного Пути...'],
+        [68, 'Расчёт эфемерид планет и 19 спутников...'],
+        [88, 'Прогрев оптики и шейдеров телескопа...'],
+        [100, 'Готово к наблюдениям ✨']
+      ];
+      const start = Date.now(), dur = 5800;
+      let done = false;
+      function closeSplash() {
+        if (done || !splash) return;
+        done = true;
+        splash.classList.add('hide');
+        setTimeout(() => { splash.style.display = 'none'; }, 580);
+      }
+      if (skip) skip.addEventListener('click', closeSplash);
+      setTimeout(() => { if (skip && !done) skip.classList.add('show'); }, 1500);
+      function tick() {
+        if (done) return;
+        const t = Math.min(1, (Date.now() - start) / dur);
+        const ease = 1 - Math.pow(1 - t, 2.1);
+        const p = Math.min(100, Math.round(ease * 100));
+        if (fill) fill.style.width = p + '%';
+        if (pctEl) pctEl.textContent = p + '%';
+        for (let i = steps.length - 1; i >= 0; i--) {
+          if (p >= steps[i][0] - 18) { if (st) st.textContent = steps[i][1]; break; }
+        }
+        if (t < 1) requestAnimationFrame(tick);
+        else setTimeout(closeSplash, 320);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
   <div class="app">
     <div class="topbar">
       <div class="brand">
@@ -1034,6 +1151,7 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;">✕</button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+        <strong>v5.24.5</strong> — Добавлен стартовый экран загрузки (5.8 сек с прогрессом инициализации неба и кнопкой «Пропустить»).<br>
         <strong>v5.24.4</strong> — Добавлена кнопка сворачивания нижнего меню (<code>▼ Скрыть меню</code> / <code>▲ Меню</code>) как в режиме 1× неба, так и в окуляре телескопа.<br>
         <strong>v5.24.3</strong> — Исправлен перенос телескопа в нужную сторону, съёмка кадра с 3D-ноутбука (через CMOS-матрицу), динамическое доведение GoTo по движущемуся небу и метаданные фото в искателе 8×50.<br>
         <strong>v5.24.2</strong> — Исправлены баги 3D-моделей: ориентация Урана, М31, М42 и чёрной дыры при вращении неба, тест глубины Сатурна/Урана за горами и деревьями, круглые звёзды DSO на большом зуме, освещение в окуляре и кабель ноутбука.<br>

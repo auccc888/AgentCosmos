@@ -1,6 +1,6 @@
     const skyCanvas = document.getElementById('skyCanvas');
-    const renderer = new THREE.WebGLRenderer({ canvas: skyCanvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    const renderer = new THREE.WebGLRenderer({ canvas: skyCanvas, antialias: true, logarithmicDepthBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.96;
 

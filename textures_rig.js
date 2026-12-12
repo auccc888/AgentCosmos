@@ -541,6 +541,8 @@
       const isRing = !!opts.isRing;
       const isSaturn = !!opts.isSaturn;
       const ringPlanetR = opts.ringPlanetR || 0.0;
+      const ringInner = opts.ringInner || (ringPlanetR * 1.24);
+      const ringOuter = opts.ringOuter || (ringPlanetR * 2.28);
       const ringBUniform = opts.ringBUniform || null;
       const ringNormalUniform = opts.ringNormalUniform || null;
       const isMoonRim = !!opts.isMoonRim;
@@ -554,9 +556,13 @@
       mat.customProgramCacheKey = () => `cosmic_${isRing?1:0}_${isSaturn?1:0}_${ringBUniform?1:0}_${isMoonRim?1:0}_${isRocky?1:0}_${isDwarfRim?1:0}_${hasMoonShadows?1:0}`;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uCosmicSunDir = sunDirUniform;
-        if (isRing && ringBUniform) {
-          shader.uniforms.uRingB = ringBUniform;
-          shader.uniforms.uRingPlanetR = { value: ringPlanetR };
+        if (isRing) {
+          shader.uniforms.uRingInner = { value: ringInner };
+          shader.uniforms.uRingOuter = { value: ringOuter };
+          if (ringBUniform) {
+            shader.uniforms.uRingB = ringBUniform;
+            shader.uniforms.uRingPlanetR = { value: ringPlanetR };
+          }
         }
         if (hasRingPlanetShadow || hasSaturnRingShadows) {
           shader.uniforms.uRingNormalWorld = ringNormalUniform;
@@ -575,7 +581,7 @@
           vHeader += 'varying vec2 vMoonUv;\n';
           vBegin += '  vMoonUv = uv;\n';
         }
-        if (isRing && ringBUniform) {
+        if (isRing) {
           vHeader += 'varying vec2 vRingLocal;\n';
           vBegin += '  vRingLocal = position.xy;\n';
         }
@@ -595,13 +601,54 @@
 
         let fHeader = 'varying vec3 vCosmicSunView;\n';
         if (isMoonRim) fHeader += 'varying vec2 vMoonUv;\n';
-        if (isRing && ringBUniform) fHeader += 'uniform float uRingB;\nuniform float uRingPlanetR;\nvarying vec2 vRingLocal;\n';
+        if (isRing) fHeader += 'uniform float uRingInner;\nuniform float uRingOuter;\nvarying vec2 vRingLocal;\n' + (ringBUniform ? 'uniform float uRingB;\nuniform float uRingPlanetR;\n' : '');
         if (hasRingPlanetShadow) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec3 uRingNormalWorld;\nuniform vec3 uPlanetWorldPos;\nvarying vec3 vRingWorldPos;\n';
         if (isRocky) fHeader += 'uniform sampler2D uDetMap;\nvarying vec2 vDetUv;\n';
         if (hasMoonShadows) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec4 uMoonShadows[4];\nvarying vec3 vPosRelPlanet;\n';
         if (hasSaturnRingShadows) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec3 uRingNormalWorld;\nuniform float uRingPlanetR;\nvarying vec3 vPosRelPlanet;\n';
         let frag = fHeader + shader.fragmentShader;
 
+        if (isRing) {
+          frag = frag.replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+             float rNorm = (length(vRingLocal) - uRingInner) / max(0.0001, uRingOuter - uRingInner);
+             float rFw = max(fwidth(rNorm), 0.00045);
+             float rFadeIn = smoothstep(-rFw, rFw, rNorm);
+             float rToB = smoothstep(0.148 - rFw, 0.160 + rFw, rNorm);
+             float rCasIn = smoothstep(0.576 - rFw, 0.583 + rFw, rNorm);
+             float rCasOut = smoothstep(0.647 - rFw, 0.654 + rFw, rNorm);
+             float rEncke = smoothstep(0.873 - rFw, 0.877 + rFw, rNorm) * (1.0 - smoothstep(0.889 - rFw, 0.893 + rFw, rNorm));
+             float rFadeOut = 1.0 - smoothstep(0.954 - rFw, 0.962 + rFw, rNorm);
+             float rF = smoothstep(0.974 - rFw, 0.979 + rFw, rNorm) * (1.0 - smoothstep(0.986 - rFw, 0.991 + rFw, rNorm));
+             float rDamp = 1.0 - smoothstep(0.004, 0.025, rFw);
+             float rRipple = (sin(rNorm * 58.0) * 0.032 + cos(rNorm * 135.0) * 0.018) * rDamp;
+             vec3 cC = vec3(104.0, 96.0, 86.0) / 255.0;
+             float bShade = (sin(max(0.0, rNorm - 0.16) * 32.0) * 9.0 + rRipple * 115.0) * rDamp;
+             vec3 cB = vec3(250.0 + bShade, 234.0 + bShade, 198.0 + bShade * 0.82) / 255.0;
+             float aShade = (rRipple * 108.0) * rDamp;
+             vec3 cA = vec3(232.0 + aShade, 216.0 + aShade, 182.0 + aShade * 0.82) / 255.0;
+             vec3 cGap = vec3(34.0, 30.0, 26.0) / 255.0;
+             vec3 cEncke = vec3(52.0, 46.0, 40.0) / 255.0;
+             vec3 cF = vec3(232.0, 216.0, 186.0) / 255.0;
+             float inCas = rCasIn * (1.0 - rCasOut);
+             float inA = rCasOut;
+             vec3 rCol = mix(cC, cB, rToB);
+             rCol = mix(rCol, cGap, inCas);
+             rCol = mix(rCol, mix(cA, cEncke, rEncke), inA);
+             rCol = mix(rCol, cF, rF);
+             float rAlphaC = rFadeIn * (0.42 + clamp(rNorm, 0.0, 0.16) * 1.1);
+             float rAlphaB = 1.0;
+             float rAlphaA = mix(0.98, 0.58, rEncke) * rFadeOut;
+             float rAlpha = mix(rAlphaC, rAlphaB, rToB);
+             rAlpha = mix(rAlpha, 0.72, inCas);
+             rAlpha = mix(rAlpha, rAlphaA, inA);
+             rAlpha = max(rAlpha, rF * 0.58);
+             if (rNorm < -rFw || rNorm > 0.994 + rFw) rAlpha = 0.0;
+             diffuseColor.rgb = rCol * vec3(0.918, 0.847, 0.710);
+             diffuseColor.a = clamp(rAlpha, 0.0, 1.0);`
+          );
+        }
         if (isRocky) {
           frag = frag.replace(
             '#include <map_fragment>',

@@ -630,7 +630,7 @@
           siriusB.position.set(obj.radius * 2.8, obj.radius * 1.4, 0);
           grp.add(siriusB);
         }
-      } else {
+      } else if (!obj.isISS && !obj.isComet) {
         const maxTex = (renderer && renderer.capabilities) ? renderer.capabilities.maxTextureSize : 2048;
         const maps = obj.isBlackHole
           ? null
@@ -840,6 +840,15 @@
           sphere.add(northCap);
           sphere.add(southCap);
         }
+        if (obj.id === 'venus') {
+          sphere.add(makeAtmosphereMesh(obj.radius * 1.07, 0xfef3c7, 0.34));
+        } else if (obj.id === 'jupiter') {
+          sphere.add(makeAtmosphereMesh(obj.radius * 1.055, 0xfde68a, 0.24));
+          grp.userData.spinTarget = sphere;
+          grp.userData.spinSpeed = 0.00035;
+        } else if (obj.id === 'neptune') {
+          sphere.add(makeAtmosphereMesh(obj.radius * 1.075, 0x3b82f6, 0.32));
+        }
       }
 
       // Pinpoint star-like glint visible ONLY when zoomed out
@@ -863,7 +872,7 @@
         grp.userData.saturnRingMeshes = [];
         grp.userData.saturnRingBUniform = { value: -0.10 };
         const makeHalfRing = (thetaStart, order) => {
-          const rg = new THREE.RingGeometry(innerR, outerR, 256, 1, thetaStart, Math.PI);
+          const rg = new THREE.RingGeometry(innerR, outerR, 360, 1, thetaStart, Math.PI);
           const pa = rg.attributes.position, ua = rg.attributes.uv;
           for (let i = 0; i < pa.count; i++) {
             const vx = pa.getX(i), vy = pa.getY(i);
@@ -880,9 +889,12 @@
             emissive: 0xd9c296,
             emissiveIntensity: 0.16,
             depthWrite: false,
-            depthTest: true
+            depthTest: true,
+            polygonOffset: true,
+            polygonOffsetFactor: -8,
+            polygonOffsetUnits: -8
           });
-          if (grp.userData.sunDirUniform) applyCosmicLightingShader(rm, grp.userData.sunDirUniform, { isRing: true, ringBUniform: grp.userData.saturnRingBUniform, ringPlanetR: obj.radius, ringNormalUniform: grp.userData.saturnRingNormalUniform, planetWorldPosUniform: grp.userData.planetWorldPosUniform });
+          if (grp.userData.sunDirUniform) applyCosmicLightingShader(rm, grp.userData.sunDirUniform, { isRing: true, ringBUniform: grp.userData.saturnRingBUniform, ringPlanetR: obj.radius, ringInner: innerR, ringOuter: outerR, ringNormalUniform: grp.userData.saturnRingNormalUniform, planetWorldPosUniform: grp.userData.planetWorldPosUniform });
           const mesh = new THREE.Mesh(rg, rm);
           mesh.renderOrder = order;
           mesh.rotation.x = Math.PI * 0.5 - 0.10;
@@ -1034,9 +1046,19 @@
               else if (loki < 0.14) { r = 198; gr = 74; b = 26; } // red sulfur ring
               if (n2 > 0.75 && fine > 0.54) { r = 34; gr = 20; b = 16; hVal -= 0.25; } // volcanic caldera
             } else if (name === 'Europa') {
-              const ice = 212 + n1 * 34 + fine * 10;
-              r = ice; gr = ice - 4; b = ice - 10;
-              if (n2 < 0.36) { r -= 18; gr -= 22; b -= 26; } // chaos terrain
+              const ice = 218 + n1 * 30 + fine * 8;
+              r = ice; gr = ice - 3; b = ice - 8;
+              if (n2 < 0.35) { r -= 16; gr -= 22; b -= 28; } // chaos terrain
+              const lineA = Math.abs(Math.sin((u * 5.5 + v * 3.8 + n1 * 0.65) * Math.PI));
+              const lineB = Math.abs(Math.sin((u * 4.2 - v * 6.4 + n2 * 0.55) * Math.PI));
+              const crack = (lineA < 0.055 ? (1.0 - lineA / 0.055) : 0.0) + (lineB < 0.045 ? (1.0 - lineB / 0.045) : 0.0);
+              if (crack > 0.05) {
+                const ck = Math.min(1, crack * 0.85);
+                r = r * (1 - ck) + 148 * ck;
+                gr = gr * (1 - ck) + 86 * ck;
+                b = b * (1 - ck) + 64 * ck;
+                hVal -= ck * 0.08;
+              }
             } else if (name === 'Ganymede') {
               const isDark = n1 < 0.46;
               const base = isDark ? (92 + n2 * 42) : (168 + n2 * 48);
@@ -1314,6 +1336,162 @@
         });
       }
 
+      if (obj.isISS) {
+        const issPivot = new THREE.Group();
+        const R = obj.radius;
+
+        // 1. Detailed Solar Array Blanket texture (fine PV cells + busbars + specular grid)
+        const makeSolarTex = (bgHex, cellHex, lineHex) => {
+          const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+          const g = c.getContext('2d');
+          g.fillStyle = bgHex; g.fillRect(0, 0, 128, 512);
+          for (let y = 0; y < 512; y += 8) {
+            g.fillStyle = (y % 32 === 0) ? '#e2e8f0' : cellHex;
+            g.fillRect(4, y, 120, y % 32 === 0 ? 2 : 5);
+          }
+          for (let x = 0; x <= 128; x += 16) {
+            g.fillStyle = (x === 0 || x === 128) ? '#cbd5e1' : lineHex;
+            g.fillRect(x, 0, 2, 512);
+          }
+          const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+        };
+        const solarGoldTex = makeSolarTex('#7c3f0c', 'rgba(217,119,6,0.55)', 'rgba(254,215,170,0.22)');
+        const solarBlueTex = makeSolarTex('#1e293b', 'rgba(51,65,85,0.65)', 'rgba(148,163,184,0.30)');
+
+        // 2. Integrated Truss lattice texture
+        const trC = document.createElement('canvas'); trC.width = 512; trC.height = 64;
+        const trG = trC.getContext('2d');
+        trG.fillStyle = '#cbd5e1'; trG.fillRect(0, 0, 512, 64);
+        trG.strokeStyle = '#475569'; trG.lineWidth = 4;
+        for (let x = 0; x < 512; x += 32) {
+          trG.beginPath(); trG.moveTo(x, 0); trG.lineTo(x + 32, 64); trG.moveTo(x + 32, 0); trG.lineTo(x, 64); trG.stroke();
+          trG.fillStyle = '#f8fafc'; trG.fillRect(x - 2, 0, 5, 64);
+        }
+        const trussTex = new THREE.CanvasTexture(trC); trussTex.wrapS = THREE.RepeatWrapping; trussTex.repeat.set(3, 1);
+
+        // 3. Module hull panel texture (white MLI blankets, ribs, docking rings)
+        const modC = document.createElement('canvas'); modC.width = 256; modC.height = 256;
+        const modG = modC.getContext('2d');
+        modG.fillStyle = '#e2e8f0'; modG.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 32) {
+          modG.fillStyle = '#94a3b8'; modG.fillRect(0, y, 256, 3);
+          modG.fillStyle = '#f8fafc'; modG.fillRect(0, y + 3, 256, 12);
+        }
+        for (let x = 0; x < 256; x += 32) {
+          modG.fillStyle = 'rgba(71,85,105,0.35)'; modG.fillRect(x, 0, 2, 256);
+        }
+        const modTex = new THREE.CanvasTexture(modC);
+
+        const whiteMetal = new THREE.MeshStandardMaterial({ map: modTex, color: 0xf8fafc, metalness: 0.42, roughness: 0.36, emissive: 0x64748b, emissiveIntensity: 0.18, fog: false });
+        const trussMat = new THREE.MeshStandardMaterial({ map: trussTex, color: 0xf1f5f9, metalness: 0.55, roughness: 0.40, emissive: 0x475569, emissiveIntensity: 0.22, fog: false });
+        const goldFoilMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25, emissive: 0x78350f, emissiveIntensity: 0.22, fog: false });
+        const radMat = new THREE.MeshStandardMaterial({ map: modTex, color: 0xffffff, metalness: 0.18, roughness: 0.32, emissive: 0xcbd5e1, emissiveIntensity: 0.24, side: THREE.DoubleSide, fog: false });
+        const solarGoldMat = new THREE.MeshStandardMaterial({ map: solarGoldTex, color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.30, metalness: 0.62, roughness: 0.26, side: THREE.DoubleSide, fog: false });
+        const solarBlueMat = new THREE.MeshStandardMaterial({ map: solarBlueTex, color: 0x94a3b8, emissive: 0x1e293b, emissiveIntensity: 0.32, metalness: 0.75, roughness: 0.20, side: THREE.DoubleSide, fog: false });
+
+        // Main integrated horizontal truss + SARJ rotary joints
+        const truss = new THREE.Mesh(new THREE.BoxGeometry(R * 4.2, R * 0.14, R * 0.16), trussMat);
+        issPivot.add(truss);
+        [-0.92, 0.92].forEach(jx => {
+          const sarj = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.13, R * 0.13, R * 0.14, 12), goldFoilMat);
+          sarj.rotation.z = Math.PI * 0.5;
+          sarj.position.set(R * jx, 0, 0);
+          issPivot.add(sarj);
+        });
+
+        // Central pressurized stack (Destiny + Harmony + Zvezda + Zarya + PMA nodes)
+        const mainHab = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.15, R * 0.15, R * 1.85, 20), whiteMetal);
+        mainHab.rotation.x = Math.PI * 0.5;
+        mainHab.position.set(0, -R * 0.05, R * 0.12);
+        issPivot.add(mainHab);
+        [-0.38, 0.18, 0.68].forEach(rz => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.175, R * 0.175, R * 0.07, 16), goldFoilMat);
+          ring.rotation.x = Math.PI * 0.5;
+          ring.position.set(0, -R * 0.05, R * rz);
+          issPivot.add(ring);
+        });
+
+        // Side labs (Columbus + Kibo + JEM exposed platform)
+        const sideLabs = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.13, R * 0.13, R * 1.25, 16), whiteMetal);
+        sideLabs.rotation.z = Math.PI * 0.5;
+        sideLabs.position.set(R * 0.08, -R * 0.14, R * 0.44);
+        issPivot.add(sideLabs);
+
+        // Cupola & docked Soyuz/Progress with small solar wings
+        const cupola = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.06, R * 0.09, R * 0.10, 10), goldFoilMat);
+        cupola.position.set(0, -R * 0.21, R * 0.18);
+        issPivot.add(cupola);
+        const soyuz = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.075, R * 0.095, R * 0.46, 14), whiteMetal);
+        soyuz.rotation.x = Math.PI * 0.5;
+        soyuz.position.set(0, -R * 0.05, -R * 1.02);
+        issPivot.add(soyuz);
+        const soyuzWing = new THREE.Mesh(new THREE.BoxGeometry(R * 0.56, R * 0.015, R * 0.12), solarBlueMat);
+        soyuzWing.position.set(0, -R * 0.05, -R * 1.05);
+        issPivot.add(soyuzWing);
+
+        // 6 White thermal radiator panels (3 left + 3 right behind central truss, angled like photo)
+        [-0.58, -0.40, -0.22, 0.22, 0.40, 0.58].forEach(rx => {
+          const rad = new THREE.Mesh(new THREE.BoxGeometry(R * 0.15, R * 0.015, R * 0.58), radMat);
+          rad.position.set(R * rx, R * 0.08, -R * 0.36);
+          rad.rotation.x = -0.18;
+          issPivot.add(rad);
+        });
+
+        // 8 Dual-blanket Solar Array Wings (upper: cool specular blue-silver; lower: warm copper-gold)
+        [-1.74, -1.24, 1.24, 1.74].forEach(px => {
+          [-1, 1].forEach(py => {
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.016, R * 0.016, R * 1.78, 6), trussMat);
+            mast.position.set(R * px, R * py * 0.94, 0);
+            issPivot.add(mast);
+            const matWing = py > 0 ? solarBlueMat : solarGoldMat;
+            [-0.105, 0.105].forEach(bx => {
+              const blanket = new THREE.Mesh(new THREE.BoxGeometry(R * 0.165, R * 1.62, R * 0.015), matWing);
+              blanket.position.set(R * (px + bx), R * py * 0.96, 0);
+              issPivot.add(blanket);
+            });
+          });
+        });
+
+        issPivot.rotation.set(0.32, -0.22, 0.10);
+        grp.userData.issPivot = issPivot;
+        grp.add(issPivot);
+      }
+
+      if (obj.isComet) {
+        if (!grp.userData.sunDirUniform) grp.userData.sunDirUniform = { value: computeSunDirForObj(obj) };
+        const comaCore = new THREE.Mesh(
+          new THREE.SphereGeometry(obj.radius * 0.45, 24, 18),
+          new THREE.MeshBasicMaterial({ color: 0xecfeff, fog: false })
+        );
+        grp.add(comaCore);
+        const comaGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: makeStarGlowTexture(0x2dd4bf),
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false
+        }));
+        comaGlow.scale.set(obj.radius * 4.5, obj.radius * 4.5, 1);
+        grp.add(comaGlow);
+        const tailsPivot = new THREE.Group();
+        const dustGeo = new THREE.ConeGeometry(obj.radius * 1.35, obj.radius * 13.0, 24, 1, true);
+        dustGeo.translate(0, obj.radius * 6.5, 0);
+        const dustTail = new THREE.Mesh(dustGeo, new THREE.MeshBasicMaterial({
+          color: 0xfde68a, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false
+        }));
+        dustTail.rotation.z = 0.14;
+        tailsPivot.add(dustTail);
+        const ionGeo = new THREE.ConeGeometry(obj.radius * 0.58, obj.radius * 17.0, 20, 1, true);
+        ionGeo.translate(0, obj.radius * 8.5, 0);
+        const ionTail = new THREE.Mesh(ionGeo, new THREE.MeshBasicMaterial({
+          color: 0x38bdf8, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false
+        }));
+        tailsPivot.add(ionTail);
+        grp.userData.cometTailsPivot = tailsPivot;
+        grp.add(tailsPivot);
+      }
+
       if (obj.isBlackHole) {
         grp.lookAt(0, 0, 0);
         // Relativistic accretion disk texture (hot inner plasma + Doppler asymmetry + soft fade)
@@ -1383,15 +1561,20 @@
     }
 
     // Touch drag to pan telescope Az/Alt
-    let dragging = false, lastX = 0, lastY = 0;
+    let dragging = false, activePointerId = null, lastX = 0, lastY = 0;
     skyCanvas.addEventListener('pointerdown', e => {
+      if (activePointerId !== null) return;
+      activePointerId = e.pointerId;
+      if (skyCanvas.setPointerCapture) { try { skyCanvas.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (e.cancelable) e.preventDefault();
       dragging = true;
       window._userDragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
     });
     window.addEventListener('pointermove', e => {
-      if (!dragging) return;
+      if (!dragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+      if (e.cancelable) e.preventDefault();
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -1427,7 +1610,30 @@
       }
       updateScopeHUD();
     });
-    const _endDrag = () => { dragging = false; window._userDragging = false; }; window.addEventListener('pointerup', _endDrag); window.addEventListener('pointercancel', _endDrag);
+    const _endDrag = (e) => {
+      if (!dragging) return;
+      if (e && e.pointerId !== undefined && activePointerId !== null && e.pointerId !== activePointerId) return;
+      dragging = false;
+      activePointerId = null;
+      window._userDragging = false;
+      if (typeof eqTracking !== 'undefined' && eqTracking && (!nakedEyeMode || laptopViewMode || manualSteerMode) && !isGoToSlewing) {
+        if (!nakedEyeMode) {
+          scopeAz = camAz = visualCamAz;
+          scopeAlt = camAlt = visualCamAlt;
+        }
+        const nearAfter = getNearestObjectInView();
+        if (nearAfter && nearAfter.obj && nearAfter.obj.id === 'iss') {
+          window._eqLockedObjId = 'iss';
+          window._eqLockedRaDec = null;
+        } else {
+          window._eqLockedObjId = null;
+          window._eqLockedRaDec = azAltToRaDec(scopeAz, scopeAlt);
+        }
+        updateScopeHUD();
+      }
+    };
+    window.addEventListener('pointerup', _endDrag);
+    window.addEventListener('pointercancel', _endDrag);
 
     function shortestAzDiff(targetAz, curAz) {
       return ((targetAz - curAz + 540) % 360) - 180;

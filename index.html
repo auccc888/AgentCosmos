@@ -247,19 +247,35 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.26s ease, border-radius 0.26s ease, padding 0.26s ease, opacity 0.24s ease;
+      overflow: hidden;
+      transition: padding 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  gap 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.36s ease,
+                  border-color 0.36s ease;
+    }
+    .scope-controls-body {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 460px;
+      opacity: 1;
+      transform: translateY(0);
+      transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.28s ease,
+                  transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .scope-controls.collapsed {
-      left: 50%;
-      right: auto;
-      transform: translateX(-50%);
-      padding: 4px 14px;
-      border-radius: 999px;
-      background: rgba(7, 12, 26, 0.72);
-      backdrop-filter: blur(6px);
+      padding: 5px 10px;
+      gap: 0;
+      border-radius: 14px;
+      background: rgba(7, 12, 26, 0.78);
+      backdrop-filter: blur(8px);
     }
-    .scope-controls.collapsed > :not(#toggleControlsPanelBtn) {
-      display: none !important;
+    .scope-controls.collapsed .scope-controls-body {
+      max-height: 0;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
     }
     .quick-view-square {
       position: absolute;
@@ -787,36 +803,100 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: radial-gradient(circle at 50% 35%, #0f1d3d 0%, #050a18 58%, #02050d 100%);
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 85% 60% at 22% 18%, rgba(56, 189, 248, 0.18) 0%, transparent 62%),
+        radial-gradient(ellipse 75% 55% at 82% 76%, rgba(168, 85, 247, 0.16) 0%, transparent 64%),
+        radial-gradient(circle at 50% 42%, #0e1b3c 0%, #050a18 55%, #02040a 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 24px;
       text-align: center;
-      transition: opacity 0.55s ease;
+      transition: opacity 0.55s ease, transform 0.55s ease;
     }
     #bootSplash.hide {
       opacity: 0;
+      transform: scale(1.03);
       pointer-events: none;
     }
-    .splash-ring {
-      width: 92px;
-      height: 92px;
+    #splashSkyCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .splash-nebula {
+      position: absolute;
+      width: 320px;
+      height: 320px;
       border-radius: 50%;
-      border: 2px solid rgba(56, 189, 248, 0.25);
+      filter: blur(58px);
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 0;
+      animation: nebulaDrift 9s ease-in-out infinite alternate;
+    }
+    .splash-nebula.n1 {
+      top: 8%;
+      left: -12%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.55), rgba(99, 102, 241, 0.12) 70%, transparent);
+    }
+    .splash-nebula.n2 {
+      bottom: 6%;
+      right: -14%;
+      background: radial-gradient(circle, rgba(236, 72, 153, 0.40), rgba(139, 92, 246, 0.14) 70%, transparent);
+      animation-delay: -4.5s;
+    }
+    @keyframes nebulaDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(18px, -14px) scale(1.12); }
+    }
+    .splash-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .splash-ring-wrap {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    .splash-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px dashed rgba(125, 211, 252, 0.35);
+      animation: splashSpinRev 10s linear infinite;
+    }
+    .splash-ring {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(56, 189, 248, 0.18);
       border-top-color: #38bdf8;
       border-right-color: #818cf8;
+      border-bottom-color: rgba(244, 114, 182, 0.6);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 40px;
-      box-shadow: 0 0 36px rgba(56, 189, 248, 0.28);
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(15, 23, 42, 0.55) 70%);
+      box-shadow: 0 0 42px rgba(56, 189, 248, 0.32), inset 0 0 18px rgba(129, 140, 248, 0.2);
       animation: splashSpin 2.4s linear infinite;
-      margin-bottom: 18px;
     }
     .splash-ring > span {
       animation: splashSpinRev 2.4s linear infinite;
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
     }
     @keyframes splashSpin { to { transform: rotate(360deg); } }
     @keyframes splashSpinRev { to { transform: rotate(-360deg); } }
@@ -864,17 +944,83 @@
   </script>
   <div id="bootDiagBox" style="display:none;position:fixed;top:6px;left:6px;right:6px;z-index:10000;background:#7f1d1d;color:#fecaca;font-size:11px;padding:8px 10px;border-radius:8px;border:1px solid #f87171;word-break:break-word;"></div>
   <div id="bootSplash">
-    <div class="splash-ring"><span>🔭</span></div>
-    <div style="font-size:22px;font-weight:900;letter-spacing:0.4px;color:#f8fafc;">AgentScope 3D</div>
-    <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.29.1</div>
-    <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
-    <div id="splashStatus" style="font-size:12px;color:#cbd5e1;min-height:18px;">Инициализация небесной сферы J2000...</div>
-    <div id="splashPct" style="font-size:11px;color:#64748b;margin-top:4px;font-weight:700;">0%</div>
-    <button class="splash-skip" id="splashSkipBtn">Пропустить →</button>
+    <canvas id="splashSkyCanvas"></canvas>
+    <div class="splash-nebula n1"></div>
+    <div class="splash-nebula n2"></div>
+    <div class="splash-content">
+      <div class="splash-ring-wrap">
+        <div class="splash-ring-outer"></div>
+        <div class="splash-ring"><span>🔭</span></div>
+      </div>
+      <div style="font-size:24px;font-weight:900;letter-spacing:0.6px;color:#f8fafc;text-shadow:0 2px 18px rgba(56,189,248,0.35);">AgentScope 3D</div>
+      <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.30.6</div>
+      <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
+      <div id="splashStatus" style="font-size:12px;color:#cbd5e1;min-height:18px;">Инициализация небесной сферы J2000...</div>
+      <div id="splashPct" style="font-size:11px;color:#94a3b8;margin-top:4px;font-weight:700;">0%</div>
+      <button class="splash-skip" id="splashSkipBtn">Пропустить →</button>
+    </div>
   </div>
   <script>
     (function(){
       const splash = document.getElementById('bootSplash');
+      const sCanvas = document.getElementById('splashSkyCanvas');
+      let splashAnimAlive = true;
+      if (sCanvas && sCanvas.getContext) {
+        const ctx = sCanvas.getContext('2d');
+        const resizeSplash = () => {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          sCanvas.width = Math.floor(window.innerWidth * dpr);
+          sCanvas.height = Math.floor(window.innerHeight * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resizeSplash();
+        const sStars = Array.from({ length: 95 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: 0.5 + Math.random() * 1.5,
+          ph: Math.random() * Math.PI * 2,
+          sp: 0.015 + Math.random() * 0.03,
+          hue: Math.random() < 0.25 ? '#bae6fd' : (Math.random() < 0.25 ? '#fde68a' : '#f8fafc')
+        }));
+        let meteor = null, nextMeteorAt = performance.now() + 900;
+        const drawSplashSky = (now) => {
+          if (!splashAnimAlive) return;
+          const w = window.innerWidth, h = window.innerHeight;
+          ctx.clearRect(0, 0, w, h);
+          for (let i = 0; i < sStars.length; i++) {
+            const s = sStars[i];
+            s.ph += s.sp;
+            const a = 0.25 + 0.72 * (0.5 + 0.5 * Math.sin(s.ph));
+            ctx.globalAlpha = a;
+            ctx.fillStyle = s.hue;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (!meteor && now >= nextMeteorAt) {
+            meteor = { x: w * (0.2 + Math.random() * 0.7), y: h * (0.05 + Math.random() * 0.25), vx: -6.5, vy: 3.4, life: 1.0 };
+          }
+          if (meteor) {
+            ctx.globalAlpha = meteor.life * 0.85;
+            const grad = ctx.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.vx * 10, meteor.y - meteor.vy * 10);
+            grad.addColorStop(0, '#e0f2fe');
+            grad.addColorStop(1, 'rgba(56,189,248,0)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(meteor.x, meteor.y);
+            ctx.lineTo(meteor.x - meteor.vx * 10, meteor.y - meteor.vy * 10);
+            ctx.stroke();
+            meteor.x += meteor.vx;
+            meteor.y += meteor.vy;
+            meteor.life -= 0.032;
+            if (meteor.life <= 0) { meteor = null; nextMeteorAt = now + 1800 + Math.random() * 1400; }
+          }
+          ctx.globalAlpha = 1;
+          requestAnimationFrame(drawSplashSky);
+        };
+        requestAnimationFrame(drawSplashSky);
+      }
       const fill = document.getElementById('splashBarFill');
       const st = document.getElementById('splashStatus');
       const pctEl = document.getElementById('splashPct');
@@ -889,6 +1035,7 @@
       const start = Date.now(), dur = 5800;
       let done = false;
       function closeSplash() {
+        splashAnimAlive = false;
         if (done || !splash) return;
         done = true;
         window._bootSplashDone = true;
@@ -924,7 +1071,7 @@
       <div class="brand">
         <div class="brand-icon">🔭</div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.29.1</span>
+        <span class="ver-pill" id="appVersionBadge">v5.30.6</span>
       </div>
       <div class="wallet-row">
         <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;">🏆</button>
@@ -972,6 +1119,7 @@
 
         <div class="scope-controls" id="scopeControlsDock">
           <button class="controls-collapse-btn" id="toggleControlsPanelBtn">▼ Скрыть меню</button>
+          <div class="scope-controls-body" id="scopeControlsBody">
           <div id="nakedEyeControls" style="display:flex;flex-direction:column;gap:6px;">
             <div style="display:flex;gap:6px;align-items:center;width:100%;">
               <button class="sec-btn" id="toggleSteerScopeBtn" style="flex:1;padding:8px 8px;font-size:11.5px;">🕹️ Наводить телескоп: ВЫКЛ</button>
@@ -1032,6 +1180,7 @@
               <button class="sec-btn" id="toggleEqTrackBtn" style="flex:0 0 auto;padding:7px 9px;font-size:11px;">🛰️ EQ</button>
               <button class="sec-btn" id="openGoToBtn" style="flex:1;padding:7px 6px;font-size:11px;">🎯 GoTo</button>
             </div>
+          </div>
           </div>
         </div>
         <button class="quick-view-square" id="quickViewSquareBtn" title="Смотреть в телескоп">🔭</button>
@@ -1124,23 +1273,115 @@
     </div>
   </div>
 
+  <!-- Ban Overlay -->
+  <div id="banOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(3,7,18,0.97);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:24px;text-align:center;">
+    <div style="max-width:360px;width:100%;background:rgba(15,23,42,0.92);border:1px solid rgba(244,63,94,0.45);border-radius:20px;padding:26px 20px;">
+      <div style="font-size:44px;margin-bottom:10px;">🚫</div>
+      <div style="font-size:20px;font-weight:900;color:#fda4af;margin-bottom:8px;">Аккаунт заблокирован</div>
+      <div id="banReasonText" style="font-size:13px;color:#cbd5e1;line-height:1.45;">Доступ к игре ограничен администратором.</div>
+    </div>
+  </div>
+
   <!-- Admin Modal -->
   <div class="modal-bg" id="adminModal">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width:440px;width:94%;max-height:86vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div style="font-weight:900;color:#fde047;">🛡️ Админка AgentScope 3D</div>
         <button class="q-btn" id="closeAdminBtn" style="padding:4px 9px;">✕</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        <button class="q-btn" id="admAddPtsBtn">+10 000 ✨</button>
-        <button class="q-btn" id="admUnlockAllBtn">🔓 Всё оборудование</button>
-        <button class="q-btn" id="admSnapFocusBtn">🎯 Идеальный фокус</button>
-        <button class="q-btn" id="admNextTargetBtn">🎲 Случайный объект</button>
-        <button class="q-btn" id="admSpawnEventBtn" style="grid-column:1 / -1;">🌠 Вызвать редкое событие</button>
-        <button class="q-btn" id="admSkipGoToBtn" style="grid-column:1 / -1;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">⚡ Пропустить автонаводку (без рекламы)</button>
+      <div class="fb-tabs" id="adminSectionTabs" style="margin-bottom:10px;">
+        <button class="fb-tab active" data-admtab="tools">🛠️ Своё</button>
+        <button class="fb-tab" data-admtab="players">👥 Игроки</button>
+        <button class="fb-tab" data-admtab="global">📢 Общее</button>
       </div>
-      <div style="margin-top:10px;font-size:11.5px;font-weight:800;color:#7dd3fc;">🔭 Навести на объект:</div>
-      <div id="admTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;"></div>
+
+      <div id="admTabTools">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="q-btn" id="admAddPtsBtn">+10 000 ✨</button>
+          <button class="q-btn" id="admUnlockAllBtn">🔓 Всё оборудование</button>
+          <button class="q-btn" id="admSnapFocusBtn">🎯 Идеальный фокус</button>
+          <button class="q-btn" id="admNextTargetBtn">🎲 Случайный объект</button>
+          <button class="q-btn" id="admSpawnEventBtn" style="grid-column:1 / -1;">🌠 Вызвать редкое событие</button>
+          <button class="q-btn" id="admSkipGoToBtn" style="grid-column:1 / -1;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">⚡ Пропустить автонаводку (без рекламы)</button>
+          <button class="q-btn" id="admHideSelfTopBtn" style="grid-column:1 / -1;border-color:rgba(168,85,247,0.5);color:#d8b4fe;">👻 Скрыть этот аккаунт из топа</button>
+        </div>
+        <div style="margin-top:10px;font-size:11.5px;font-weight:800;color:#7dd3fc;">🔭 Навести на объект:</div>
+        <div id="admTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;"></div>
+      </div>
+
+      <div id="admTabPlayers" style="display:none;">
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <input id="admPlayerSearch" type="text" placeholder="Поиск по @нику или UID..." style="flex:1;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:7px 10px;font-size:12px;outline:none;" />
+          <button class="q-btn" id="admRefreshPlayersBtn" style="padding:6px 10px;">🔄</button>
+        </div>
+        <div id="admPlayersList" style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:10px;"></div>
+        <div id="admPlayerPanel" style="display:none;background:rgba(10,16,32,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:14px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <div id="admSelName" style="font-weight:900;font-size:13.5px;color:#f8fafc;">Игрок</div>
+              <div id="admSelMeta" style="font-size:10.5px;color:#94a3b8;">UID • ✨ 0</div>
+            </div>
+            <button class="q-btn" id="admClosePlayerBtn" style="padding:3px 8px;font-size:11px;">✕</button>
+          </div>
+          <div style="font-size:11px;font-weight:800;color:#fde047;margin-bottom:4px;">✨ Очки игрока</div>
+          <div style="display:flex;gap:5px;margin-bottom:6px;">
+            <input id="admPtsAmount" type="number" value="5000" style="width:92px;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 7px;font-size:12px;outline:none;" />
+            <button class="q-btn" id="admPlAddPtsBtn" style="flex:1;padding:5px;font-size:11px;">+ Дать</button>
+            <button class="q-btn" id="admPlSubPtsBtn" style="flex:1;padding:5px;font-size:11px;">− Снять</button>
+            <button class="q-btn" id="admPlSetPtsBtn" style="flex:1;padding:5px;font-size:11px;">= Задать</button>
+            <button class="q-btn" id="admPlZeroPtsBtn" style="padding:5px 8px;font-size:11px;color:#fca5a5;">0</button>
+          </div>
+          <div style="font-size:11px;font-weight:800;color:#7dd3fc;margin:7px 0 4px;">🔭 Оптика, штативы и локации</div>
+          <div style="display:flex;gap:5px;margin-bottom:5px;">
+            <select id="admItemSelect" style="flex:1;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(56,189,248,0.35);border-radius:8px;padding:5px 6px;font-size:11.5px;outline:none;"></select>
+            <button class="q-btn" id="admPlGiveItemBtn" style="padding:5px 9px;font-size:11px;color:#86efac;">➕ Дать</button>
+            <button class="q-btn" id="admPlTakeItemBtn" style="padding:5px 9px;font-size:11px;color:#fca5a5;">➖ Забрать</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px;">
+            <button class="q-btn" id="admPlGrantAllBtn" style="padding:6px;font-size:11px;">🔓 Выдать ВСЁ</button>
+            <button class="q-btn" id="admPlResetInvBtn" style="padding:6px;font-size:11px;">🔒 Сброс инвентаря</button>
+            <button class="q-btn" id="admPlFullAtlasBtn" style="padding:6px;font-size:11px;">🌌 Открыть Атлас</button>
+            <button class="q-btn" id="admPlClearAtlasBtn" style="padding:6px;font-size:11px;">🧹 Очистить Атлас</button>
+            <button class="q-btn" id="admPlToggleHideBtn" style="padding:6px;font-size:11px;color:#d8b4fe;">👻 Скрыть из топа</button>
+            <button class="q-btn" id="admPlDelTopBtn" style="padding:6px;font-size:11px;color:#fca5a5;">🗑️ Удалить из топа</button>
+          </div>
+          <div style="font-size:11px;font-weight:800;color:#c4b5fd;margin-bottom:4px;">📩 Сообщение игроку</div>
+          <div style="display:flex;gap:5px;margin-bottom:8px;">
+            <input id="admPmText" type="text" placeholder="Текст уведомления в игре..." style="flex:1;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(168,85,247,0.35);border-radius:8px;padding:5px 8px;font-size:11.5px;outline:none;" />
+            <button class="q-btn" id="admPlSendMsgBtn" style="padding:5px 10px;font-size:11px;">Отпр.</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+            <button class="q-btn" id="admPlBanToggleBtn" style="padding:6px;font-size:11px;border-color:rgba(244,63,94,0.5);color:#fda4af;">🚫 Забанить</button>
+            <button class="q-btn" id="admPlWipeBtn" style="padding:6px;font-size:11px;border-color:rgba(239,68,68,0.65);color:#fca5a5;">💥 Полный вайп</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="admTabGlobal" style="display:none;">
+        <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px;">📢 Объявление всем игрокам</div>
+        <textarea id="admGlobalMsgInput" rows="2" placeholder="Сообщение, которое увидят все игроки при входе..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:8px;font-size:12px;outline:none;margin-bottom:6px;"></textarea>
+        <div style="display:flex;gap:6px;margin-bottom:12px;">
+          <button class="q-btn" id="admSendGlobalBtn" style="flex:1;padding:7px;font-size:11.5px;color:#86efac;">📢 Отправить всем</button>
+          <button class="q-btn" id="admClearGlobalBtn" style="padding:7px 10px;font-size:11.5px;color:#fca5a5;">🧹 Убрать</button>
+        </div>
+        <div style="font-size:11.5px;font-weight:800;color:#d8b4fe;margin-bottom:5px;">👻 Скрытые из топа UID</div>
+        <div style="display:flex;gap:5px;margin-bottom:6px;">
+          <input id="admManualHideUid" type="text" placeholder="tg_123456 или @username" style="flex:1;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(168,85,247,0.35);border-radius:8px;padding:6px 8px;font-size:11.5px;outline:none;" />
+          <button class="q-btn" id="admAddHideUidBtn" style="padding:6px 10px;font-size:11px;">👻 Скрыть</button>
+        </div>
+        <div id="admHiddenUidsList" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Photo Album Modal -->
+  <div class="modal-bg" id="fullAlbumModal">
+    <div class="modal-card" style="max-width:440px;width:94%;max-height:85vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;color:#7dd3fc;">📸 Все снимки (<span id="fullAlbumCount">0</span>)</div>
+        <button class="q-btn" id="closeFullAlbumBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <div id="fullAlbumGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
     </div>
   </div>
 
@@ -1232,6 +1473,19 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;">✕</button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+        <strong>v5.30.6</strong> — Обновлён список новинок в окне «Что нового в v5.30» и в разделе «Об игре» (убраны устаревшие пункты от v5.29).<br>
+        <strong>v5.30.5</strong> — Экваториальный трекинг EQ теперь продолжает вести телескоп за целью даже когда вы отошли на небо 1× (не сбивает прицел при выходе из окуляра или ноутбука).<br>
+        <strong>v5.30.4</strong> — Фотореалистичная МКС (двойные полотна солнечных батарей с сине-золотым отливом, решётчатая ферма, 6 радиаторов, модули со стыковками и «Союз») + полная синхронизация кадра без тряски.<br>
+        <strong>v5.30.3</strong> — Убран лишний белый шар из модели МКС, переработана детализация МКС (8 солнечных крыльев, белая ферма, модули и радиаторы как на реальном фото) и убрана тряска при сопровождении.<br>
+        <strong>v5.30.2</strong> — Снижена скорость пролёта МКС до комфортной для ручной ловли (~0.18°/с) и добавлен умный автозахват МКС в режиме EQ.<br>
+        <strong>v5.30.1</strong> — Исправлена съёмка фото в режиме ноутбука (<code>performCaptureShot</code> больше не блокируется состоянием кнопки окуляра).<br>
+        <strong>v5.30.0</strong> — Добавлены пролёт МКС и Комета C/2026 A1 с двойным хвостом; улучшены атмосферы Венеры/Юпитера/Нептуна, вращение облаков Юпитера и ледяные трещины Европы; в Атласе теперь показываются 2 последних фото с кнопкой «Посмотреть все»; исправлена плавная анимация меню без скругления в таблетку.<br>
+        <strong>v5.29.6</strong> — Устранён z-fighting (рваные пятна) на кольцах Сатурна при взгляде с ребра на большом увеличении (<code>logarithmicDepthBuffer</code> + <code>polygonOffset</code>).<br>
+        <strong>v5.29.5</strong> — Обновлён сброс кеша скриптов (<code>?v=5.29.5</code>) и исправлен сброс стартовой локации (<code>meadow</code>) при вайпе из админки.<br>
+        <strong>v5.29.4</strong> — Исправлена ошибка <code>Cannot access 'frag' before initialization</code> при отрисовке колец Сатурна.<br>
+        <strong>v5.29.3</strong> — Аккаунты администратора скрыты из общего топа; добавлена расширенная панель управления игроками в админке (очки, выдача/изъятие оптики, Атлас, уведомления, бан, вайп и глобальные объявления).<br>
+        <strong>v5.29.2</strong> — Устранена тряска и рывки при перетаскивании неба с включённым EQ-трекингом, добавлено аналитическое GLSL-сглаживание колец Сатурна без пикселизации на 6400× и плавная анимация сворачивания/открытия нижней панели управления.<br>
+        <strong>v5.29.1</strong> — Обновлена 3D-модель флагманского штатива <code>EQ-360° Pro</code> (белая экваториальная голова в стиле Sky-Watcher с синхронным поворотом вместе с телескопом, стальные ноги, зелёные кольца и противовесы) + живой звёздный фон загрузки с туманностями и падающими звёздами.<br>
         <strong>v5.29.0</strong> — Добавлена система штативов <code>TRIPODS</code> (6 уровней, 3D-модели и привязка телескопов), свободное 360° вращение камеры/трубы по вертикали без gimbal lock для <code>tripod_omni360</code>, плавные spring-анимации интерфейса и возвращены полярные шапки Марса (исправлен <code>polygonOffset</code>).<br>
         <strong>v5.28.2</strong> — Автонаводка GoTo больше не уводит телескоп в землю для объектов за горизонтом (в списке GoTo показывается значок <code>🌅 Alt°</code> и подсказка), расширен нижний порог EQ-трекинга.<br>
         <strong>v5.28.1</strong> — Актуализированы разделы «История обновлений» и «Технические обновления» (перенесены крупные релизы v5.20–v5.28, добавлены пропущенные патчи).<br>
@@ -1337,11 +1591,11 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="data_astro.js?v=5.26.0" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:data_astro.js';}"></script>
-  <script src="sky_env.js?v=5.26.0" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:sky_env.js';}"></script>
-  <script src="textures_rig.js?v=5.26.0" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:textures_rig.js';}"></script>
-  <script src="celestial.js?v=5.26.0" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:celestial.js';}"></script>
-  <script src="ui.js?v=5.26.0" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:ui.js';}"></script>
-  <script src="engine.js?v=5.26.0" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:engine.js';}"></script>
+  <script src="data_astro.js?v=5.30.6" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:data_astro.js';}"></script>
+  <script src="sky_env.js?v=5.30.6" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:sky_env.js';}"></script>
+  <script src="textures_rig.js?v=5.30.6" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:textures_rig.js';}"></script>
+  <script src="celestial.js?v=5.30.6" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:celestial.js';}"></script>
+  <script src="ui.js?v=5.30.6" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:ui.js';}"></script>
+  <script src="engine.js?v=5.30.6" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:engine.js';}"></script>
 </body>
 </html>

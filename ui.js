@@ -299,7 +299,7 @@
     });
 
     let lastPhotoTs = 0;
-    document.getElementById('capturePhotoBtn').addEventListener('click', () => {
+    function performCaptureShot() {
       const now = Date.now();
       if (now - lastPhotoTs < 8000) {
         const left = Math.ceil((8000 - (now - lastPhotoTs)) / 1000);
@@ -307,7 +307,8 @@
         return;
       }
       const { obj } = getNearestObjectInView();
-      if (!obj || getScope().tier < obj.reqTier) return;
+      if (!obj) { showToast('🎯 Наведи телескоп на объект!'); return; }
+      if (getScope().tier < obj.reqTier) { showToast(`🔒 Нужен телескоп Tier ${obj.reqTier}`); return; }
       lastPhotoTs = now;
       playShutterSound();
       const q = getFocusQuality(obj);
@@ -329,6 +330,7 @@
           const prevRig = scopeRig.visible, prevGnd = groundGroup.visible;
           scopeRig.visible = false; groundGroup.visible = false;
           if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(1.0);
+          renderer.setRenderTarget(null);
           renderer.render(scene, laptopCam);
           if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
           scopeRig.visible = prevRig; groundGroup.visible = prevGnd;
@@ -364,7 +366,8 @@
       const curH = getCurrentSkyTimeHours();
       if ((curH >= 5.0 && curH <= 8.0) || (curH >= 17.5 && curH <= 20.5)) markQuestDone('q_twilight');
       if (!obj.isNebula && !obj.isGalaxy && !obj.isCluster && !obj.isBlackHole && obj.id !== 'moon' && getMagnification() >= 60) markQuestDone('q_planet60');
-    });
+    }
+    document.getElementById('capturePhotoBtn').addEventListener('click', performCaptureShot);
 
     let isSwappingOptic = false;
     let _sharedAudioCtx = null;
@@ -703,15 +706,7 @@
             ${btnHtml}
           </div>`;
         }).join('') + `</div>`;
-      const albumHtml = `<div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-weight:900;font-size:13px;color:#7dd3fc;">📸 Фотоальбом (${photoAlbum.length})</span>
-          ${photoAlbum.length ? '<span style="font-size:10.5px;color:#94a3b8;">Последние кадры</span>' : ''}
-        </div>` +
-        (photoAlbum.length === 0
-          ? `<div style="font-size:11.5px;color:#94a3b8;">Пока пусто — сделайте снимок в телескопе или на ноутбуке!</div>`
-          : `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">` +
-            photoAlbum.map((p, idx) => `<div style="background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;">
+      const renderAlbumCards = (items) => items.map((p, idx) => `<div style="background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;">
               <img src="${p.img}" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#020617;" />
               <div style="padding:6px 7px;">
                 <div style="font-weight:800;font-size:11px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
@@ -721,7 +716,17 @@
                   <button class="q-btn" data-del-photo="${idx}" style="flex:0 0 auto;padding:3px 6px;font-size:10px;color:#fda4af;">🗑️</button>
                 </div>
               </div>
-            </div>`).join('') + `</div>`) + `</div>`;
+            </div>`).join('');
+      const recentPhotos = photoAlbum.slice(0, 2);
+      const albumHtml = `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-weight:900;font-size:13px;color:#7dd3fc;">📸 Фотоальбом (${photoAlbum.length})</span>
+          ${photoAlbum.length ? '<span style="font-size:10.5px;color:#94a3b8;">2 последних</span>' : ''}
+        </div>` +
+        (photoAlbum.length === 0
+          ? `<div style="font-size:11.5px;color:#94a3b8;">Пока пусто — сделайте снимок в телескопе или на ноутбуке!</div>`
+          : `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">` + renderAlbumCards(recentPhotos) + `</div>` +
+            (photoAlbum.length > 2 ? `<button class="q-btn" id="openFullAlbumBtn" style="width:100%;margin-top:8px;padding:7px;font-size:11.5px;color:#7dd3fc;border-color:rgba(56,189,248,0.35);">🖼️ Посмотреть все (${photoAlbum.length})</button>` : '')) + `</div>`;
       el.innerHTML = questsHtml + albumHtml + `<div class="card" style="font-weight:800;font-size:13px;color:#7dd3fc;">🌌 Открыто объектов: ${found} / ${CELESTIAL_OBJECTS.length}</div>` +
         CELESTIAL_OBJECTS.map(obj => {
           const rec = atlas[obj.id];
@@ -740,7 +745,52 @@
           </div>`;
         }).join('');
     }
+    function renderFullAlbumModal() {
+      const cnt = document.getElementById('fullAlbumCount');
+      const grid = document.getElementById('fullAlbumGrid');
+      if (cnt) cnt.textContent = String(photoAlbum.length);
+      if (!grid) return;
+      grid.innerHTML = photoAlbum.length
+        ? photoAlbum.map((p, idx) => `<div style="background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;">
+            <img src="${p.img}" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#020617;" />
+            <div style="padding:6px 7px;">
+              <div style="font-weight:800;font-size:11px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+              <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${p.mag}× • ${p.q}%</div>
+              <div style="display:flex;gap:4px;margin-top:5px;">
+                <button class="q-btn" data-dl-photo="${idx}" style="flex:1;padding:3px 4px;font-size:10px;">💾 Скачать</button>
+                <button class="q-btn" data-del-photo="${idx}" style="flex:0 0 auto;padding:3px 6px;font-size:10px;color:#fda4af;">🗑️</button>
+              </div>
+            </div>
+          </div>`).join('')
+        : '<div style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px;padding:16px;">Альбом пуст</div>';
+    }
+    const _faModal = document.getElementById('fullAlbumModal');
+    const _closeFaBtn = document.getElementById('closeFullAlbumBtn');
+    if (_closeFaBtn && _faModal) _closeFaBtn.addEventListener('click', () => _faModal.classList.remove('open'));
+    if (_faModal) _faModal.addEventListener('click', (e) => {
+      if (e.target.id === 'fullAlbumModal') _faModal.classList.remove('open');
+      const delP = e.target.closest('[data-del-photo]');
+      if (delP) {
+        const idx = parseInt(delP.dataset.delPhoto, 10);
+        if (!isNaN(idx)) { photoAlbum.splice(idx, 1); savePhotoAlbum(); renderFullAlbumModal(); renderAtlas(); }
+        return;
+      }
+      const dlP = e.target.closest('[data-dl-photo]');
+      if (dlP) {
+        const idx = parseInt(dlP.dataset.dlPhoto, 10);
+        const item = photoAlbum[idx];
+        if (item && item.img) {
+          const a = document.createElement('a'); a.href = item.img; a.download = `agentscope_${item.id}_${item.mag}x.jpg`; a.click();
+          showToast('💾 Кадр сохранён!');
+        }
+      }
+    });
     document.getElementById('atlasContent').addEventListener('click', (e) => {
+      if (e.target.closest('#openFullAlbumBtn')) {
+        renderFullAlbumModal();
+        if (_faModal) _faModal.classList.add('open');
+        return;
+      }
       const delP = e.target.closest('[data-del-photo]');
       if (delP) {
         const idx = parseInt(delP.dataset.delPhoto, 10);
@@ -815,6 +865,7 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.30</strong> — Пролёт <strong>МКС</strong> с детальной 3D-моделью и захватом EQ, <strong>Комета C/2026 A1</strong> с двойным хвостом, атмосферы Венеры/Юпитера/Нептуна, вращение облаков Юпитера, ледяные трещины Европы, 2 последних фото в Атласе с кнопкой «Посмотреть все» и фоновый EQ на небе 1×.<br>
             <strong>v5.29</strong> — Отдельные <strong>штативы и монтировки</strong> в «Оптике» (от лёгкого LT-1 до обсерваторной колонны EQ-6R и флагманского <strong>EQ-360° Pro</strong>): мощные телескопы заблокированы без подходящего штатива, на EQ-360° Pro труба свободно вращается на 360° по горизонтали и вертикали, плюс добавлены плавные анимации ко всем кнопкам и элементам интерфейса.<br>
             <strong>v5.28</strong> — Живое реальное небо: при запуске берётся текущее время и настоящий расчёт <code>GMST</code> + 3D-орбиты Кеплера для всех планет, Солнца и Луны (совпадает со Stellarium в реальном времени), убрана «резьба» на кольцах Сатурна и рывки на 3200×/6400×.<br>
             <strong>v5.27</strong> — Двусторонние тени на кольцах Сатурна (тень планеты на кольца и колец на облака с просветом щели Кассини), реальная сплюснутость Сатурна (<code>0.902</code>) и Юпитера (<code>0.935</code>), реальные наклоны осей (IAU J2000) и спутников в данную секунду.<br>
@@ -1075,12 +1126,8 @@
         showToast('📹 Сначала включи CMOS видео-окуляр!');
         return;
       }
-      const capBtn = document.getElementById('capturePhotoBtn');
-      if (capBtn) {
-        window._lapCaptureActive = true;
-        capBtn.click();
-        window._lapCaptureActive = false;
-      }
+      window._lapCaptureActive = true;
+      try { performCaptureShot(); } finally { window._lapCaptureActive = false; }
       updateScopeHUD();
     });
 
@@ -1210,6 +1257,7 @@
           scopeAz = liveOc.az;
           scopeAlt = liveOc.alt;
           window._eqLockedRaDec = null;
+          window._eqLockedObjId = (targetObj.id === 'iss') ? 'iss' : null;
           if (ownedOptics.includes('autofocus')) {
             window._eafLastKey = '';
             const autoF = getIdealFocusForObj(targetObj);
@@ -1523,10 +1571,403 @@
         });
       });
     }
+    function showBanState(reason) {
+      const ov = document.getElementById('banOverlay');
+      const rt = document.getElementById('banReasonText');
+      if (rt) rt.textContent = reason || 'Доступ к игре ограничен администратором.';
+      if (ov) ov.style.display = 'flex';
+    }
+    if (localStorage.getItem('ss_banned') === '1') showBanState(localStorage.getItem('ss_ban_reason'));
+
+    let _pollingAdm = false;
+    async function pollAdminCommands() {
+      if (_pollingAdm) return;
+      _pollingAdm = true;
+      try {
+        const uid = getPlayerUid();
+        const [cmdRes, banRes, hidRes, globRes] = await Promise.all([
+          fetch(`${FB_AS_URL}/agentscope_admin_cmds/${encodeURIComponent(uid)}.json`).catch(() => null),
+          fetch(`${FB_AS_URL}/agentscope_admin/banned_uids/${encodeURIComponent(uid)}.json`).catch(() => null),
+          fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids.json`).catch(() => null),
+          fetch(`${FB_AS_URL}/agentscope_admin/global_broadcast.json`).catch(() => null)
+        ]);
+        if (hidRes && hidRes.ok) {
+          cachedHiddenUids = (await hidRes.json()) || {};
+          localStorage.setItem('ss_hidden_uids_cache', JSON.stringify(cachedHiddenUids));
+        }
+        if (banRes && banRes.ok) {
+          const bData = await banRes.json();
+          if (bData && bData.banned) {
+            localStorage.setItem('ss_banned', '1');
+            localStorage.setItem('ss_ban_reason', bData.reason || '');
+            showBanState(bData.reason);
+          } else if (localStorage.getItem('ss_banned') === '1') {
+            localStorage.removeItem('ss_banned');
+            localStorage.removeItem('ss_ban_reason');
+            const ov = document.getElementById('banOverlay');
+            if (ov) ov.style.display = 'none';
+          }
+        }
+        if (globRes && globRes.ok) {
+          const gMsg = await globRes.json();
+          if (gMsg && gMsg.id && gMsg.text && localStorage.getItem('ss_seen_glob_id') !== String(gMsg.id)) {
+            localStorage.setItem('ss_seen_glob_id', String(gMsg.id));
+            showToast('📢 ' + gMsg.text, 5500);
+          }
+        }
+        if (cmdRes && cmdRes.ok) {
+          const cmds = await cmdRes.json();
+          if (cmds && typeof cmds === 'object') {
+            let changed = false;
+            for (const [cmdId, c] of Object.entries(cmds)) {
+              if (!c || typeof c !== 'object') continue;
+              if (c.type === 'addPoints') { points = Math.max(0, Math.round((points || 0) + Number(c.val || 0))); changed = true; }
+              else if (c.type === 'setPoints') { points = Math.max(0, Math.round(Number(c.val || 0))); changed = true; }
+              else if (c.type === 'giveItem') {
+                const k = c.kind, id = c.itemId;
+                if (k === 'tripod' && !ownedTripods.includes(id)) { ownedTripods.push(id); equippedTripod = id; }
+                else if (k === 'scope' && !ownedScopes.includes(id)) { ownedScopes.push(id); equippedScope = id; }
+                else if (k === 'optic' && !ownedOptics.includes(id)) { ownedOptics.push(id); }
+                else if (k === 'loc' && !ownedLocations.includes(id)) { ownedLocations.push(id); }
+                changed = true;
+              } else if (c.type === 'takeItem') {
+                const k = c.kind, id = c.itemId;
+                if (k === 'tripod' && id !== 'tripod_light') { ownedTripods = ownedTripods.filter(x => x !== id); if (equippedTripod === id) equippedTripod = 'tripod_light'; }
+                else if (k === 'scope' && id !== 'binoc') { ownedScopes = ownedScopes.filter(x => x !== id); if (equippedScope === id) equippedScope = 'binoc'; }
+                else if (k === 'optic' && id !== 'ep25') { ownedOptics = ownedOptics.filter(x => x !== id); if (equippedEp === id) equippedEp = 'ep25'; }
+                else if (k === 'loc' && id !== 'meadow') { ownedLocations = ownedLocations.filter(x => x !== id); if (equippedLocation === id) equippedLocation = 'meadow'; }
+                changed = true;
+              } else if (c.type === 'grantAll') {
+                ownedTripods = TRIPODS.map(t => t.id); equippedTripod = 'tripod_omni360';
+                ownedScopes = TELESCOPES.map(s => s.id); ownedOptics = EYEPIECES.map(e => e.id);
+                ownedLocations = LOCATIONS.map(l => l.id); changed = true;
+              } else if (c.type === 'resetInv') {
+                ownedTripods = ['tripod_light']; equippedTripod = 'tripod_light';
+                ownedScopes = ['binoc']; equippedScope = 'binoc';
+                ownedOptics = ['ep25']; equippedEp = 'ep25'; equippedBarlow = 'none'; uhcActive = false;
+                ownedLocations = ['meadow']; equippedLocation = 'meadow'; changed = true;
+              } else if (c.type === 'unlockAtlas') {
+                CELESTIAL_OBJECTS.forEach(o => { atlas[o.id] = Math.max(atlas[o.id] || 0, 1); }); changed = true;
+              } else if (c.type === 'clearAtlas') {
+                atlas = {}; changed = true;
+              } else if (c.type === 'hideFromTop') {
+                localStorage.setItem('ss_hide_from_top', '1'); changed = true;
+              } else if (c.type === 'unhideFromTop') {
+                localStorage.removeItem('ss_hide_from_top'); changed = true;
+              } else if (c.type === 'wipeAll') {
+                points = 150; ownedTripods = ['tripod_light']; equippedTripod = 'tripod_light';
+                ownedScopes = ['binoc']; equippedScope = 'binoc'; ownedOptics = ['ep25']; equippedEp = 'ep25';
+                equippedBarlow = 'none'; uhcActive = false; ownedLocations = ['meadow']; equippedLocation = 'meadow';
+                atlas = {}; changed = true;
+              } else if (c.type === 'notify' && c.text) {
+                showToast('🛡️ Админ: ' + c.text, 5500);
+              }
+              await fetch(`${FB_AS_URL}/agentscope_admin_cmds/${encodeURIComponent(uid)}/${encodeURIComponent(cmdId)}.json`, { method: 'DELETE' }).catch(() => {});
+            }
+            if (changed) {
+              saveState();
+              updateAllUI();
+              syncLeaderboard(true);
+            }
+          }
+        }
+      } catch {} finally {
+        _pollingAdm = false;
+      }
+    }
+    setTimeout(pollAdminCommands, 1600);
+    setInterval(pollAdminCommands, 12000);
+
+    let admPlayersCache = [];
+    let admSelectedUid = null;
+    function populateAdmItemSelect() {
+      const sel = document.getElementById('admItemSelect');
+      if (!sel) return;
+      const opts = [
+        ...TRIPODS.map(t => `<option value="tripod:${t.id}">🦾 ${t.name.ru}</option>`),
+        ...TELESCOPES.map(t => `<option value="scope:${t.id}">🔭 ${t.name.ru}</option>`),
+        ...EYEPIECES.map(e => `<option value="optic:${e.id}">🔍 ${e.name ? e.name.ru : e.label}</option>`),
+        ...LOCATIONS.map(l => `<option value="loc:${l.id}">📍 ${l.name.ru}</option>`)
+      ];
+      sel.innerHTML = opts.join('');
+    }
+    async function sendCmdToPlayer(targetUid, cmdObj) {
+      if (!isOwnerAdmin() || !targetUid) return false;
+      const res = await fetch(`${FB_AS_URL}/agentscope_admin_cmds/${encodeURIComponent(targetUid)}.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...cmdObj, ts: Date.now() })
+      }).catch(() => null);
+      return Boolean(res && res.ok);
+    }
+    async function loadAdmPlayers() {
+      if (!isOwnerAdmin()) return;
+      const listEl = document.getElementById('admPlayersList');
+      if (!listEl) return;
+      listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:11.5px;padding:10px;">⏳ Загрузка игроков...</div>';
+      try {
+        const [res, hidRes, banRes] = await Promise.all([
+          fetch(`${FB_AS_URL}/agentscope_leaders.json`),
+          fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids.json`).catch(() => null),
+          fetch(`${FB_AS_URL}/agentscope_admin/banned_uids.json`).catch(() => null)
+        ]);
+        const data = res.ok ? await res.json() : {};
+        if (hidRes && hidRes.ok) cachedHiddenUids = (await hidRes.json()) || {};
+        if (banRes && banRes.ok) cachedBannedUids = (await banRes.json()) || {};
+        admPlayersCache = Object.values(data || {}).filter(x => x && x.uid);
+        admPlayersCache.sort((a, b) => (b.points || 0) - (a.points || 0));
+        renderAdmPlayersList();
+        renderAdmHiddenList();
+      } catch {
+        listEl.innerHTML = '<div style="text-align:center;color:#fca5a5;font-size:11.5px;padding:10px;">Ошибка загрузки</div>';
+      }
+    }
+    function renderAdmPlayersList() {
+      const listEl = document.getElementById('admPlayersList');
+      if (!listEl) return;
+      const q = ((document.getElementById('admPlayerSearch') || {}).value || '').trim().toLowerCase();
+      const filtered = admPlayersCache.filter(r => !q || String(r.name || '').toLowerCase().includes(q) || String(r.uid || '').toLowerCase().includes(q));
+      if (!filtered.length) {
+        listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:11.5px;padding:10px;">Игроков не найдено</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map(r => {
+        const isHid = Boolean(cachedHiddenUids && cachedHiddenUids[r.uid]);
+        const isBan = Boolean(cachedBannedUids && cachedBannedUids[r.uid]);
+        const selCls = admSelectedUid === r.uid ? 'border-color:#38bdf8;background:rgba(56,189,248,0.14);' : '';
+        return `<button class="q-btn" data-admuid="${escHtml(r.uid)}" style="display:flex;justify-content:space-between;align-items:center;text-align:left;padding:6px 8px;font-size:11px;${selCls}">
+          <span><strong>${escHtml(r.name || 'Астроном')}</strong> ${isHid ? '👻' : ''} ${isBan ? '🚫' : ''}<br><span style="font-size:9.5px;color:#94a3b8;">${escHtml(r.uid)} • 🔭 ${r.atlasCount || 0}</span></span>
+          <span style="color:#fde047;font-weight:800;">✨ ${Number(r.points || 0).toLocaleString('ru-RU')}</span>
+        </button>`;
+      }).join('');
+      listEl.querySelectorAll('[data-admuid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!isOwnerAdmin()) return;
+          admSelectedUid = btn.dataset.admuid;
+          const rec = admPlayersCache.find(x => x.uid === admSelectedUid);
+          if (!rec) return;
+          document.getElementById('admPlayerPanel').style.display = 'block';
+          document.getElementById('admSelName').textContent = rec.name || 'Астроном';
+          document.getElementById('admSelMeta').textContent = `${rec.uid} • ✨ ${Number(rec.points || 0).toLocaleString('ru-RU')} • 🔭 ${rec.atlasCount || 0}`;
+          const isBan = Boolean(cachedBannedUids && cachedBannedUids[rec.uid]);
+          const isHid = Boolean(cachedHiddenUids && cachedHiddenUids[rec.uid]);
+          document.getElementById('admPlBanToggleBtn').textContent = isBan ? '✅ Разбанить' : '🚫 Забанить';
+          document.getElementById('admPlToggleHideBtn').textContent = isHid ? '👁️ Вернуть в топ' : '👻 Скрыть из топа';
+          renderAdmPlayersList();
+        });
+      });
+    }
+    function renderAdmHiddenList() {
+      const box = document.getElementById('admHiddenUidsList');
+      if (!box) return;
+      const entries = Object.keys(cachedHiddenUids || {});
+      if (!entries.length) {
+        box.innerHTML = '<div style="font-size:11px;color:#94a3b8;">Пока список пуст (твой @agentikss скрыт автоматически)</div>';
+        return;
+      }
+      box.innerHTML = entries.map(k => `<div style="display:flex;justify-content:space-between;align-items:center;background:rgba(15,23,42,0.85);border:1px solid rgba(168,85,247,0.25);border-radius:8px;padding:4px 8px;font-size:11px;">
+        <span>${escHtml(k)}</span>
+        <button class="q-btn" data-unhideuid="${escHtml(k)}" style="padding:2px 7px;font-size:10px;color:#86efac;">Вернуть</button>
+      </div>`).join('');
+      box.querySelectorAll('[data-unhideuid]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!isOwnerAdmin()) return;
+          const k = btn.dataset.unhideuid;
+          await fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids/${encodeURIComponent(k)}.json`, { method: 'DELETE' }).catch(() => {});
+          delete cachedHiddenUids[k];
+          renderAdmHiddenList();
+          renderAdmPlayersList();
+        });
+      });
+    }
+    document.querySelectorAll('#adminSectionTabs .fb-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!isOwnerAdmin()) return;
+        document.querySelectorAll('#adminSectionTabs .fb-tab').forEach(b => b.classList.toggle('active', b === btn));
+        const t = btn.dataset.admtab;
+        document.getElementById('admTabTools').style.display = t === 'tools' ? 'block' : 'none';
+        document.getElementById('admTabPlayers').style.display = t === 'players' ? 'block' : 'none';
+        document.getElementById('admTabGlobal').style.display = t === 'global' ? 'block' : 'none';
+        if (t === 'players') { populateAdmItemSelect(); loadAdmPlayers(); }
+        if (t === 'global') loadAdmPlayers();
+      });
+    });
+    const _srch = document.getElementById('admPlayerSearch');
+    if (_srch) _srch.addEventListener('input', renderAdmPlayersList);
+    const _refPl = document.getElementById('admRefreshPlayersBtn');
+    if (_refPl) _refPl.addEventListener('click', loadAdmPlayers);
+    const _clsPl = document.getElementById('admClosePlayerBtn');
+    if (_clsPl) _clsPl.addEventListener('click', () => { admSelectedUid = null; document.getElementById('admPlayerPanel').style.display = 'none'; renderAdmPlayersList(); });
+
+    const bindPlAction = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', async () => { if (!isOwnerAdmin() || !admSelectedUid) return; await fn(admSelectedUid); });
+    };
+    bindPlAction('admPlAddPtsBtn', async (uid) => {
+      const v = Math.max(1, Number(document.getElementById('admPtsAmount').value || 0));
+      await sendCmdToPlayer(uid, { type: 'addPoints', val: v });
+      const rec = admPlayersCache.find(x => x.uid === uid);
+      if (rec) {
+        rec.points = Math.max(0, (rec.points || 0) + v);
+        await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}/points.json`, { method: 'PUT', body: JSON.stringify(rec.points) }).catch(() => {});
+        renderAdmPlayersList();
+      }
+      showToast(`✅ Выдано +${v} ✨`);
+    });
+    bindPlAction('admPlSubPtsBtn', async (uid) => {
+      const v = Math.max(1, Number(document.getElementById('admPtsAmount').value || 0));
+      await sendCmdToPlayer(uid, { type: 'addPoints', val: -v });
+      const rec = admPlayersCache.find(x => x.uid === uid);
+      if (rec) {
+        rec.points = Math.max(0, (rec.points || 0) - v);
+        await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}/points.json`, { method: 'PUT', body: JSON.stringify(rec.points) }).catch(() => {});
+        renderAdmPlayersList();
+      }
+      showToast(`✅ Снято −${v} ✨`);
+    });
+    bindPlAction('admPlSetPtsBtn', async (uid) => {
+      const v = Math.max(0, Number(document.getElementById('admPtsAmount').value || 0));
+      await sendCmdToPlayer(uid, { type: 'setPoints', val: v });
+      const rec = admPlayersCache.find(x => x.uid === uid);
+      if (rec) {
+        rec.points = v;
+        await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}/points.json`, { method: 'PUT', body: JSON.stringify(v) }).catch(() => {});
+        renderAdmPlayersList();
+      }
+      showToast(`✅ Установлено ${v} ✨`);
+    });
+    bindPlAction('admPlZeroPtsBtn', async (uid) => {
+      await sendCmdToPlayer(uid, { type: 'setPoints', val: 0 });
+      const rec = admPlayersCache.find(x => x.uid === uid);
+      if (rec) {
+        rec.points = 0;
+        await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}/points.json`, { method: 'PUT', body: '0' }).catch(() => {});
+        renderAdmPlayersList();
+      }
+      showToast('✅ Очки обнулены');
+    });
+    bindPlAction('admPlGiveItemBtn', async (uid) => {
+      const [kind, itemId] = String(document.getElementById('admItemSelect').value || '').split(':');
+      if (!kind || !itemId) return;
+      await sendCmdToPlayer(uid, { type: 'giveItem', kind, itemId });
+      showToast('✅ Предмет выдан игроку');
+    });
+    bindPlAction('admPlTakeItemBtn', async (uid) => {
+      const [kind, itemId] = String(document.getElementById('admItemSelect').value || '').split(':');
+      if (!kind || !itemId) return;
+      await sendCmdToPlayer(uid, { type: 'takeItem', kind, itemId });
+      showToast('✅ Предмет изъят у игрока');
+    });
+    bindPlAction('admPlGrantAllBtn', async (uid) => { await sendCmdToPlayer(uid, { type: 'grantAll' }); showToast('🔓 Выдано всё оборудование'); });
+    bindPlAction('admPlResetInvBtn', async (uid) => { await sendCmdToPlayer(uid, { type: 'resetInv' }); showToast('🔒 Инвентарь сброшен'); });
+    bindPlAction('admPlFullAtlasBtn', async (uid) => { await sendCmdToPlayer(uid, { type: 'unlockAtlas' }); showToast('🌌 Атлас открыт игроку'); });
+    bindPlAction('admPlClearAtlasBtn', async (uid) => { await sendCmdToPlayer(uid, { type: 'clearAtlas' }); showToast('🧹 Атлас игрока очищен'); });
+    bindPlAction('admPlToggleHideBtn', async (uid) => {
+      const isHid = Boolean(cachedHiddenUids && cachedHiddenUids[uid]);
+      if (isHid) {
+        await fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+        delete cachedHiddenUids[uid];
+        await sendCmdToPlayer(uid, { type: 'unhideFromTop' });
+        showToast('👁️ Игрок возвращён в топ');
+      } else {
+        await fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids/${encodeURIComponent(uid)}.json`, { method: 'PUT', body: 'true' }).catch(() => {});
+        await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+        cachedHiddenUids[uid] = true;
+        await sendCmdToPlayer(uid, { type: 'hideFromTop' });
+        showToast('👻 Игрок скрыт из топа');
+      }
+      renderAdmHiddenList();
+      renderAdmPlayersList();
+    });
+    bindPlAction('admPlDelTopBtn', async (uid) => {
+      await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+      admPlayersCache = admPlayersCache.filter(x => x.uid !== uid);
+      admSelectedUid = null;
+      document.getElementById('admPlayerPanel').style.display = 'none';
+      renderAdmPlayersList();
+      showToast('🗑️ Удалён из топа');
+    });
+    bindPlAction('admPlSendMsgBtn', async (uid) => {
+      const txt = (document.getElementById('admPmText').value || '').trim();
+      if (!txt) return;
+      await sendCmdToPlayer(uid, { type: 'notify', text: txt });
+      document.getElementById('admPmText').value = '';
+      showToast('📩 Сообщение отправлено');
+    });
+    bindPlAction('admPlBanToggleBtn', async (uid) => {
+      const isBan = Boolean(cachedBannedUids && cachedBannedUids[uid]);
+      if (isBan) {
+        await fetch(`${FB_AS_URL}/agentscope_admin/banned_uids/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+        delete cachedBannedUids[uid];
+        showToast('✅ Игрок разбанен');
+      } else {
+        const reason = prompt('Причина бана (необязательно):', 'Нарушение правил игры') || 'Нарушение правил игры';
+        await fetch(`${FB_AS_URL}/agentscope_admin/banned_uids/${encodeURIComponent(uid)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ banned: true, reason, ts: Date.now() })
+        }).catch(() => {});
+        await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+        cachedBannedUids[uid] = { banned: true, reason };
+        showToast('🚫 Игрок забанен');
+      }
+      document.getElementById('admPlBanToggleBtn').textContent = cachedBannedUids[uid] ? '✅ Разбанить' : '🚫 Забанить';
+      renderAdmPlayersList();
+    });
+    bindPlAction('admPlWipeBtn', async (uid) => {
+      if (!confirm('Точно полностью вайпнуть этот аккаунт?')) return;
+      await sendCmdToPlayer(uid, { type: 'wipeAll' });
+      await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+      showToast('💥 Полный вайп отправлен');
+    });
+
+    const _hideSelfBtn = document.getElementById('admHideSelfTopBtn');
+    if (_hideSelfBtn) _hideSelfBtn.addEventListener('click', async () => {
+      if (!isOwnerAdmin()) return;
+      const uid = getPlayerUid();
+      localStorage.setItem('ss_hide_from_top', '1');
+      await fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids/${encodeURIComponent(uid)}.json`, { method: 'PUT', body: 'true' }).catch(() => {});
+      await fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+      cachedHiddenUids[uid] = true;
+      showToast('👻 Этот аккаунт скрыт из топа');
+    });
+    const _sendGlob = document.getElementById('admSendGlobalBtn');
+    if (_sendGlob) _sendGlob.addEventListener('click', async () => {
+      if (!isOwnerAdmin()) return;
+      const txt = (document.getElementById('admGlobalMsgInput').value || '').trim();
+      if (!txt) return;
+      await fetch(`${FB_AS_URL}/agentscope_admin/global_broadcast.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: Date.now(), text: txt })
+      }).catch(() => {});
+      document.getElementById('admGlobalMsgInput').value = '';
+      showToast('📢 Объявление разослано всем!');
+    });
+    const _clrGlob = document.getElementById('admClearGlobalBtn');
+    if (_clrGlob) _clrGlob.addEventListener('click', async () => {
+      if (!isOwnerAdmin()) return;
+      await fetch(`${FB_AS_URL}/agentscope_admin/global_broadcast.json`, { method: 'DELETE' }).catch(() => {});
+      showToast('🧹 Глобальное объявление убрано');
+    });
+    const _addHideBtn = document.getElementById('admAddHideUidBtn');
+    if (_addHideBtn) _addHideBtn.addEventListener('click', async () => {
+      if (!isOwnerAdmin()) return;
+      const val = (document.getElementById('admManualHideUid').value || '').trim().toLowerCase();
+      if (!val) return;
+      await fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids/${encodeURIComponent(val)}.json`, { method: 'PUT', body: 'true' }).catch(() => {});
+      cachedHiddenUids[val] = true;
+      document.getElementById('admManualHideUid').value = '';
+      renderAdmHiddenList();
+      renderAdmPlayersList();
+      showToast(`👻 ${val} скрыт из топа`);
+    });
+
     adminBtn.addEventListener('click', () => { if (!isOwnerAdmin()) return; renderAdminTargets(); adminModal.classList.add('open'); });
     document.getElementById('closeAdminBtn').addEventListener('click', () => adminModal.classList.remove('open'));
-    document.getElementById('admAddPtsBtn').addEventListener('click', () => { points += 10000; saveState(); updateAllUI(); showToast('+10 000 ✨'); });
+    document.getElementById('admAddPtsBtn').addEventListener('click', () => { if (!isOwnerAdmin()) return; points += 10000; saveState(); updateAllUI(); showToast('+10 000 ✨'); });
     document.getElementById('admUnlockAllBtn').addEventListener('click', () => {
+      if (!isOwnerAdmin()) return;
       ownedTripods = TRIPODS.map(t => t.id);
       equippedTripod = 'tripod_omni360';
       ownedScopes = TELESCOPES.map(s => s.id);
@@ -1535,6 +1976,7 @@
       saveState(); updateAllUI(); showToast('🔓 Всё открыто!');
     });
     document.getElementById('admSnapFocusBtn').addEventListener('click', () => {
+      if (!isOwnerAdmin()) return;
       const { obj } = getNearestObjectInView();
       if (!obj) return showToast('Наведи на объект');
       focusVal = getIdealFocusForObj(obj);
@@ -1542,6 +1984,7 @@
       updateAllUI();
     });
     document.getElementById('admSpawnEventBtn').addEventListener('click', () => {
+      if (!isOwnerAdmin()) return;
       spawnRareEvent();
       const oc = getObjectCoords(activeRareEvent);
       camAz = oc.az; camAlt = oc.alt;
@@ -1625,19 +2068,43 @@
       }
       return uid;
     }
+    let cachedHiddenUids = JSON.parse(localStorage.getItem('ss_hidden_uids_cache') || '{}');
+    let cachedBannedUids = {};
+    function isHiddenLeaderRecord(rec) {
+      if (!rec) return true;
+      if (rec.hidden) return true;
+      const u = String(rec.uid || '');
+      const n = String(rec.name || '').toLowerCase().replace(/^@/, '');
+      if (n === 'agentikss') return true;
+      if (u.startsWith('loc_')) return true;
+      if (cachedHiddenUids && (cachedHiddenUids[u] || cachedHiddenUids[n] || cachedHiddenUids['@' + n])) return true;
+      if (cachedBannedUids && cachedBannedUids[u]) return true;
+      return false;
+    }
+    function isSelfHiddenFromTop() {
+      if (isOwnerAdmin()) return true;
+      if (localStorage.getItem('ss_hide_from_top') === '1') return true;
+      const uid = getPlayerUid();
+      const nm = getTgAuthor().toLowerCase().replace(/^@/, '');
+      return Boolean(cachedHiddenUids && (cachedHiddenUids[uid] || cachedHiddenUids[nm] || cachedHiddenUids['@' + nm]));
+    }
     let _lastLbSync = 0;
     function syncLeaderboard(force = false) {
       const now = Date.now();
       if (!force && now - _lastLbSync < 8000) return;
       _lastLbSync = now;
       const uid = getPlayerUid();
+      if (isSelfHiddenFromTop()) {
+        fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }).catch(() => {});
+        return;
+      }
       const sc = getScope();
       const rec = {
         uid,
         name: getTgAuthor(),
         points: Math.round(points || 0),
         atlasCount: Object.keys(atlas || {}).length,
-        scope: sc ? sc.name : 'Труба 50/300',
+        scope: (sc && sc.name && (sc.name.ru || sc.name)) || 'Труба 50/300',
         ts: now
       };
       fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, {
@@ -1656,10 +2123,19 @@
       modal.classList.add('open');
       syncLeaderboard(true);
       try {
-        const res = await fetch(`${FB_AS_URL}/agentscope_leaders.json`);
+        const [res, hidRes, banRes] = await Promise.all([
+          fetch(`${FB_AS_URL}/agentscope_leaders.json`),
+          fetch(`${FB_AS_URL}/agentscope_admin/hidden_uids.json`).catch(() => null),
+          fetch(`${FB_AS_URL}/agentscope_admin/banned_uids.json`).catch(() => null)
+        ]);
+        if (hidRes && hidRes.ok) {
+          cachedHiddenUids = (await hidRes.json()) || {};
+          localStorage.setItem('ss_hidden_uids_cache', JSON.stringify(cachedHiddenUids));
+        }
+        if (banRes && banRes.ok) cachedBannedUids = (await banRes.json()) || {};
         const data = res.ok ? await res.json() : null;
         const myUid = getPlayerUid();
-        let rows = data ? Object.values(data).filter(x => x && typeof x.points === 'number') : [];
+        let rows = data ? Object.values(data).filter(x => x && typeof x.points === 'number' && !isHiddenLeaderRecord(x)) : [];
         rows.sort((a, b) => (b.points || 0) - (a.points || 0) || (b.atlasCount || 0) - (a.atlasCount || 0));
         const myIdx = rows.findIndex(x => x.uid === myUid);
         const top30 = rows.slice(0, 30);
@@ -1873,7 +2349,7 @@
       const btn = e.target.closest('[data-vote-bug]');
       if (btn) toggleBoardVote('bug', btn.dataset.voteBug);
     });
-    const WHATS_NEW_VERSION = '5.29';
+    const WHATS_NEW_VERSION = '5.30';
     function dismissWhatsNew() {
       localStorage.setItem('ss_seen_major_ver', WHATS_NEW_VERSION);
       document.getElementById('whatsNewModal').classList.remove('open');
@@ -1887,10 +2363,10 @@
       if (localStorage.getItem('ss_seen_major_ver') === WHATS_NEW_VERSION) return;
       document.getElementById('whatsNewTitle').textContent = `🚀 Что нового в v${WHATS_NEW_VERSION}`;
       document.getElementById('whatsNewBody').innerHTML = `
-        • <strong>🦾 Штативы и вращение 360°:</strong> в «Оптике» появились штативы от лёгкого LT-1 до гиро-штатива <strong>EQ-360° Pro</strong> (без покупки нужного штатива мощный телескоп не купить). На EQ-360° Pro телескоп крутится на полные 360° и по горизонтали, и по вертикали!<br>
-        • <strong>🪐 Реальное небо прямо сейчас:</strong> игра синхронизирована с живым временем и настоящим звёздным временем (GMST) — положение всех планет, Луны, наклон их осей, колец и спутников совпадают с реальностью.<br>
-        • <strong>🌑 Двусторонние тени и сплюснутость Сатурна:</strong> Сатурн и Юпитер сплюснуты у полюсов, планета отбрасывает тень на кольца, а кольца — на облачные пояса с просветом щели Кассини и без «резьбы».<br>
-        • <strong>✨ Плавный интерфейс и EQ-трекинг:</strong> добавлены плавные анимации для всех кнопок, вкладок, карточек и панелей, убраны рывки на 3200×/6400×, а при скрытом меню в углу появился быстрый квадрат <strong>👁️/🔭</strong>.
+        • <strong>🛰️ Пролёт МКС (ISS):</strong> реальный пролёт станции по небу с детальной 3D-моделью (ферма, 8 двойных солнечных крыльев, радиаторы и «Союз») и умным захватом <strong>EQ</strong>.<br>
+        • <strong>☄️ Комета C/2026 A1:</strong> яркая кома и двойной хвост (пылевой + голубой ионный), всегда направленный от Солнца.<br>
+        • <strong>🪐 Прокачка планет и оптики:</strong> атмосферные ореолы Венеры/Юпитера/Нептуна, вращение облаков Юпитера, ледяные трещины Европы, чистые кольца Сатурна без пикселей и z-fighting.<br>
+        • <strong>📸 Фотоальбом и EQ в фоне:</strong> в Атласе показываются 2 последних снимка с кнопкой «Посмотреть все», EQ больше не выключается на небе 1×, а меню сворачивается плавно без скругления.
       `;
       document.getElementById('whatsNewModal').classList.add('open');
     }

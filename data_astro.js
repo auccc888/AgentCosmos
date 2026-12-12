@@ -4,8 +4,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.29.1';
-    const LAST_UPDATED_AT = '11.12.2026 17:36';
+    const APP_VERSION = '5.30.6';
+    const LAST_UPDATED_AT = '12.12.2026 10:15';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:
@@ -239,6 +239,12 @@
       { id: 'neptune', ra: 356.0, dec: -3.03, az: -42, alt: 58, reqTier: 4, idealFocus: 83, reward: 620, color: 0x3b82f6, radius: 0.0075,
         name: { ru: 'Нептун', ua: 'Нептун', en: 'Neptune' },
         fact: { ru: 'Самая далёкая крупная планета с глубоким синим цветом и штормами.', ua: 'Найдальша велика планета з глибоким синім кольором і штормами.', en: 'Deep-blue ice giant with supersonic winds.' } },
+      { id: 'iss', isISS: true, ra: 45.0, dec: 28.0, az: 20, alt: 42, reqTier: 2, idealFocus: 62, reward: 350, color: 0xfef08a, radius: 0.015,
+        name: { ru: 'МКС (ISS)', ua: 'МКС (ISS)', en: 'ISS Space Station' },
+        fact: { ru: 'Международная космическая станция на высоте ~420 км — на большом увеличении видны солнечные батареи.', ua: 'Міжнародна космічна станція на висоті ~420 км.', en: 'International Space Station orbiting at ~420 km with visible solar arrays.' } },
+      { id: 'comet', isComet: true, ra: 68.5, dec: 31.2, az: -28, alt: 46, reqTier: 2, idealFocus: 66, reward: 420, color: 0x5eead4, radius: 0.024,
+        name: { ru: 'Комета C/2026 A1', ua: 'Комета C/2026 A1', en: 'Comet C/2026 A1' },
+        fact: { ru: 'Яркая комета с зелёной комой, пылевым и голубым ионным хвостом, направленным от Солнца.', ua: 'Яскрава комета з подвійним хвостом, спрямованим від Сонця.', en: 'Bright comet with green coma, dust tail and blue ion tail pointing away from the Sun.' } },
       { id: 'pluto', ra: 344.0, dec: 1.69, az: 64, alt: 50, reqTier: 5, idealFocus: 89, reward: 1100, color: 0xd6d3d1, radius: 0.0115,
         name: { ru: 'Плутон', ua: 'Плутон', en: 'Pluto' },
         fact: { ru: 'Карликовая планета пояса Койпера со светлым ледяным «сердцем» Томбо.', ua: 'Карликова планета поясу Койпера зі світлим крижаним «серцем» Томбо.', en: 'Kuiper belt dwarf planet with the bright Tombaugh Regio heart.' } },
@@ -618,6 +624,12 @@
       }
       if (!obj) return { az: 0, alt: 30 };
       if (obj.id === 'sun') return getSolarState();
+      if (obj.id === 'iss') {
+        const cyc = ((window._frameNowMs || Date.now()) % 480000) / 480000;
+        const az = wrapAz(-45 + cyc * 90);
+        const alt = 24 + Math.sin(cyc * Math.PI) * 42;
+        return { az, alt };
+      }
       const dDaysNow = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000.0;
       if (obj.id === 'moon') {
         const mRD = getRealMoonRaDec(dDaysNow);

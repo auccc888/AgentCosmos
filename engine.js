@@ -1,20 +1,45 @@
     function animate3D() {
       requestAnimationFrame(animate3D);
+      window._frameNowMs = Date.now();
       updateShootingStar(Date.now());
       stepSmoothSkyTime();
       const nowDays = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000;
       const skyMats = computeEqToHorMatrices(getCurrentLSTDeg(), OBSERVER_LAT_DEG);
       celestialSphereGroup.quaternion.setFromRotationMatrix(skyMats.eqToHor4);
       skyDomeMat.uniforms.uHorToEq.value.copy(skyMats.horToEq3);
-      if (eqTracking && (!nakedEyeMode || laptopViewMode) && !isGoToSlewing && !window._userDragging) {
-        if (!window._eqLockedRaDec) window._eqLockedRaDec = azAltToRaDec(scopeAz, scopeAlt);
-        const eqPos = raDecToAzAlt(window._eqLockedRaDec.ra, window._eqLockedRaDec.dec);
-        const trEq = (typeof getTripod === 'function') ? getTripod() : { minAlt: 2, maxAlt: 88, full360: false }; const minEqAlt = (getLocation().id === 'orbit' || trEq.full360) ? -360 : trEq.minAlt; const maxEqAlt = trEq.full360 ? 360 : trEq.maxAlt; if (eqPos.alt >= minEqAlt && eqPos.alt <= maxEqAlt) {
-          scopeAz = eqPos.az; scopeAlt = eqPos.alt;
-          camAz = scopeAz; camAlt = scopeAlt;
+      const draggingScope = window._userDragging && (!nakedEyeMode || laptopViewMode || manualSteerMode);
+      if (eqTracking && !isGoToSlewing && !draggingScope) {
+        if (window._eqLockedObjId === 'iss') {
+          const issObj = CELESTIAL_OBJECTS.find(x => x.id === 'iss');
+          if (issObj) {
+            const issPos = getObjectCoords(issObj);
+            scopeAz = issPos.az; scopeAlt = issPos.alt;
+            visualScopeAz = scopeAz; visualScopeAlt = scopeAlt;
+            if (!nakedEyeMode) {
+              camAz = scopeAz; camAlt = scopeAlt;
+              visualCamAz = camAz; visualCamAlt = camAlt;
+            }
+          }
+        } else {
+          if (!window._eqLockedRaDec) {
+            const nearNow = getNearestObjectInView();
+            if (nearNow && nearNow.obj && nearNow.obj.id === 'iss') {
+              window._eqLockedObjId = 'iss';
+            } else {
+              window._eqLockedRaDec = azAltToRaDec(scopeAz, scopeAlt);
+            }
+          }
+          if (window._eqLockedRaDec) {
+            const eqPos = raDecToAzAlt(window._eqLockedRaDec.ra, window._eqLockedRaDec.dec);
+            const trEq = (typeof getTripod === 'function') ? getTripod() : { minAlt: 2, maxAlt: 88, full360: false }; const minEqAlt = (getLocation().id === 'orbit' || trEq.full360) ? -360 : trEq.minAlt; const maxEqAlt = trEq.full360 ? 360 : trEq.maxAlt; if (eqPos.alt >= minEqAlt && eqPos.alt <= maxEqAlt) {
+              scopeAz = eqPos.az; scopeAlt = eqPos.alt;
+              if (!nakedEyeMode) { camAz = scopeAz; camAlt = scopeAlt; }
+            }
+          }
         }
-      } else if (!eqTracking || isGoToSlewing || window._userDragging) {
+      } else if (!eqTracking || isGoToSlewing || draggingScope) {
         window._eqLockedRaDec = null;
+        window._eqLockedObjId = null;
       }
       if (eqTracking && (!nakedEyeMode || laptopViewMode) && !isGoToSlewing && !window._userDragging && Math.abs(shortestAzDiff(camAz, visualCamAz)) < 0.25 && Math.abs(camAlt - visualCamAlt) < 0.25) {
         visualCamAz = camAz;
@@ -22,10 +47,12 @@
         visualScopeAz = scopeAz;
         visualScopeAlt = scopeAlt;
       } else {
-        visualCamAz += shortestAzDiff(camAz, visualCamAz) * 0.18;
-        visualCamAlt += (camAlt - visualCamAlt) * 0.18;
-        visualScopeAz += shortestAzDiff(scopeAz, visualScopeAz) * 0.16;
-        visualScopeAlt += (scopeAlt - visualScopeAlt) * 0.16;
+        const dragLerp = window._userDragging ? 0.42 : 0.18;
+        const scopeLerp = window._userDragging ? 0.40 : 0.16;
+        visualCamAz += shortestAzDiff(camAz, visualCamAz) * dragLerp;
+        visualCamAlt += (camAlt - visualCamAlt) * dragLerp;
+        visualScopeAz += shortestAzDiff(scopeAz, visualScopeAz) * scopeLerp;
+        visualScopeAlt += (scopeAlt - visualScopeAlt) * scopeLerp;
       }
       if (laptopViewMode && laptopScreenMesh) {
         const lapTarget = new THREE.Vector3();
@@ -37,13 +64,13 @@
         camera.lookAt(lapTarget);
       } else {
         let lookAz = visualCamAz, lookAlt = visualCamAlt;
-        if (!nakedEyeMode && getLocation().id !== 'orbit' && camera.fov < 1.2) {
+        if (!nakedEyeMode && !window._userDragging && getLocation().id !== 'orbit' && camera.fov < 1.2) {
           const { obj: nearObj } = getNearestObjectInView();
           const isStacked = nearObj && window._stackedTargetId === nearObj.id && (Date.now() - (window._stackedAtMs || 0) < 45000);
-          if (!isStacked) {
+          if (!isStacked && !(nearObj && nearObj.id === 'iss' && eqTracking)) {
             const tSec = Date.now() * 0.001;
             const zenithDamp = Math.max(0.15, Math.cos(THREE.MathUtils.degToRad(Math.min(84, Math.max(0, lookAlt)))));
-            const eqDamp = eqTracking ? (camera.fov < 0.06 ? 0.28 : 0.55) : 1.0;
+            const eqDamp = eqTracking ? (camera.fov < 0.15 ? 0.0 : 0.45) : 1.0;
             const amp = camera.fov * 0.0030 * (1.0 + weatherMode * 0.40) * zenithDamp * eqDamp;
             lookAz += (Math.sin(tSec * 2.1) + 0.45 * Math.cos(tSec * 3.7)) * amp;
             lookAlt += (Math.cos(tSec * 1.9) + 0.45 * Math.sin(tSec * 3.3)) * amp;
@@ -85,7 +112,7 @@
       updateTimeOfDayAtmosphere();
       Object.values(celestialMeshes).forEach(g => {
         if (g.userData && g.userData.spinTarget) {
-          g.userData.spinTarget.rotation.y += 0.0008;
+          g.userData.spinTarget.rotation.y += (g.userData.spinSpeed || 0.0008);
         }
         let realB = 0;
         if (g.userData && g.userData.objRef) {
@@ -116,6 +143,13 @@
           }
           if (g.userData.sunDirUniform) {
             g.userData.sunDirUniform.value.copy(computeSunDirForObj(g.userData.objRef));
+          }
+          if (g.userData.issPivot) {
+            g.userData.issPivot.rotation.x = 0.32;
+          }
+          if (g.userData.cometTailsPivot && g.userData.objRef) {
+            const sDir = computeSunDirForObj(g.userData.objRef).negate();
+            g.userData.cometTailsPivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sDir);
           }
         }
         if (g.userData && g.userData.planetWorldPosUniform) {

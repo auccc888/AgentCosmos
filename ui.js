@@ -118,7 +118,10 @@
         banner.style.display = 'block';
         banner.style.borderColor = 'rgba(56,189,248,0.5)';
         banner.style.color = '#7dd3fc';
-        banner.textContent = `👁️ ${obj.name[currentLang]} — ${currentLang === 'en' ? 'tap "Look through telescope"' : 'нажми «Смотреть в телескоп»'}`;
+        const isBlindHidden = blindSearchMode && window._blindSolvedId !== obj.id;
+        banner.innerHTML = formatAsIcons(isBlindHidden
+          ? (currentLang === 'en' ? '🕵️ Unknown target — tap "Look through telescope"' : currentLang === 'ua' ? '🕵️ Невідомий об’єкт — натисни «Дивитися в телескоп»' : '🕵️ Неизвестный объект — нажми «Смотреть в телескоп»')
+          : `👁️ ${obj.name[currentLang]} — ${currentLang === 'en' ? 'tap "Look through telescope"' : currentLang === 'ua' ? 'натисни «Дивитися в телескоп»' : 'нажми «Смотреть в телескоп»'}`);
       } else if (obj) {
         const q = getFocusQuality(obj);
         blurPx = q >= 98 ? 0 : ((100 - q) / 100) * 6.5;
@@ -149,10 +152,48 @@
         blurPx += overBlur;
         imgBrightness = Math.max(isObs ? 0.68 : 0.42, 1 - (overRatio - 1) * (isObs ? 0.06 : 0.22));
       }
+      const curFilter = (typeof getFilter === 'function') ? getFilter() : { id: 'none', tint: 'transparent', contrast: 1.0 };
       const fParts = [];
       if (!nakedEyeMode && blurPx > 0.05) fParts.push(`blur(${blurPx.toFixed(1)}px)`);
       if (!nakedEyeMode && imgBrightness < 0.98) fParts.push(`brightness(${imgBrightness.toFixed(2)})`);
+      if (!nakedEyeMode && curFilter.contrast && curFilter.contrast !== 1.0) fParts.push(`contrast(${curFilter.contrast.toFixed(2)})`);
+      if (!nakedEyeMode && typeof dewLevel === 'number' && dewLevel > 0.05) fParts.push(`blur(${(dewLevel * 3.2).toFixed(1)}px)`);
+      const dewEl = document.getElementById('dewOverlay');
+      if (dewEl) {
+        const showDew = !nakedEyeMode && typeof dewLevel === 'number' && dewLevel > 0.04;
+        dewEl.style.display = showDew ? 'block' : 'none';
+        if (showDew) dewEl.style.opacity = Math.min(0.95, dewLevel).toFixed(2);
+      }
+      const scCompEl = document.getElementById('scaleCompareOverlay');
+      if (scCompEl) {
+        const showComp = !nakedEyeMode && scaleCompareMode > 0 && obj && PLANET_DIAM_KM[obj.id];
+        scCompEl.style.display = showComp ? 'block' : 'none';
+        if (showComp) {
+          const tKm = PLANET_DIAM_KM[obj.id];
+          const refKm = scaleCompareMode === 1 ? 12742 : 3474;
+          const refName = scaleCompareMode === 1 ? (currentLang === 'en' ? 'Earth' : 'Земля') : (currentLang === 'en' ? 'Moon' : 'Луна');
+          const ratio = tKm / refKm;
+          const basePx = 28;
+          const refPx = Math.max(4, Math.min(44, Math.round(basePx / ratio)));
+          const tPx = ratio < 0.35 ? Math.max(6, Math.round(basePx * ratio * 1.6)) : basePx;
+          const tc = document.getElementById('scaleTargetCircle');
+          const rc = document.getElementById('scaleRefCircle');
+          if (tc) { tc.style.width = tPx + 'px'; tc.style.height = tPx + 'px'; }
+          if (rc) { rc.style.width = refPx + 'px'; rc.style.height = refPx + 'px'; }
+          const angArcSec = ((rawFov * 3600) * 0.28).toFixed(1);
+          const scTitle = document.getElementById('scaleCompTitle');
+          const scTxt = document.getElementById('scaleCompText');
+          if (scTitle) scTitle.innerHTML = formatAsIcons(`📏 ${obj.name[currentLang]} vs ${refName}`);
+          if (scTxt) scTxt.innerHTML = `${ratio >= 1 ? ratio.toFixed(1) + '×' : (1/ratio).toFixed(1) + '× меньш.'} ${refName}<br>${tKm.toLocaleString('ru-RU')} km • ~${angArcSec}"`;
+        }
+      }
       skyCanvas.style.filter = fParts.length ? fParts.join(' ') : 'none';
+      const fTintEl = document.getElementById('filterTintOverlay');
+      if (fTintEl) {
+        const showTint = (!nakedEyeMode || laptopViewMode) && curFilter.id !== 'none';
+        fTintEl.style.display = showTint ? 'block' : 'none';
+        if (showTint) fTintEl.style.background = curFilter.tint;
+      }
 
       const mask = document.getElementById('eyepieceMask');
       mask.classList.toggle('naked-eye', nakedEyeMode);
@@ -168,7 +209,7 @@
       if (telEl) telEl.style.display = isFinder ? 'flex' : 'none';
       const fBtn = document.getElementById('toggleFinderBtn');
       if (fBtn) {
-        fBtn.textContent = isFinder ? '🔭 В окуляр' : '🎯 8×50';
+        fBtn.innerHTML = formatAsIcons(isFinder ? (currentLang === 'en' ? '🔭 Eyepiece' : '🔭 В окуляр') : '🎯 8×50');
         fBtn.style.borderColor = isFinder ? '#ef4444' : 'rgba(255,255,255,0.16)';
         fBtn.style.color = isFinder ? '#fca5a5' : '#e2e8f0';
       }
@@ -185,7 +226,7 @@
       const lapCtrlEl = document.getElementById('laptopViewControls');
       if (lapCtrlEl) lapCtrlEl.style.display = (nakedEyeMode && laptopViewMode) ? 'flex' : 'none';
       const lapZLbl = document.getElementById('lapZoomLabel');
-      if (lapZLbl) lapZLbl.textContent = `💻 Экран: ${laptopZoom.toFixed(1)}×`;
+      if (lapZLbl) lapZLbl.innerHTML = formatAsIcons(currentLang === 'en' ? `💻 Screen: ${laptopZoom.toFixed(1)}×` : `💻 Экран: ${laptopZoom.toFixed(1)}×`);
       const lapZSlider = document.getElementById('lapZoomSlider');
       if (lapZSlider) lapZSlider.value = Math.round(laptopZoom * 10);
       const lapVBtn = document.getElementById('lapVideoEpBtn');
@@ -193,30 +234,32 @@
         lapVBtn.style.display = ownedOptics.includes('videocam') ? 'block' : 'none';
         lapVBtn.style.borderColor = videoCamActive ? 'rgba(244,63,94,0.75)' : '';
         lapVBtn.style.color = videoCamActive ? '#fda4af' : '';
-        lapVBtn.textContent = videoCamActive ? '📹 CMOS: ВКЛ' : '📹 CMOS: ВЫКЛ';
+        lapVBtn.innerHTML = formatAsIcons(currentLang === 'en' ? (videoCamActive ? '📹 CMOS: ON' : '📹 CMOS: OFF') : (videoCamActive ? '📹 CMOS: ВКЛ' : '📹 CMOS: ВЫКЛ'));
       }
       const lapCapBtn = document.getElementById('lapCaptureBtn');
       if (lapCapBtn) {
         const scMagLap = Math.max(1, getMagnification());
-        lapCapBtn.textContent = (obj && sc.tier >= obj.reqTier && videoCamActive)
-          ? `📸 Снять кадр (+${Math.round(obj.reward * 1.45)} ✨)`
-          : (videoCamActive ? '📸 Снять (наведи телескоп)' : '📸 Включи CMOS-окуляр');
+        lapCapBtn.innerHTML = formatAsIcons((obj && sc.tier >= obj.reqTier && videoCamActive)
+          ? (currentLang === 'en' ? `📸 Capture (+${Math.round(obj.reward * 1.45)} ✨)` : `📸 Снять кадр (+${Math.round(obj.reward * 1.45)} ✨)`)
+          : (videoCamActive ? (currentLang === 'en' ? '📸 Point telescope' : '📸 Снять (наведи телескоп)') : (currentLang === 'en' ? '📸 Enable CMOS' : '📸 Включи CMOS-окуляр')));
       }
       const steerBtn = document.getElementById('toggleSteerScopeBtn');
       if (steerBtn) {
         steerBtn.style.borderColor = manualSteerMode ? 'rgba(74,222,128,0.75)' : '';
         steerBtn.style.color = manualSteerMode ? '#86efac' : '';
-        steerBtn.textContent = manualSteerMode
-          ? `🕹️ Наводка: ВКЛ (${scopeAz.toFixed(0)}°/${scopeAlt.toFixed(0)}°)`
-          : '🕹️ Наводить телескоп: ВЫКЛ';
+        steerBtn.innerHTML = formatAsIcons(manualSteerMode
+          ? (currentLang === 'en' ? `🕹️ Steer: ON (${scopeAz.toFixed(0)}°/${scopeAlt.toFixed(0)}°)` : `🕹️ Наводка: ВКЛ (${scopeAz.toFixed(0)}°/${scopeAlt.toFixed(0)}°)`)
+          : (currentLang === 'en' ? '🕹️ Steer telescope: OFF' : '🕹️ Наводить телескоп: ВЫКЛ'));
       }
       const goNakedBtn = document.getElementById('openGoToNakedBtn');
-      if (goNakedBtn) goNakedBtn.style.display = (nakedEyeMode && !isGoToSlewing) ? 'block' : 'none';
+      if (goNakedBtn) goNakedBtn.style.display = (nakedEyeMode && !isGoToSlewing && !blindSearchMode) ? 'block' : 'none';
       const qvBtn = document.getElementById('quickViewSquareBtn');
       if (qvBtn) {
         qvBtn.style.display = (typeof controlsCollapsed !== 'undefined' && controlsCollapsed && !laptopViewMode) ? 'flex' : 'none';
-        qvBtn.textContent = nakedEyeMode ? '🔭' : '👁️';
-        qvBtn.title = nakedEyeMode ? 'Смотреть в телескоп' : 'Выйти из телескопа';
+        qvBtn.innerHTML = nakedEyeMode
+          ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>'
+          : '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        qvBtn.title = currentLang === 'en' ? (nakedEyeMode ? 'Look through telescope' : 'Step back') : (nakedEyeMode ? 'Смотреть в телескоп' : 'Выйти из телескопа');
       }
       const stopGoBtn = document.getElementById('stopGoToBtn');
       if (stopGoBtn) stopGoBtn.style.display = isGoToSlewing ? 'block' : 'none';
@@ -226,7 +269,7 @@
         const showSkip = isGoToSlewing && isRewardAdReady() && adSt.remaining > 0;
         skipAdBtn.style.display = showSkip ? 'block' : 'none';
         if (showSkip) {
-          skipAdBtn.textContent = adSt.cdLeft > 0 ? `⚡ ${fmtAdCd(adSt.cdLeft)}` : `⚡ Пропуск (${adSt.remaining}/5)`;
+          skipAdBtn.innerHTML = formatAsIcons(adSt.cdLeft > 0 ? `⚡ ${fmtAdCd(adSt.cdLeft)}` : (currentLang === 'en' ? `⚡ Skip (${adSt.remaining}/5)` : `⚡ Пропуск (${adSt.remaining}/5)`));
           skipAdBtn.style.opacity = adSt.cdLeft > 0 ? '0.6' : '1';
         }
       }
@@ -234,14 +277,14 @@
       if (dblAdBtn) {
         const showDbl = !nakedEyeMode && isRewardAdReady() && adSt.canWatch && window._lastShotEarned > 0 && !window._lastShotDoubled && (Date.now() - lastPhotoTs < 15000);
         dblAdBtn.style.display = showDbl ? 'block' : 'none';
-        if (showDbl) dblAdBtn.textContent = `🎬 Удвоить награду за кадр (+${window._lastShotEarned} ✨) • ${adSt.remaining}/5`;
+        if (showDbl) dblAdBtn.innerHTML = formatAsIcons(currentLang === 'en' ? `🎬 Double reward (+${window._lastShotEarned} ✨) • ${adSt.remaining}/5` : `🎬 Удвоить награду за кадр (+${window._lastShotEarned} ✨) • ${adSt.remaining}/5`);
       }
       const moveBtn = document.getElementById('moveScopeBtn');
       if (moveBtn && typeof scopeCarryAz === 'number') {
         const nearRig = Math.abs(shortestAzDiff(camAz, scopeCarryAz)) < 25;
-        moveBtn.textContent = scopeCarryAnim
-          ? '🏃 Переносим телескоп...'
-          : (nearRig ? '🔄 Перенести телескоп за спину' : '🏃 Перенести телескоп сюда');
+        moveBtn.innerHTML = formatAsIcons(scopeCarryAnim
+          ? (currentLang === 'en' ? '🏃 Moving...' : '🏃 Перенос...')
+          : (nearRig ? (currentLang === 'en' ? '🔄 Behind' : '🔄 За спину') : (currentLang === 'en' ? '🏃 Bring here' : '🏃 Сюда')));
       }
 
       const scopeControlsEl = document.getElementById('scopeOnlyControls');
@@ -253,7 +296,7 @@
         vmBtn.classList.toggle('in-scope', !nakedEyeMode);
         if (isGoToSlewing) {
           const rem = Math.max(1, Math.ceil((gotoEndMs - Date.now()) / 1000));
-          vmBtn.innerHTML = `🎯 Идёт автонаводка (${gotoTargetName}) • ${rem}с`;
+          vmBtn.innerHTML = formatAsIcons(currentLang === 'en' ? `🎯 Slewing GoTo (${gotoTargetName}) • ${rem}s` : `🎯 Идёт автонаводка (${gotoTargetName}) • ${rem}с`);
         } else {
           vmBtn.innerHTML = nakedEyeMode
             ? (currentLang === 'en' ? '🔭 Look through telescope' : currentLang === 'ua' ? '🔭 Дивитися в телескоп' : '🔭 Смотреть в телескоп')
@@ -262,61 +305,89 @@
       }
 
       if (nakedEyeMode) {
-        document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">👁️ ${currentLang === 'en' ? 'Night Sky' : currentLang === 'ua' ? 'Нічне небо' : 'Ночное небо'}</strong><br>${currentLang === 'en' ? 'Naked eye • 1x' : currentLang === 'ua' ? 'Неозброєним оком • 1x' : 'Без телескопа • 1x'}`;
+        document.getElementById('hudCoords').innerHTML = formatAsIcons(`<strong style="color:#7dd3fc;">👁️ ${currentLang === 'en' ? 'Night Sky' : currentLang === 'ua' ? 'Нічне небо' : 'Ночное небо'}</strong><br>${currentLang === 'en' ? 'Naked eye • 1x' : currentLang === 'ua' ? 'Неозброєним оком • 1x' : 'Без телескопа • 1x'}`);
         document.getElementById('hudOptics').innerHTML = `Az:${wrapAz(camAz).toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}°`;
       } else {
         const exitPupil = (sc.aperture / Math.max(1, mag)).toFixed(mag > sc.aperture * 2 ? 2 : 1);
-        const overWarn = mag > maxUseful ? ` <span style="color:#fbbf24;">(макс ${maxUseful}x)</span>` : '';
-        document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">${sc.name[currentLang]}</strong><br>D=${sc.aperture}мм • ${mag}x${overWarn} • Зр:${exitPupil}мм`;
+        const maxLbl = currentLang === 'en' ? 'max' : 'макс';
+        const overWarn = mag > maxUseful ? ` <span style="color:#fbbf24;">(${maxLbl} ${maxUseful}x)</span>` : '';
+        const mmLbl = currentLang === 'en' ? 'mm' : 'мм';
+        const epLbl = currentLang === 'en' ? 'EP' : 'Зр';
+        document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">${sc.name[currentLang]}</strong><br>D=${sc.aperture}${mmLbl} • ${mag}x${overWarn} • ${epLbl}:${exitPupil}${mmLbl}`;
         document.getElementById('hudOptics').innerHTML = `Az:${wrapAz(camAz).toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}° • ${currentLang === 'en' ? 'Focus' : 'Фокус'}:${focusVal}%`;
       }
 
       const capBtn = document.getElementById('capturePhotoBtn');
+      const psBtn = document.getElementById('plateSolveBtn');
+      const openGoBtnScope = document.getElementById('openGoToBtn');
+      if (openGoBtnScope) openGoBtnScope.style.display = blindSearchMode ? 'none' : 'block';
       if (obj && !nakedEyeMode) {
         const locked = sc.tier < obj.reqTier;
         const q = getFocusQuality(obj);
+        const isBlindHidden = blindSearchMode && window._blindSolvedId !== obj.id;
         banner.style.display = 'block';
+        if (psBtn) psBtn.style.display = (!locked && isBlindHidden) ? 'block' : 'none';
         if (locked) {
           banner.style.borderColor = 'rgba(248,113,113,0.6)';
           banner.style.color = '#fca5a5';
-          banner.textContent = `🔒 ${obj.name[currentLang]} (нужен телескоп Tier ${obj.reqTier})`;
+          banner.innerHTML = formatAsIcons(isBlindHidden
+            ? (currentLang === 'en' ? `🔒 Unknown target (requires Tier ${obj.reqTier})` : `🔒 Неизвестный объект (нужен Tier ${obj.reqTier})`)
+            : (currentLang === 'en' ? `🔒 ${obj.name[currentLang]} (requires Tier ${obj.reqTier} telescope)` : `🔒 ${obj.name[currentLang]} (нужен телескоп Tier ${obj.reqTier})`));
           capBtn.disabled = true;
-          capBtn.textContent = currentLang === 'en' ? '🔒 Weak telescope' : currentLang === 'ua' ? '🔒 Слабкий телескоп' : '🔒 Нужен мощнее телескоп';
+          capBtn.innerHTML = formatAsIcons(currentLang === 'en' ? '🔒 Weak telescope' : currentLang === 'ua' ? '🔒 Слабкий телескоп' : '🔒 Нужен мощнее телескоп');
+        } else if (isBlindHidden) {
+          banner.style.borderColor = 'rgba(56,189,248,0.65)';
+          banner.style.color = '#7dd3fc';
+          banner.innerHTML = formatAsIcons(currentLang === 'en'
+            ? `🕵️ Target in view • Sharpness: ${q}% • Tap Plate Solve!`
+            : currentLang === 'ua'
+            ? `🕵️ Об’єкт у кадрі • Різкість: ${q}% • Натисни «Розпізнати»!`
+            : `🕵️ Объект в кадре • Резкость: ${q}% • Нажми «Распознать»!`);
+          capBtn.disabled = false;
+          capBtn.innerHTML = formatAsIcons(currentLang === 'en' ? `📸 Capture (Solve first for ×2 ✨)` : `📸 Снять (или Распознать для ×2 ✨)`);
         } else {
           banner.style.borderColor = q >= 85 ? 'rgba(74,222,128,0.6)' : 'rgba(250,204,21,0.5)';
           banner.style.color = q >= 85 ? '#86efac' : '#fde047';
+          const blindTag = (blindSearchMode && window._blindSolvedId === obj.id) ? ' [×2 ✨]' : '';
           if (obj.id === 'moon') {
             const mp = getMoonPhaseData();
-            banner.textContent = `🌙 ${obj.name[currentLang]} • ${mp.phaseName} (${mp.illum}%) • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`;
+            banner.innerHTML = formatAsIcons(`🌙 ${obj.name[currentLang]}${blindTag} • ${mp.phaseName} (${mp.illum}%) • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`);
           } else if (PLANET_ORBITS[obj.id]) {
             const pp = getRealPlanetPhaseData(obj.id);
             const phLbl = currentLang === 'en' ? 'Phase' : 'Фаза';
-            banner.textContent = `🪐 ${obj.name[currentLang]} • ${phLbl}: ${pp.illum}% • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`;
+            banner.innerHTML = formatAsIcons(`🪐 ${obj.name[currentLang]}${blindTag} • ${phLbl}: ${pp.illum}% • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`);
           } else {
-            banner.textContent = `🎯 ${obj.name[currentLang]} • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`;
+            banner.innerHTML = formatAsIcons(`🎯 ${obj.name[currentLang]}${blindTag} • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`);
           }
           capBtn.disabled = false;
-          capBtn.textContent = currentLang === 'en' ? `📸 Capture (+${Math.round(obj.reward * (q / 100))} ✨)` : `📸 Снять кадр (+${Math.round(obj.reward * Math.max(0.2, q / 100))} ✨)`;
+          const bMult = (blindSearchMode && window._blindSolvedId === obj.id) ? 2 : 1;
+          capBtn.innerHTML = formatAsIcons(currentLang === 'en' ? `📸 Capture (+${Math.round(obj.reward * (q / 100) * bMult)} ✨)` : `📸 Снять кадр (+${Math.round(obj.reward * Math.max(0.2, q / 100) * bMult)} ✨)`);
         }
       } else {
-        if (guideEnabled) {
+        if (psBtn) psBtn.style.display = 'none';
+        if (blindSearchMode) {
+          banner.style.display = 'block';
+          banner.style.borderColor = 'rgba(168,85,247,0.45)';
+          banner.style.color = '#d8b4fe';
+          banner.innerHTML = formatAsIcons(currentLang === 'en' ? '🕵️ Blind Search (×2 ✨) • Find objects manually' : currentLang === 'ua' ? '🕵️ Сліпий пошук (×2 ✨) • Шукай вручну' : '🕵️ Слепой поиск (×2 ✨) • Ищи объекты вручную');
+        } else if (guideEnabled) {
           const nextObj = (window._pinnedCompassId && CELESTIAL_OBJECTS.find(o => o.id === window._pinnedCompassId)) || CELESTIAL_OBJECTS.find(o => o.reqTier <= sc.tier && !atlas[o.id]) || CELESTIAL_OBJECTS[0];
           banner.style.display = 'block';
           banner.style.borderColor = 'rgba(56,189,248,0.4)';
           banner.style.color = '#7dd3fc';
           const noc = getObjectCoords(nextObj);
-          banner.textContent = `🧭 ${nextObj.name[currentLang]}: Az ${noc.az.toFixed(1)}° / Alt ${noc.alt.toFixed(1)}°`;
+          banner.innerHTML = formatAsIcons(`🧭 ${nextObj.name[currentLang]}: Az ${noc.az.toFixed(1)}° / Alt ${noc.alt.toFixed(1)}°`);
         } else {
           banner.style.display = 'none';
         }
         capBtn.disabled = true;
-        capBtn.textContent = currentLang === 'en' ? '📸 Point at an object' : currentLang === 'ua' ? '📸 Наведи на об’єкт' : '📸 Наведи на объект';
+        capBtn.innerHTML = formatAsIcons(currentLang === 'en' ? '📸 Point at an object' : currentLang === 'ua' ? '📸 Наведи на об’єкт' : '📸 Наведи на объект');
       }
     }
 
     document.getElementById('focusSlider').addEventListener('input', e => {
       focusVal = parseInt(e.target.value, 10);
-      document.getElementById('focuserLabel').textContent = `🎯 ${currentLang === 'en' ? 'Focus' : 'Фокус'}: ${focusVal}%`;
+      document.getElementById('focuserLabel').innerHTML = formatAsIcons(`🎯 ${currentLang === 'en' ? 'Focus' : 'Фокус'}: ${focusVal}%`);
       updateScopeHUD();
     });
 
@@ -329,8 +400,8 @@
         return;
       }
       const { obj } = getNearestObjectInView();
-      if (!obj) { showToast('🎯 Наведи телескоп на объект!'); return; }
-      if (getScope().tier < obj.reqTier) { showToast(`🔒 Нужен телескоп Tier ${obj.reqTier}`); return; }
+      if (!obj) { showToast(currentLang === 'en' ? '🎯 Point telescope at an object!' : '🎯 Наведи телескоп на объект!'); return; }
+      if (getScope().tier < obj.reqTier) { showToast(currentLang === 'en' ? `🔒 Requires Tier ${obj.reqTier} telescope` : `🔒 Нужен телескоп Tier ${obj.reqTier}`); return; }
       lastPhotoTs = now;
       playShutterSound();
       const q = getFocusQuality(obj);
@@ -340,7 +411,15 @@
       const vcamBonus = (ownedOptics.includes('videocam') && videoCamActive) ? 1.45 : 1.0;
       const isStackedShot = window._stackedTargetId === obj.id && (Date.now() - (window._stackedAtMs || 0) < 45000);
       const stackBonus = isStackedShot ? 1.35 : 1.0;
-      const mult = Math.max(0.25, q / 100) * locBonus * vcamBonus * stackBonus * (uhcActive && (obj.isNebula || obj.isGalaxy) ? 1.35 : 1) * (isFirst ? 2.5 : 1) * magBonus;
+      const fObj = (typeof getFilter === 'function') ? getFilter() : { id: 'none' };
+      let filterBonus = 1.0;
+      if (fObj.id === 'moon_nd' && obj.id === 'moon') filterBonus = 1.25;
+      else if (fObj.id === 'uhc' && (obj.isNebula || obj.isGalaxy)) filterBonus = 1.35;
+      else if (fObj.id === 'halpha' && (obj.isNebula || obj.isGalaxy)) filterBonus = 1.50;
+      else if (fObj.id === 'solar' && (obj.id === 'sun' || activeEclipse)) filterBonus = 1.45;
+      const blindBonus = (blindSearchMode && window._blindSolvedId === obj.id) ? 2.0 : 1.0;
+      const phdBonus = (laptopViewMode && phdGuidingOn) ? 1.20 : 1.0;
+      const mult = Math.max(0.25, q / 100) * locBonus * vcamBonus * stackBonus * filterBonus * blindBonus * phdBonus * (isFirst ? 2.5 : 1) * magBonus;
       const earned = Math.round(obj.reward * mult);
       points += earned;
       window._lastShotEarned = earned;
@@ -351,10 +430,36 @@
         if (window._lapCaptureActive && typeof laptopCam !== 'undefined') {
           const prevRig = scopeRig.visible, prevGnd = groundGroup.visible;
           scopeRig.visible = false; groundGroup.visible = false;
+          const hiddenGlints = [];
+          if (laptopCam.fov < 18) {
+            Object.values(celestialMeshes).forEach(cm => {
+              if (cm.userData && cm.userData.glintSprite && cm.userData.glintSprite.visible) {
+                cm.userData.glintSprite.visible = false;
+                hiddenGlints.push(cm.userData.glintSprite);
+              }
+            });
+          }
+          const hiddenDsoChildren = [];
+          Object.values(celestialMeshes).forEach(grp => {
+            const oRef = grp.userData && grp.userData.objRef;
+            if (oRef && (oRef.isGalaxy || oRef.isNebula || oRef.isBlackHole || oRef.isCluster)) {
+              const glintSp = grp.userData.glintSprite;
+              grp.children.forEach(ch => {
+                if (ch !== glintSp && !ch.visible) {
+                  ch.visible = true;
+                  hiddenDsoChildren.push(ch);
+                }
+              });
+            }
+          });
           if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(1.0);
+          if (typeof applyFovStarSizing === 'function') applyFovStarSizing(laptopCam.fov);
           renderer.setRenderTarget(null);
           renderer.render(scene, laptopCam);
+          if (typeof applyFovStarSizing === 'function') applyFovStarSizing(camera.fov);
           if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
+          hiddenDsoChildren.forEach(ch => { ch.visible = false; });
+          hiddenGlints.forEach(sp => { sp.visible = true; });
           scopeRig.visible = prevRig; groundGroup.visible = prevGnd;
         } else {
           renderer.render(scene, camera);
@@ -383,8 +488,19 @@
       saveState();
       syncLeaderboard();
       updateAllUI();
-      showToast(`${isFirst ? '🌟 Открытие! ' : '📸 '}${obj.name[currentLang]} (${q}%) +${earned} ✨`);
+      showToast(`${isFirst ? (currentLang === 'en' ? '🌟 Discovery! ' : '🌟 Открытие! ') : '📸 '}${obj.name[currentLang]} (${q}%) +${earned} ✨`);
       if (obj.isCluster) markQuestDone('q_cluster');
+      if (typeof unlockAchievement === 'function') {
+        unlockAchievement('ach_first');
+        if (obj.id === 'moon' && q >= 85) unlockAchievement('ach_moon');
+        if (obj.id === 'saturn' && getMagnification() >= 60) unlockAchievement('ach_saturn');
+        if (obj.id === 'jupiter' && q >= 80) unlockAchievement('ach_jupiter');
+        if (obj.id === 'iss') unlockAchievement('ach_iss');
+        if (obj.id === 'comet') unlockAchievement('ach_comet');
+        if (activeEclipse) unlockAchievement('ach_eclipse');
+        if (fObj.id !== 'none') unlockAchievement('ach_filter');
+        if (Object.keys(atlas).length >= 15) unlockAchievement('ach_atlas15');
+      }
       const curH = getCurrentSkyTimeHours();
       if ((curH >= 5.0 && curH <= 8.0) || (curH >= 17.5 && curH <= 20.5)) markQuestDone('q_twilight');
       if (!obj.isNebula && !obj.isGalaxy && !obj.isCluster && !obj.isBlackHole && obj.id !== 'moon' && getMagnification() >= 60) markQuestDone('q_planet60');
@@ -455,6 +571,83 @@
         src.start();
       } catch {}
     }
+    function playChimeSound() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          const t0 = ctx.currentTime + idx * 0.08;
+          osc.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(0.08, t0 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t0); osc.stop(t0 + 0.25);
+        });
+      } catch {}
+    }
+    let _motorOsc = null, _motorGain = null, _ambGain = null, _ambNode = null, _ambLoc = '';
+    function updateMotorAndAmbientAudio() {
+      if (!soundEnabled || document.hidden) {
+        if (_motorGain && _sharedAudioCtx) { try { _motorGain.gain.setTargetAtTime(0.0001, _sharedAudioCtx.currentTime, 0.05); } catch {} }
+        if (_ambGain && _sharedAudioCtx) { try { _ambGain.gain.setTargetAtTime(0.0001, _sharedAudioCtx.currentTime, 0.15); } catch {} }
+        return;
+      }
+      if (!_sharedAudioCtx || _sharedAudioCtx.state !== 'running') return;
+      const ctx = _sharedAudioCtx;
+      // GoTo stepper hum
+      try {
+        if (isGoToSlewing) {
+          if (!_motorOsc) {
+            _motorOsc = ctx.createOscillator();
+            _motorGain = ctx.createGain();
+            _motorOsc.type = 'sawtooth';
+            _motorOsc.frequency.value = 112;
+            const lpf = ctx.createBiquadFilter();
+            lpf.type = 'lowpass';
+            lpf.frequency.value = 340;
+            _motorGain.gain.value = 0.0001;
+            _motorOsc.connect(lpf); lpf.connect(_motorGain); _motorGain.connect(ctx.destination);
+            _motorOsc.start();
+          }
+          _motorGain.gain.setTargetAtTime(0.028, ctx.currentTime, 0.08);
+        } else if (_motorGain) {
+          _motorGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
+        }
+      } catch {}
+      // Subtle ambient night breeze (meadow / mountain / balcony; silent in orbit)
+      try {
+        const locId = (typeof equippedLocation === 'string') ? equippedLocation : 'meadow';
+        const targetAmb = (locId === 'orbit') ? 0.0001 : (locId === 'balcony' ? 0.012 : 0.018);
+        if (!_ambNode) {
+          const bufLen = ctx.sampleRate * 2;
+          const nBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const ch = nBuf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < bufLen; i++) {
+            const white = Math.random() * 2 - 1;
+            last = (last + 0.02 * white) / 1.02;
+            ch[i] = last * 1.8;
+          }
+          _ambNode = ctx.createBufferSource();
+          _ambNode.buffer = nBuf;
+          _ambNode.loop = true;
+          const bq = ctx.createBiquadFilter();
+          bq.type = 'lowpass';
+          bq.frequency.value = 380;
+          _ambGain = ctx.createGain();
+          _ambGain.gain.value = 0.0001;
+          _ambNode.connect(bq); bq.connect(_ambGain); _ambGain.connect(ctx.destination);
+          _ambNode.start();
+        }
+        if (_ambLoc !== locId) _ambLoc = locId;
+        _ambGain.gain.setTargetAtTime(targetAmb, ctx.currentTime, 0.35);
+      } catch {}
+    }
 
     function playOpticSwapAnim(oldLabel, newLabel, showBarlow, captionText, onDone) {
       if (isSwappingOptic) return;
@@ -492,7 +685,7 @@
           focusVal = Math.max(5, Math.min(95, focusVal + (Math.random() > 0.5 ? 7 : -7)));
           const fSlider = document.getElementById('focusSlider');
           if (fSlider) fSlider.value = focusVal;
-          document.getElementById('focuserLabel').textContent = `🎯 ${currentLang === 'en' ? 'Focus' : 'Фокус'}: ${focusVal}%`;
+          document.getElementById('focuserLabel').innerHTML = formatAsIcons(`🎯 ${currentLang === 'en' ? 'Focus' : 'Фокус'}: ${focusVal}%`);
           isSwappingOptic = false;
           updateAllUI();
         }, 360);
@@ -502,22 +695,22 @@
     function renderEyepieceBar() {
       const bar = document.getElementById('eyepieceBar');
       const curTier = getScope().tier || 1;
-      bar.innerHTML = EYEPIECES.filter(e => !e.isBarlow && !e.isFilter && !e.isGear && (!e.adminOnly || isOwnerAdmin())).map(ep => {
+      bar.innerHTML = formatAsIcons(EYEPIECES.filter(e => !e.isBarlow && !e.isFilter && !e.isGear && (!e.adminOnly || isOwnerAdmin())).map(ep => {
         const owned = ownedOptics.includes(ep.id);
         const tierOk = curTier >= (ep.minTier || 1);
         const active = equippedEp === ep.id && tierOk;
         const locked = !owned || !tierOk;
         return `<button class="ep-btn ${active ? 'active' : ''} ${locked ? 'locked' : ''}" data-ep="${ep.id}">${ep.label}${locked ? ' 🔒' : ''}</button>`;
-      }).join('');
+      }).join(''));
       bar.querySelectorAll('[data-ep]').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.ep;
           const epObj = EYEPIECES.find(e => e.id === id);
           const reqTier = (epObj && epObj.minTier) || 1;
           if ((getScope().tier || 1) < reqTier) {
-            return showToast(`🔒 ${epObj.label} только для мощных телескопов (${reqTier >= 6 ? 'от Добсон 600 / RC 800' : 'от Астрограф 350+'})`);
+            return showToast(currentLang === 'en' ? `🔒 ${epObj.label} requires a larger telescope (Tier ${reqTier}+)` : `🔒 ${epObj.label} только для мощных телескопов (${reqTier >= 6 ? 'от Добсон 600 / RC 800' : 'от Астрограф 350+'})`);
           }
-          if (!ownedOptics.includes(id)) return showToast('🔒 Купи этот окуляр в «Оптике»');
+          if (!ownedOptics.includes(id)) return showToast(currentLang === 'en' ? '🔒 Buy this eyepiece in Optics' : '🔒 Купи этот окуляр в «Оптике»');
           if (isSwappingOptic || (equippedEp === id && !finderMode)) return;
           const oldLbl = getEp().label;
           const newLbl = (EYEPIECES.find(e => e.id === id) || {}).label || id;
@@ -535,35 +728,39 @@
       const bf = getBarlowFactor();
       bBtn.classList.toggle('active', bf > 1);
       if (ownedBarlows.length === 0) {
-        bBtn.textContent = '🔒 Барлоу';
+        bBtn.innerHTML = formatAsIcons(currentLang === 'en' ? '🔒 Barlow' : '🔒 Барлоу');
       } else if (bf > 1) {
-        bBtn.textContent = `${bf}x Барлоу: ВКЛ`;
+        bBtn.textContent = currentLang === 'en' ? `${bf}x Barlow: ON` : `${bf}x Барлоу: ВКЛ`;
       } else {
-        bBtn.textContent = 'Барлоу: ВЫКЛ';
+        bBtn.textContent = currentLang === 'en' ? 'Barlow: OFF' : 'Барлоу: ВЫКЛ';
       }
       const vBtn = document.getElementById('toggleVideoEpBtn');
       if (vBtn) {
         const ownV = ownedOptics.includes('videocam');
         vBtn.classList.toggle('active', ownV && videoCamActive);
-        vBtn.textContent = ownV ? (videoCamActive ? '📹 Видео-окуляр: ВКЛ' : '📹 Видео-окуляр: ВЫКЛ') : '🔒 Видео-окуляр';
+        vBtn.innerHTML = formatAsIcons(currentLang === 'en'
+          ? (ownV ? (videoCamActive ? '📹 CMOS Cam: ON' : '📹 CMOS Cam: OFF') : '🔒 CMOS Cam')
+          : (ownV ? (videoCamActive ? '📹 Видео-окуляр: ВКЛ' : '📹 Видео-окуляр: ВЫКЛ') : '🔒 Видео-окуляр'));
       }
       const gBtn = document.getElementById('openGoToBtn');
       if (gBtn) {
         const ownG = ownedOptics.includes('goto_mount');
         gBtn.classList.toggle('active', ownG);
-        gBtn.textContent = ownG ? '🎯 Автонаводка GoTo' : '🔒 Автонаводка GoTo';
+        gBtn.innerHTML = formatAsIcons(currentLang === 'en'
+          ? (ownG ? '🎯 GoTo Slewing' : '🔒 GoTo Slewing')
+          : (ownG ? '🎯 Автонаводка GoTo' : '🔒 Автонаводка GoTo'));
       }
     }
 
     function renderShop() {
       const el = document.getElementById('shopContent');
       const adSt = getAdLimitState();
-      const adBtnLabel = adSt.remaining <= 0 ? 'Лимит 5/5' : (adSt.cdLeft > 0 ? fmtAdCd(adSt.cdLeft) : '+1 500 ✨');
+      const adBtnLabel = adSt.remaining <= 0 ? (currentLang === 'en' ? 'Limit 5/5' : 'Лимит 5/5') : (adSt.cdLeft > 0 ? fmtAdCd(adSt.cdLeft) : '+1 500 ✨');
       const adShopHtml = isRewardAdReady() ? `
         <div class="card item-row" style="border-color:rgba(250,204,21,0.45);background:linear-gradient(135deg,rgba(234,179,8,0.12),rgba(15,23,42,0.88));margin-bottom:10px;">
           <div>
-            <div style="font-weight:900;font-size:13px;color:#fde047;">🎬 Бонус за просмотр рекламы</div>
-            <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">+1 500 ✨ • Осталось сегодня: ${adSt.remaining}/5 (кд 5 мин)</div>
+            <div style="font-weight:900;font-size:13px;color:#fde047;">${currentLang === 'en' ? '🎬 Watch Ad Bonus' : '🎬 Бонус за просмотр рекламы'}</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">+1 500 ✨ • ${currentLang === 'en' ? `Remaining today: ${adSt.remaining}/5 (5m cd)` : `Осталось сегодня: ${adSt.remaining}/5 (кд 5 мин)`}</div>
           </div>
           <button class="buy-btn" id="watchShopAdBtn" ${!adSt.canWatch ? 'disabled' : ''}>${adBtnLabel}</button>
         </div>
@@ -591,15 +788,25 @@
           : owned
             ? `<button class="buy-btn" data-eqscope="${s.id}">${currentLang === 'en' ? 'Equip' : 'Выбрать'}</button>`
             : !tripodOk
-              ? `<button class="buy-btn" disabled>🔒 Штатив T${s.tier}</button>`
+              ? `<button class="buy-btn" disabled>🔒 ${currentLang === 'en' ? 'Mount' : 'Штатив'} T${s.tier}</button>`
               : `<button class="buy-btn" data-buyscope="${s.id}" ${points < s.cost ? 'disabled' : ''}>${s.cost.toLocaleString('ru-RU')} ✨</button>`;
-        const reqNote = (!owned && !tripodOk) ? `<div style="font-size:10.5px;color:#fca5a5;margin-top:3px;">🔒 Требуется: ${reqTripod.name[currentLang]}</div>` : '';
+        const reqNote = (!owned && !tripodOk) ? `<div style="font-size:10.5px;color:#fca5a5;margin-top:3px;">🔒 ${currentLang === 'en' ? 'Requires' : 'Требуется'}: ${reqTripod.name[currentLang]}</div>` : '';
         const admStyle = s.adminOnly ? 'border-color:rgba(168,85,247,0.55);background:linear-gradient(135deg,rgba(147,51,234,0.16),rgba(15,23,42,0.9));' : '';
         return `<div class="card item-row" style="${admStyle}"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div>${reqNote}</div>${btn}</div>`;
       }).join('');
 
       const maxOwnedTier = ownedScopes.reduce((mx, sid) => Math.max(mx, (TELESCOPES.find(t => t.id === sid) || {}).tier || 1), 1);
-      const opHtml = EYEPIECES.filter(e => (e.cost > 0 || (e.adminOnly && isOwnerAdmin())) && !e.isGear).map(op => {
+      const fwHtml = (typeof ASTRO_FILTERS !== 'undefined' ? ASTRO_FILTERS : []).map(fl => {
+        const owned = isFilterOwned(fl.id);
+        const eq = getFilter().id === fl.id;
+        const btn = eq
+          ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Equipped' : 'Выбран'}</button>`
+          : owned
+            ? `<button class="buy-btn" data-eqfilter="${fl.id}">${currentLang === 'en' ? 'Equip' : 'Выбрать'}</button>`
+            : `<button class="buy-btn" data-buyfilter="${fl.id}" ${points < fl.cost ? 'disabled' : ''}>${fl.cost.toLocaleString('ru-RU')} ✨</button>`;
+        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">${asIco(fl.icon || 'filter', 15)} ${fl.label[currentLang] || fl.label.ru}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${fl.desc[currentLang] || fl.desc.ru}</div></div>${btn}</div>`;
+      }).join('');
+      const opHtml = EYEPIECES.filter(e => (e.cost > 0 || (e.adminOnly && isOwnerAdmin())) && !e.isGear && !e.isFilter).map(op => {
         const owned = ownedOptics.includes(op.id);
         const reqTier = op.minTier || 1;
         const tierOk = maxOwnedTier >= reqTier;
@@ -608,10 +815,10 @@
           : !tierOk
             ? `<button class="buy-btn" disabled>🔒 Tier ${reqTier}+</button>`
             : `<button class="buy-btn" data-buyop="${op.id}" ${points < op.cost ? 'disabled' : ''}>${op.cost} ✨</button>`;
-        const tierNote = reqTier >= 6 ? ' • Только для Tier 6 (Добсон 600 / RC 800)' : reqTier >= 5 ? ' • Только для Tier 5+ (от Астрограф 350)' : '';
-        const desc = op.isBarlow ? `${op.factor}x увеличение к любому окуляру` : op.isFilter ? '+35% к награде за туманности и галактики' : (op.focal >= 40 ? `Широкоугольный ${op.label} — широкий обзор неба${tierNote}` : `Фокусное ${op.label} — больше зум`);
+        const tierNote = currentLang === 'en' ? (reqTier >= 6 ? ' • Tier 6+ only (Dobson 600 / RC 800)' : reqTier >= 5 ? ' • Tier 5+ only (Astrograph 350+)' : '') : (reqTier >= 6 ? ' • Только для Tier 6 (Добсон 600 / RC 800)' : reqTier >= 5 ? ' • Только для Tier 5+ (от Астрограф 350)' : '');
+        const desc = currentLang === 'en' ? (op.isBarlow ? `${op.factor}x magnification for any eyepiece` : op.isFilter ? '+35% reward for nebulae & galaxies' : (op.focal >= 40 ? `Wide-field ${op.label} — wider sky view${tierNote}` : `Focal ${op.label} — higher zoom${tierNote}`)) : (op.isBarlow ? `${op.factor}x увеличение к любому окуляру` : op.isFilter ? '+35% к награде за туманности и галактики' : (op.focal >= 40 ? `Широкоугольный ${op.label} — широкий обзор неба${tierNote}` : `Фокусное ${op.label} — больше зум`));
         const admOpStyle = op.adminOnly ? 'border-color:rgba(168,85,247,0.55);background:linear-gradient(135deg,rgba(147,51,234,0.16),rgba(15,23,42,0.9));' : '';
-        return `<div class="card item-row" style="${admOpStyle}"><div><div style="font-weight:800;font-size:13px;">🔍 ${op.label}${op.adminOnly ? ' [Admin]' : ''}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${desc}</div></div>${btn}</div>`;
+        return `<div class="card item-row" style="${admOpStyle}"><div><div style="font-weight:800;font-size:13px;">${asIco(op.icon || 'eyepiece', 15)} ${op.label}${op.adminOnly ? ' [Admin]' : ''}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${desc}</div></div>${btn}</div>`;
       }).join('');
 
       const locHtml = LOCATIONS.map(loc => {
@@ -625,11 +832,14 @@
         return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">📍 ${loc.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${loc.desc[currentLang]}</div></div>${btn}</div>`;
       }).join('');
 
-      el.innerHTML = adShopHtml + `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#38bdf8;">🦾 Штативы и монтировки</div>${trHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#7dd3fc;">🔭 Телескопы</div>${scHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">🔍 Окуляры и фильтры</div>${opHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#f472b6;">💻 Астрофото и автоматика (CMOS, Ноутбук, GoTo)</div>${EYEPIECES.filter(e => e.isGear).map(op => {
+      const shT = currentLang === 'en' ? ['🦾 Tripods & Mounts', '🔭 Telescopes', '🔍 Eyepieces & Filters', '💻 Astrophotography & Automation (CMOS, Laptop, GoTo)', '🌍 Observation Sites'] : ['🦾 Штативы и монтировки', '🔭 Телескопы', '🔍 Окуляры и фильтры', '💻 Астрофото и автоматика (CMOS, Ноутбук, GoTo)', '🌍 Локации наблюдения'];
+      el.innerHTML = formatAsIcons(adShopHtml + `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#38bdf8;">${shT[0]}</div>${trHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#7dd3fc;">${shT[1]}</div>${scHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">${shT[2]}</div>${opHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#34d399;">${currentLang === 'en' ? '🎨 Filter Wheel' : currentLang === 'ua' ? '🎨 Колесо фільтрів' : '🎨 Колесо астрофильтров'}</div>${fwHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#f472b6;">${shT[3]}</div>${EYEPIECES.filter(e => e.isGear).map(op => {
         const owned = ownedOptics.includes(op.id);
         const btn = owned ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Owned' : 'Куплено'}</button>` : `<button class="buy-btn" data-buyop="${op.id}" ${points < op.cost ? 'disabled' : ''}>${op.cost} ✨</button>`;
-        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">${op.label}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${op.desc}</div></div>${btn}</div>`;
-      }).join('')}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#4ade80;">🌍 Локации наблюдения</div>${locHtml}`;
+        const opLbl = (op.labelI18n && op.labelI18n[currentLang]) || op.label;
+        const opDesc = (op.desc && typeof op.desc === 'object') ? (op.desc[currentLang] || op.desc.en || op.desc.ru) : op.desc;
+        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">${asIco(op.icon || 'eyepiece', 15)} ${opLbl}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${opDesc}</div></div>${btn}</div>`;
+      }).join('')}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#4ade80;">${shT[4]}</div>${locHtml}`);
 
       const shopAdBtn = document.getElementById('watchShopAdBtn');
       if (shopAdBtn) {
@@ -640,7 +850,7 @@
             syncLeaderboard();
             updateAllUI();
             triggerHaptic('success');
-            showToast('🎬 Награда получена: +1 500 ✨!');
+            showToast(currentLang === 'en' ? '🎬 Reward claimed: +1 500 ✨!' : '🎬 Награда получена: +1 500 ✨!');
           });
         });
       }
@@ -651,34 +861,35 @@
         if (!ownedTripods.includes(tr.id)) ownedTripods.push(tr.id);
         equippedTripod = tr.id;
         saveState(); updateAllUI();
-        showToast(`🦾 Куплен штатив: ${tr.name[currentLang]}`);
+        showToast(currentLang === 'en' ? `🦾 Bought mount: ${tr.name[currentLang]}` : `🦾 Куплен штатив: ${tr.name[currentLang]}`);
       }));
       el.querySelectorAll('[data-eqtripod]').forEach(b => b.addEventListener('click', () => {
         equippedTripod = b.dataset.eqtripod;
         scopeAlt = clampScopeAlt(scopeAlt);
         saveState(); updateAllUI();
-        showToast(`🦾 Установлен: ${getTripod().name[currentLang]}`);
+        showToast(currentLang === 'en' ? `🦾 Equipped: ${getTripod().name[currentLang]}` : `🦾 Установлен: ${getTripod().name[currentLang]}`);
       }));
       el.querySelectorAll('[data-buyscope]').forEach(b => b.addEventListener('click', () => {
         const s = TELESCOPES.find(x => x.id === b.dataset.buyscope);
         if (!s || (s.adminOnly && !isOwnerAdmin())) return;
         if (!s.adminOnly && getMaxTripodTier() < s.tier) {
           const reqTr = TRIPODS.find(t => t.tier === s.tier);
-          return showToast(`🔒 Сначала купи штатив: ${reqTr ? reqTr.name[currentLang] : 'Tier ' + s.tier}`);
+          return showToast(currentLang === 'en' ? `🔒 Buy mount first: ${reqTr ? reqTr.name[currentLang] : 'Tier ' + s.tier}` : `🔒 Сначала купи штатив: ${reqTr ? reqTr.name[currentLang] : 'Tier ' + s.tier}`);
         }
         if (points < s.cost) return;
         points -= s.cost;
         ownedScopes.push(s.id);
         equippedScope = s.id;
+        if (s.tier >= 5 && typeof unlockAchievement === 'function') unlockAchievement('ach_tier5');
         saveState(); updateAllUI();
-        showToast(`🔭 Куплено: ${s.name[currentLang]}`);
+        showToast(currentLang === 'en' ? `🔭 Purchased: ${s.name[currentLang]}` : `🔭 Куплено: ${s.name[currentLang]}`);
       }));
       el.querySelectorAll('[data-eqscope]').forEach(b => b.addEventListener('click', () => {
         equippedScope = b.dataset.eqscope;
         const curEpObj = getEp();
         if ((getScope().tier || 1) < (curEpObj.minTier || 1)) {
           equippedEp = 'ep25';
-          showToast(`ℹ️ ${curEpObj.label} не подходит к этому телескопу — выбран 25mm`);
+          showToast(currentLang === 'en' ? `ℹ️ ${curEpObj.label} incompatible with this scope — switched to 25mm` : `ℹ️ ${curEpObj.label} не подходит к этому телескопу — выбран 25mm`);
         }
         saveState(); updateAllUI();
       }));
@@ -688,28 +899,47 @@
         points -= loc.cost;
         ownedLocations.push(loc.id);
         equippedLocation = loc.id;
+        if (loc.id === 'orbit' && typeof unlockAchievement === 'function') unlockAchievement('ach_l2');
         buildEnvironment();
         saveState(); updateAllUI();
-        showToast(`📍 Локация: ${loc.name[currentLang]}`);
+        showToast(currentLang === 'en' ? `📍 Site unlocked: ${loc.name[currentLang]}` : `📍 Локация: ${loc.name[currentLang]}`);
       }));
       el.querySelectorAll('[data-eqloc]').forEach(b => b.addEventListener('click', () => {
         equippedLocation = b.dataset.eqloc;
+        if (equippedLocation === 'orbit' && typeof unlockAchievement === 'function') unlockAchievement('ach_l2');
         buildEnvironment();
         saveState(); updateAllUI();
-        showToast(`📍 Перемещено: ${getLocation().name[currentLang]}`);
+        showToast(currentLang === 'en' ? `📍 Travelled to: ${getLocation().name[currentLang]}` : `📍 Перемещено: ${getLocation().name[currentLang]}`);
+      }));
+      el.querySelectorAll('[data-buyfilter]').forEach(b => b.addEventListener('click', () => {
+        const fl = ASTRO_FILTERS.find(x => x.id === b.dataset.buyfilter);
+        if (!fl || points < fl.cost) return;
+        points -= fl.cost;
+        if (!ownedOptics.includes(fl.id)) ownedOptics.push(fl.id);
+        equippedFilter = fl.id;
+        playMechClick(320, 0.05);
+        saveState(); updateAllUI();
+        showToast((currentLang === 'en' ? '🎨 Equipped: ' : '🎨 Установлен фильтр: ') + (fl.label[currentLang] || fl.label.ru));
+      }));
+      el.querySelectorAll('[data-eqfilter]').forEach(b => b.addEventListener('click', () => {
+        equippedFilter = b.dataset.eqfilter;
+        playMechClick(300, 0.045);
+        saveState(); updateAllUI();
+        const fl = getFilter();
+        showToast((currentLang === 'en' ? '🎨 Filter: ' : '🎨 Фильтр: ') + (fl.label[currentLang] || fl.label.ru));
       }));
       el.querySelectorAll('[data-buyop]').forEach(b => b.addEventListener('click', () => {
         const op = EYEPIECES.find(x => x.id === b.dataset.buyop);
         if (!op || points < op.cost) return;
         const reqT = op.minTier || 1;
         const maxT = ownedScopes.reduce((mx, sid) => Math.max(mx, (TELESCOPES.find(t => t.id === sid) || {}).tier || 1), 1);
-        if (maxT < reqT) return showToast(`🔒 Нужен телескоп Tier ${reqT}+`);
+        if (maxT < reqT) return showToast(currentLang === 'en' ? `🔒 Requires Tier ${reqT}+ telescope` : `🔒 Нужен телескоп Tier ${reqT}+`);
         points -= op.cost;
         ownedOptics.push(op.id);
         if (op.isFilter) uhcActive = true;
         if (op.id === 'videocam') videoCamActive = true;
         saveState(); updateAllUI();
-        showToast(`🔍 Куплено: ${op.label}`);
+        showToast(currentLang === 'en' ? `🔍 Purchased: ${(op.labelI18n && op.labelI18n.en) || op.label}` : `🔍 Куплено: ${op.label}`);
       }));
     }
 
@@ -717,16 +947,16 @@
       const el = document.getElementById('atlasContent');
       const found = Object.keys(atlas).length;
       const questsHtml = `<div class="card" style="border-color:rgba(250,204,21,0.35);">
-        <div style="font-weight:900;font-size:13px;color:#fde68a;margin-bottom:6px;">📋 Ежедневные задания</div>` +
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:900;font-size:13px;color:#fde68a;">${currentLang === 'en' ? '📋 Daily Quests' : '📋 Ежедневные задания'}</span><button class="q-btn" id="openAchAtlasBtn" style="padding:4px 9px;font-size:11px;border-color:rgba(244,114,182,0.5);color:#f9a8d4;">🏅 ${Object.keys(unlockedAch || {}).length}/${typeof ACHIEVEMENTS !== "undefined" ? ACHIEVEMENTS.length : 15}</button></div>` +
         DAILY_QUEST_POOL.map(q => {
           const st = questProgress[q.id] || {};
           const btnHtml = st.claimed
-            ? `<span style="font-size:11px;color:#4ade80;font-weight:800;">✅ Получено</span>`
+            ? `<span style="font-size:11px;color:#4ade80;font-weight:800;">${currentLang === 'en' ? '✅ Claimed' : '✅ Получено'}</span>`
             : st.done
             ? `<button class="q-btn" data-claim-quest="${q.id}" style="padding:4px 9px;font-size:11px;border-color:#facc15;color:#fde047;">🎁 +${q.reward} ✨</button>`
             : `<span style="font-size:11px;color:#94a3b8;">+${q.reward} ✨</span>`;
           return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid rgba(255,255,255,0.06);">
-            <span style="font-size:11.5px;color:${st.done ? '#e2e8f0' : '#94a3b8'};">${st.done ? '✅ ' : '▫️ '}${q.title[currentLang]}</span>
+            <span style="font-size:11.5px;color:${st.done ? '#e2e8f0' : '#94a3b8'};">${st.done ? asIco('check', 13) + ' ' : '<svg class="as-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg> '}${q.title[currentLang]}</span>
             ${btnHtml}
           </div>`;
         }).join('') + `</div>`;
@@ -736,7 +966,7 @@
                 <div style="font-weight:800;font-size:11px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
                 <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${p.mag}× • ${p.q}%</div>
                 <div style="display:flex;gap:4px;margin-top:5px;">
-                  <button class="q-btn" data-dl-photo="${idx}" style="flex:1;padding:3px 4px;font-size:10px;">💾 Скачать</button>
+                  <button class="q-btn" data-dl-photo="${idx}" style="flex:1;padding:3px 4px;font-size:10px;">${currentLang === 'en' ? '💾 Save' : '💾 Скачать'}</button>
                   <button class="q-btn" data-del-photo="${idx}" style="flex:0 0 auto;padding:3px 6px;font-size:10px;color:#fda4af;">🗑️</button>
                 </div>
               </div>
@@ -744,14 +974,14 @@
       const recentPhotos = photoAlbum.slice(0, 2);
       const albumHtml = `<div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-weight:900;font-size:13px;color:#7dd3fc;">📸 Фотоальбом (${photoAlbum.length})</span>
-          ${photoAlbum.length ? '<span style="font-size:10.5px;color:#94a3b8;">2 последних</span>' : ''}
+          <span style="font-weight:900;font-size:13px;color:#7dd3fc;">${currentLang === 'en' ? `📸 Photo Album (${photoAlbum.length})` : `📸 Фотоальбом (${photoAlbum.length})`}</span>
+          ${photoAlbum.length ? `<span style="font-size:10.5px;color:#94a3b8;">${currentLang === 'en' ? 'Latest 2' : '2 последних'}</span>` : ''}
         </div>` +
         (photoAlbum.length === 0
-          ? `<div style="font-size:11.5px;color:#94a3b8;">Пока пусто — сделайте снимок в телескопе или на ноутбуке!</div>`
+          ? `<div style="font-size:11.5px;color:#94a3b8;">${currentLang === 'en' ? 'Empty yet — capture a photo through the telescope or laptop!' : 'Пока пусто — сделайте снимок в телескопе или на ноутбуке!'}</div>`
           : `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">` + renderAlbumCards(recentPhotos) + `</div>` +
-            (photoAlbum.length > 2 ? `<button class="q-btn" id="openFullAlbumBtn" style="width:100%;margin-top:8px;padding:7px;font-size:11.5px;color:#7dd3fc;border-color:rgba(56,189,248,0.35);">🖼️ Посмотреть все (${photoAlbum.length})</button>` : '')) + `</div>`;
-      el.innerHTML = questsHtml + albumHtml + `<div class="card" style="font-weight:800;font-size:13px;color:#7dd3fc;">🌌 Открыто объектов: ${found} / ${CELESTIAL_OBJECTS.length}</div>` +
+            (photoAlbum.length > 2 ? `<button class="q-btn" id="openFullAlbumBtn" style="width:100%;margin-top:8px;padding:7px;font-size:11.5px;color:#7dd3fc;border-color:rgba(56,189,248,0.35);">${currentLang === 'en' ? `🖼️ View All (${photoAlbum.length})` : `🖼️ Посмотреть все (${photoAlbum.length})`}</button>` : '')) + `</div>`;
+      el.innerHTML = formatAsIcons(questsHtml + albumHtml + `<div class="card" style="font-weight:800;font-size:13px;color:#7dd3fc;">${currentLang === 'en' ? `🌌 Objects Discovered: ${found} / ${CELESTIAL_OBJECTS.length}` : `🌌 Открыто объектов: ${found} / ${CELESTIAL_OBJECTS.length}`}</div>` +
         CELESTIAL_OBJECTS.map(obj => {
           const rec = atlas[obj.id];
           const oc = getObjectCoords(obj);
@@ -759,15 +989,15 @@
           return `<div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <div style="font-weight:800;font-size:13px;">${rec ? '✅' : '🔒'} ${obj.name[currentLang]}</div>
-              <span style="font-size:11px;color:${rec ? '#4ade80' : '#94a3b8'};font-weight:800;">${rec ? `Фокус ${rec.bestQ}%` : `Tier ${obj.reqTier}`}</span>
+              <span style="font-size:11px;color:${rec ? '#4ade80' : '#94a3b8'};font-weight:800;">${rec ? `${currentLang === 'en' ? 'Focus' : 'Фокус'} ${rec.bestQ}%` : `Tier ${obj.reqTier}`}</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px;gap:8px;">
               <span style="font-size:11.5px;color:#7dd3fc;font-weight:700;">🧭 Az ${oc.az.toFixed(1)}° • Alt ${oc.alt.toFixed(1)}°</span>
-              <button class="q-btn" data-pin-compass="${obj.id}" style="padding:3px 8px;font-size:10.5px;${isPinned ? 'border-color:#38bdf8;color:#7dd3fc;' : ''}">${isPinned ? '📍 В компасе' : '🧭 В компас'}</button>
+              <button class="q-btn" data-pin-compass="${obj.id}" style="padding:3px 8px;font-size:10.5px;${isPinned ? 'border-color:#38bdf8;color:#7dd3fc;' : ''}">${currentLang === 'en' ? (isPinned ? '📍 Pinned' : '🧭 Pin') : (isPinned ? '📍 В компасе' : '🧭 В компас')}</button>
             </div>
             <div style="font-size:11px;color:#94a3b8;margin-top:5px;">${obj.fact[currentLang]}</div>
           </div>`;
-        }).join('');
+        }).join(''));
     }
     function renderFullAlbumModal() {
       const cnt = document.getElementById('fullAlbumCount');
@@ -805,7 +1035,7 @@
         const item = photoAlbum[idx];
         if (item && item.img) {
           const a = document.createElement('a'); a.href = item.img; a.download = `agentscope_${item.id}_${item.mag}x.jpg`; a.click();
-          showToast('💾 Кадр сохранён!');
+          showToast(currentLang === 'en' ? '💾 Photo saved!' : '💾 Кадр сохранён!');
         }
       }
     });
@@ -849,7 +1079,7 @@
           saveState();
           updateAllUI();
           renderAtlas();
-          showToast(`🎁 Награда получена: +${q.reward} ✨`);
+          showToast(currentLang === 'en' ? `🎁 Reward claimed: +${q.reward} ✨` : `🎁 Награда получена: +${q.reward} ✨`);
         }
         return;
       }
@@ -861,7 +1091,7 @@
         guideEnabled = true;
         saveState();
         const obj = CELESTIAL_OBJECTS.find(o => o.id === id);
-        if (obj) showToast(`🧭 ${obj.name[currentLang]} закреплён в компасе`);
+        if (obj) showToast(currentLang === 'en' ? `🧭 ${obj.name[currentLang]} pinned to compass` : `🧭 ${obj.name[currentLang]} закреплён в компасе`);
         document.querySelector('.nav-btn[data-tab="scope"]').click();
       }
       updateScopeHUD();
@@ -869,17 +1099,17 @@
     });
 
     function renderAbout() {
-      document.getElementById('aboutContent').innerHTML = `
+      document.getElementById('aboutContent').innerHTML = formatAsIcons(`
         <div class="card">
           <div style="font-weight:900;font-size:14px;">ℹ️ AgentScope 3D (v${APP_VERSION})</div>
-          <div style="font-size:11.5px;color:#7dd3fc;margin-top:3px;">🕒 Обновлено: ${LAST_UPDATED_AT}</div>
+          <div style="font-size:11.5px;color:#7dd3fc;margin-top:3px;">🕒 ${currentLang === 'en' ? 'Updated' : 'Обновлено'}: ${LAST_UPDATED_AT}</div>
           <div style="display:flex;gap:8px;margin-top:10px;">
-            <button class="q-btn" id="openIdeaBtn" style="flex:1;padding:8px;font-size:12px;">💡 Идеи</button>
-            <button class="q-btn" id="openBugBtn" style="flex:1;padding:8px;font-size:12px;color:#fca5a5;border-color:rgba(239,68,68,0.35);">🐞 Баги / проблемы</button>
+            <button class="q-btn" id="openIdeaBtn" style="flex:1;padding:8px;font-size:12px;">${currentLang === 'en' ? '💡 Ideas' : '💡 Идеи'}</button>
+            <button class="q-btn" id="openBugBtn" style="flex:1;padding:8px;font-size:12px;color:#fca5a5;border-color:rgba(239,68,68,0.35);">${currentLang === 'en' ? '🐞 Bugs / Issues' : '🐞 Баги / проблемы'}</button>
           </div>
         </div>
         <div class="card">
-          <div style="font-weight:800;color:#4ade80;margin-bottom:5px;">📖 Как играть</div>
+          <div style="font-weight:800;color:#4ade80;margin-bottom:5px;">${currentLang === 'en' ? '📖 How to Play' : '📖 Как играть'}</div>
           <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">
             • Сначала огляди ночное небо глазами (<strong>1x</strong>), затем нажми <strong>🔭 Смотреть в телескоп</strong>.<br>
             • На окуляре <strong>25mm</strong> планеты выглядят как яркие звёзды — наведи перекрестие и переключай на <strong>10mm / 4mm + 2x Барлоу</strong>.<br>
@@ -889,6 +1119,10 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.35</strong> — Детализированы <strong>все 4 локации</strong> (деревянный настил, 2-кольцевой лес и палатка на поляне; парапет и тех-будка на крыше; бетонная площадка, обсерватория с телескопом и метеомачта в горах; параболическая антенна, блоки MLI, 3-слойный экран и солнечные батареи на орбите L2) и <strong>3D-оборудование</strong> (опоры и лоток с 3 окулярами на штативах, искатель с линзой, полевой стол с кейсом и красным фонариком, ноутбук с красной подсветкой клавиш и станция 12V).<br>
+            <strong>v5.34</strong> — Полностью переработана <strong>Земля с орбиты L2</strong>: реальная карта континентов 2048×1024 (Евразия, Африка, обе Америки, Австралия, Антарктида, внутренние моря и коралловые шельфы), фрактальные берега для зума, тени от облаков на поверхности, тёплый закат на терминаторе и ночные огни городов.<br>
+            <strong>v5.33</strong> — <strong>15 Достижений</strong> (🏅 в Атласе и бейдж в топе), <strong>Грелка объектива (Dew Heater)</strong> против ночной росы, максимально разгруженный мобильный интерфейс и полная замена системных эмодзи на кастомные векторные SVG-иконки.<br>
+            <strong>v5.32</strong> — <strong>Таймлапс неба</strong> (1×–1000× в панели времени 🕒), <strong>Колесо астрофильтров</strong> (Moon ND, UHC-E, H-Alpha 7nm, Solar ND5), мини-редактор обработки астрофото (Чёткость, Контраст, Насыщенность, Температура), <strong>Слепой поиск</strong> с Plate Solving (×2 ✨), 6 ежедневных миссий и звуки моторов GoTo/ночи.<br>
             <strong>v5.31</strong> — Реалистичные модели <strong>спутников</strong> (1024px текстуры, вулканический выброс Ио, 3-струйный гейзер Энцелада, Миранда у Урана, кратер Пеле, моря Титана), 2 новые <strong>галактики</strong> (Водоворот M51 + NGC 5195 и Сомбреро M104) и 3 новые <strong>туманности</strong> (Кольцо M57, Крабовидная M1 и Конская Голова IC 434).<br>
             <strong>v5.30</strong> — Пролёт <strong>МКС</strong> с детальной 3D-моделью и захватом EQ, <strong>Комета C/2026 A1</strong> с двойным хвостом, атмосферы Венеры/Юпитера/Нептуна, вращение облаков Юпитера, ледяные трещины Европы, 2 последних фото в Атласе с кнопкой «Посмотреть все» и фоновый EQ на небе 1×.<br>
             <strong>v5.29</strong> — Отдельные <strong>штативы и монтировки</strong> в «Оптике» (от лёгкого LT-1 до обсерваторной колонны EQ-6R и флагманского <strong>EQ-360° Pro</strong>): мощные телескопы заблокированы без подходящего штатива, на EQ-360° Pro труба свободно вращается на 360° по горизонтали и вертикали, плюс добавлены плавные анимации ко всем кнопкам и элементам интерфейса.<br>
@@ -960,12 +1194,12 @@
             <strong>v1.3</strong> — Анимация замены окуляров и линзы Барлоу с фокусом и щелчками.
           </div>
         </div>
-      `;
+      `);
     }
 
     function updateAllUI() {
       build3DTelescopeModel();
-      document.getElementById('pointsPill').textContent = `✨ ${points.toLocaleString('ru-RU')}`;
+      document.getElementById('pointsPill').innerHTML = formatAsIcons(`✨ ${points.toLocaleString('ru-RU')}`);
       renderEyepieceBar();
       updateScopeHUD();
       renderShop();
@@ -975,69 +1209,183 @@
       const mp = getMoonPhaseData();
       const phaseTxt = document.getElementById('moonPhaseInfoText');
       if (phaseTxt) {
-        phaseTxt.textContent = `${mp.phaseName} • ${mp.illum}% (${mp.ageDays.toFixed(1)} дн.) • ${moonPhaseMode === 'real' ? 'Реальная дата' : 'Ручной выбор'}`;
+        phaseTxt.textContent = currentLang === 'en' ? `${mp.phaseName} • ${mp.illum}% (${mp.ageDays.toFixed(1)} d) • ${moonPhaseMode === 'real' ? 'Real date' : 'Manual'}` : `${mp.phaseName} • ${mp.illum}% (${mp.ageDays.toFixed(1)} дн.) • ${moonPhaseMode === 'real' ? 'Реальная дата' : 'Ручной выбор'}`;
       }
       const pSlider = document.getElementById('moonPhaseSlider');
       if (pSlider) pSlider.value = Math.round(mp.ageDays * 10);
       const pRealBtn = document.getElementById('moonPhaseRealBtn');
       if (pRealBtn) pRealBtn.style.borderColor = moonPhaseMode === 'real' ? '#38bdf8' : 'rgba(255,255,255,0.14)';
-      document.getElementById('toggleGuideBtn').textContent = `🧭 Подсказка: ${guideEnabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+      document.getElementById('toggleGuideBtn').innerHTML = formatAsIcons(currentLang === 'en' ? `🧭 Guide: ${guideEnabled ? 'ON' : 'OFF'}` : `🧭 Подсказка: ${guideEnabled ? 'ВКЛ' : 'ВЫКЛ'}`);
+      const bsBtn = document.getElementById('toggleBlindSearchBtn');
+      if (bsBtn) {
+        bsBtn.innerHTML = formatAsIcons(currentLang === 'en'
+          ? `🕵️ Blind Search (×2 ✨): ${blindSearchMode ? 'ON' : 'OFF'}`
+          : currentLang === 'ua'
+          ? `🕵️ Сліпий пошук (×2 ✨): ${blindSearchMode ? 'УВІМК' : 'ВИМК'}`
+          : `🕵️ Слепой поиск (×2 ✨): ${blindSearchMode ? 'ВКЛ' : 'ВЫКЛ'}`);
+        bsBtn.style.borderColor = blindSearchMode ? '#a855f7' : 'rgba(255,255,255,0.14)';
+        bsBtn.style.color = blindSearchMode ? '#e9d5ff' : '#e2e8f0';
+      }
+      ['toggleTimeWarpBtn', 'scopeWarpBtn', 'lapWarpBtn'].forEach(id => {
+        const wb = document.getElementById(id);
+        if (wb) {
+          wb.innerHTML = formatAsIcons(`⏩ ${timeWarpSpeed}×`);
+          wb.style.borderColor = timeWarpSpeed > 1 ? '#facc15' : 'rgba(56,189,248,0.4)';
+          wb.style.color = timeWarpSpeed > 1 ? '#fde047' : '#7dd3fc';
+        }
+      });
+      const cfBtn = document.getElementById('cycleFilterBtn');
+      if (cfBtn && typeof getFilter === 'function') {
+        const fCur = getFilter();
+        const fShort = fCur.id === 'none' ? (currentLang === 'en' ? '🎨 Filter' : '🎨 Фильтр') : fCur.id === 'moon_nd' ? '🌙 ND' : fCur.id === 'uhc' ? '🌫️ UHC' : fCur.id === 'halpha' ? '🔴 Hα' : '☀️ ND5';
+        cfBtn.innerHTML = formatAsIcons(fShort);
+        cfBtn.style.borderColor = fCur.id !== 'none' ? '#34d399' : 'rgba(255,255,255,0.16)';
+        cfBtn.style.color = fCur.id !== 'none' ? '#6ee7b7' : '#e2e8f0';
+      }
+      const qPill = document.getElementById('openQuestsQuickBtn');
+      if (qPill) {
+        const qDone = DAILY_QUEST_POOL.filter(q => questProgress[q.id] && questProgress[q.id].done).length;
+        const qClaimable = DAILY_QUEST_POOL.some(q => questProgress[q.id] && questProgress[q.id].done && !questProgress[q.id].claimed);
+        qPill.innerHTML = formatAsIcons(`📋 ${qDone}/${DAILY_QUEST_POOL.length}`);
+        qPill.style.borderColor = qClaimable ? '#facc15' : 'rgba(74,222,128,0.5)';
+        qPill.style.color = qClaimable ? '#fde047' : '#86efac';
+      }
+      const dhBtn = document.getElementById('toggleDewHeaterBtn');
+      if (dhBtn) {
+        const hasDew = ownedOptics.includes('dew_heater');
+        dhBtn.innerHTML = formatAsIcons(!hasDew
+          ? (currentLang === 'en' ? '🔥 Dew Heater (Buy in Optics)' : '🔥 Грелка объектива (Купить в Оптике)')
+          : (currentLang === 'en' ? `🔥 Dew Heater: ${dewHeaterOn ? 'ON' : 'OFF'}` : `🔥 Грелка объектива: ${dewHeaterOn ? 'ВКЛ' : 'ВЫКЛ'}`));
+        dhBtn.style.borderColor = (hasDew && dewHeaterOn) ? '#fb923c' : 'rgba(255,255,255,0.14)';
+      }
+      const scBtn = document.getElementById('toggleScaleCompareBtn');
+      if (scBtn) {
+        scBtn.innerHTML = formatAsIcons(scaleCompareMode === 0 ? (currentLang === 'en' ? '📏 Scale' : '📏 Масштаб') : scaleCompareMode === 1 ? '📏 🌍' : '📏 🌕');
+        scBtn.style.borderColor = scaleCompareMode > 0 ? '#38bdf8' : 'rgba(255,255,255,0.16)';
+      }
+      const lgBtn = document.getElementById('lapGuideBtn');
+      if (lgBtn) {
+        lgBtn.innerHTML = formatAsIcons(currentLang === 'en' ? `📉 Guide: ${phdGuidingOn ? 'ON' : 'OFF'}` : `📉 Гид: ${phdGuidingOn ? 'ВКЛ' : 'ВЫКЛ'}`);
+        lgBtn.style.borderColor = phdGuidingOn ? '#4ade80' : 'rgba(255,255,255,0.16)';
+        lgBtn.style.color = phdGuidingOn ? '#86efac' : '#94a3b8';
+      }
+      const achPill = document.getElementById('openAchModalBtn');
+      if (achPill && typeof ACHIEVEMENTS !== 'undefined') {
+        const cnt = Object.keys(unlockedAch || {}).length;
+        achPill.innerHTML = formatAsIcons(`🏅 ${cnt}/${ACHIEVEMENTS.length}`);
+      }
+      updateMotorAndAmbientAudio();
       document.body.classList.toggle('night-vision', nightVision);
       const nvBtn = document.getElementById('toggleNightVisionBtn');
-      if (nvBtn) nvBtn.textContent = currentLang === 'en'
+      if (nvBtn) nvBtn.innerHTML = formatAsIcons(currentLang === 'en'
         ? `🔴 Night Vision (UI): ${nightVision ? 'ON' : 'OFF'}`
-        : `🔴 Ночной режим (UI): ${nightVision ? 'ВКЛ' : 'ВЫКЛ'}`;
+        : `🔴 Ночной режим (UI): ${nightVision ? 'ВКЛ' : 'ВЫКЛ'}`);
+      const cuBtn = document.getElementById('toggleCleanUiBtn');
+      if (cuBtn) cuBtn.innerHTML = formatAsIcons(currentLang === 'en'
+        ? `🎬 Hide All UI (Cinema): ${window._cleanUiMode ? 'ON' : 'OFF'}`
+        : `🎬 Скрыть весь интерфейс: ${window._cleanUiMode ? 'ВКЛ' : 'ВЫКЛ'}`);
       const sndBtn = document.getElementById('toggleSoundBtn');
-      if (sndBtn) sndBtn.textContent = currentLang === 'en'
+      if (sndBtn) sndBtn.innerHTML = formatAsIcons(currentLang === 'en'
         ? `🔊 Motors & Shutter Sound: ${soundEnabled ? 'ON' : 'OFF'}`
-        : `🔊 Звук моторов и затвора: ${soundEnabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+        : `🔊 Звук моторов и затвора: ${soundEnabled ? 'ВКЛ' : 'ВЫКЛ'}`);
       const hapBtn = document.getElementById('toggleHapticBtn');
-      if (hapBtn) hapBtn.textContent = currentLang === 'en'
+      if (hapBtn) hapBtn.innerHTML = formatAsIcons(currentLang === 'en'
         ? `📳 Haptic Feedback: ${hapticEnabled ? 'ON' : 'OFF'}`
-        : `📳 Виброотклик: ${hapticEnabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+        : `📳 Виброотклик: ${hapticEnabled ? 'ВКЛ' : 'ВЫКЛ'}`);
       const rBtn = document.getElementById('toggleReticleBtn');
       if (rBtn) {
-        rBtn.textContent = currentLang === 'en'
+        rBtn.innerHTML = formatAsIcons(currentLang === 'en'
           ? `🎯 Center Reticle: ${showReticle ? 'ON' : 'OFF'}`
           : currentLang === 'ua'
           ? `🎯 Приціл у центрі: ${showReticle ? 'УВІМК' : 'ВИМК'}`
-          : `🎯 Прицел в центре: ${showReticle ? 'ВКЛ' : 'ВЫКЛ'}`;
+          : `🎯 Прицел в центре: ${showReticle ? 'ВКЛ' : 'ВЫКЛ'}`);
       }
       const cBtn = document.getElementById('toggleConstellationsBtn');
       if (cBtn) {
-        cBtn.textContent = currentLang === 'en'
+        cBtn.innerHTML = formatAsIcons(currentLang === 'en'
           ? `✨ Constellations: ${showConstellations ? 'ON' : 'OFF'}`
           : currentLang === 'ua'
           ? `✨ Сузір'я: ${showConstellations ? 'УВІМК' : 'ВИМК'}`
-          : `✨ Созвездия: ${showConstellations ? 'ВКЛ' : 'ВЫКЛ'}`;
+          : `✨ Созвездия: ${showConstellations ? 'ВКЛ' : 'ВЫКЛ'}`);
       }
       updateTimeUI();
       const wNames = currentLang === 'en' ? ['Clear', 'Light Haze', 'Cloudy'] : ['Ясно', 'Лёгкая дымка', 'Облачно'];
       const wIcons = ['☀️', '⛅', '☁️'];
-      const wTxt = `${wIcons[weatherMode]} Погода: ${wNames[weatherMode]}`;
-      ['toggleWeatherBtn', 'skyWeatherBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = wTxt; });
+      const wTxt = currentLang === 'en' ? `${wIcons[weatherMode]} Weather: ${wNames[weatherMode]}` : `${wIcons[weatherMode]} Погода: ${wNames[weatherMode]}`;
+      ['toggleWeatherBtn', 'skyWeatherBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.innerHTML = formatAsIcons(wTxt); });
       const lBtn = document.getElementById('toggleLunarEclipseBtn');
       const sBtn = document.getElementById('toggleSolarEclipseBtn');
       if (lBtn) {
         const lAct = activeEclipse === 'lunar';
-        lBtn.textContent = lAct ? '🩸 Лунное: Идёт' : '🩸 Лунное затмение';
+        lBtn.innerHTML = formatAsIcons(currentLang === 'en' ? (lAct ? '🩸 Lunar: Active' : '🩸 Lunar Eclipse') : (lAct ? '🩸 Лунное: Идёт' : '🩸 Лунное затмение'));
         lBtn.style.borderColor = lAct ? '#ef4444' : 'rgba(255,255,255,0.14)';
         lBtn.style.color = lAct ? '#fca5a5' : '#e2e8f0';
       }
       if (sBtn) {
         const sAct = activeEclipse === 'solar';
-        sBtn.textContent = sAct ? '🌑 Солнечное: Идёт' : '🌑 Солнечное затмение';
+        sBtn.innerHTML = formatAsIcons(currentLang === 'en' ? (sAct ? '🌑 Solar: Active' : '🌑 Solar Eclipse') : (sAct ? '🌑 Солнечное: Идёт' : '🌑 Солнечное затмение'));
         sBtn.style.borderColor = sAct ? '#facc15' : 'rgba(255,255,255,0.14)';
         sBtn.style.color = sAct ? '#fde047' : '#e2e8f0';
       }
       const eqBtn = document.getElementById('toggleEqTrackBtn');
       if (eqBtn) {
-        eqBtn.textContent = eqTracking ? '🛰️ EQ: ВКЛ' : '🛰️ EQ: ВЫКЛ';
+        eqBtn.innerHTML = formatAsIcons(currentLang === 'en' ? (eqTracking ? '🛰️ EQ: ON' : '🛰️ EQ: OFF') : (eqTracking ? '🛰️ EQ: ВКЛ' : '🛰️ EQ: ВЫКЛ'));
         eqBtn.style.borderColor = eqTracking ? '#38bdf8' : 'rgba(255,255,255,0.16)';
         eqBtn.style.color = eqTracking ? '#7dd3fc' : '#e2e8f0';
       }
       const lblTT = document.getElementById('lblTimeTitle');
-      if (lblTT) lblTT.textContent = currentLang === 'en' ? '🕒 Time of Day' : currentLang === 'ua' ? '🕒 Час доби' : '🕒 Время суток';
+      if (lblTT) lblTT.innerHTML = formatAsIcons(currentLang === 'en' ? '🕒 Time of Day' : currentLang === 'ua' ? '🕒 Час доби' : '🕒 Время суток');
+      const navMap = currentLang === 'en'
+        ? { navScope: 'Sky', navShop: 'Optics', navAtlas: 'Atlas', navSet: 'Settings', navAbout: 'About' }
+        : currentLang === 'ua'
+        ? { navScope: 'Небо', navShop: 'Оптика', navAtlas: 'Атлас', navSet: 'Налашт.', navAbout: 'Про гру' }
+        : { navScope: 'Небо', navShop: 'Оптика', navAtlas: 'Атлас', navSet: 'Настройки', navAbout: 'Об игре' };
+      Object.keys(navMap).forEach(nid => { const ne = document.getElementById(nid); if (ne) ne.textContent = navMap[nid]; });
+      const cTgl = document.getElementById('toggleControlsPanelBtn');
+      if (cTgl) {
+        const isCol = typeof controlsCollapsed !== 'undefined' && controlsCollapsed;
+        cTgl.textContent = isCol ? (currentLang === 'en' ? '▲ Menu' : '▲ Меню') : (currentLang === 'en' ? '▼ Hide menu' : '▼ Скрыть меню');
+      }
+      const eLap = document.getElementById('enterLaptopViewBtn');
+      if (eLap) eLap.innerHTML = formatAsIcons(currentLang === 'en' ? '💻 View laptop' : '💻 Смотреть в ноутбук');
+      const xLap = document.getElementById('exitLaptopViewBtn');
+      if (xLap) xLap.innerHTML = formatAsIcons(currentLang === 'en' ? '🚪 Exit' : '🚪 Выйти');
+      const sLap = document.getElementById('lapStackBtn');
+      if (sLap) sLap.innerHTML = formatAsIcons(currentLang === 'en' ? '🧬 Stacking' : '🧬 Стекинг');
+      const setMap = currentLang === 'en' ? {
+        lblHintsTitle: '🧭 Guiding & Display',
+        lblPhaseTitle: '🌓 Moon Phase',
+        moonPhaseRealBtn: '📅 Real (today)',
+        resetGameBtn: '🗑️ Reset Progress',
+        tpDawn: '🌅 Dawn', tpDay: '☀️ Day', tpSunset: '🌇 Sunset', tpNight: '🌌 Night',
+        stopGoToBtn: '⏹️ Stop',
+        gotoModalTitle: '🎯 GoTo Slewing',
+        gotoModalSub: 'Pick a target — mount will slew automatically:',
+        shotModalTitle: '🖼️ Photo Preview',
+        shotModalHint: 'In Telegram, long-press the image → Save to add to gallery.',
+        shotShareNativeBtn: '📤 Share',
+        shotDownloadBtn: '💾 Save PNG',
+        ideaModalTitle: '💡 Player Ideas',
+        bugModalTitle: '🐞 Bugs & Issues',
+        lbModalTitle: '🏆 Top Astronomers'
+      } : {
+        lblHintsTitle: '🧭 Подсказки наведения',
+        lblPhaseTitle: '🌓 Фаза Луны',
+        moonPhaseRealBtn: '📅 Реальная (сегодня)',
+        resetGameBtn: '🗑️ Сбросить прогресс',
+        tpDawn: '🌅 Рассвет', tpDay: '☀️ День', tpSunset: '🌇 Закат', tpNight: '🌌 Ночь',
+        stopGoToBtn: '⏹️ Стоп',
+        gotoModalTitle: '🎯 Автонаводка GoTo',
+        gotoModalSub: 'Выбери цель — монтировка сама наведёт телескоп:',
+        shotModalTitle: '🖼️ Карточка снимка',
+        shotModalHint: 'В Telegram зажми картинку пальцем → «Сохранить», чтобы сохранить в галерею.',
+        shotShareNativeBtn: '📤 Поделиться',
+        shotDownloadBtn: '💾 Скачать PNG',
+        ideaModalTitle: '💡 Идеи игроков',
+        bugModalTitle: '🐞 Баги и проблемы',
+        lbModalTitle: '🏆 Топ астрономов'
+      };
+      Object.keys(setMap).forEach(k => { const el = document.getElementById(k); if (el) el.innerHTML = formatAsIcons(setMap[k]); });
       document.querySelectorAll('.lang-btn').forEach(b => {
         const act = b.dataset.lang === currentLang;
         b.style.borderColor = act ? '#38bdf8' : 'rgba(255,255,255,0.14)';
@@ -1072,7 +1420,7 @@
 
     document.getElementById('toggleViewModeBtn').addEventListener('click', () => {
       if (isGoToSlewing) {
-        return showToast('⏳ Дождись окончания автонаводки GoTo!');
+        return showToast(currentLang === 'en' ? '⏳ Wait for GoTo slewing to finish!' : '⏳ Дождись окончания автонаводки GoTo!');
       }
       const fromFov = camera.fov;
       const enteringScope = nakedEyeMode;
@@ -1148,7 +1496,7 @@
     });
     document.getElementById('lapCaptureBtn').addEventListener('click', () => {
       if (!ownedOptics.includes('videocam') || !videoCamActive) {
-        showToast('📹 Сначала включи CMOS видео-окуляр!');
+        showToast(currentLang === 'en' ? '📹 Enable CMOS AstroCam first!' : '📹 Сначала включи CMOS видео-окуляр!');
         return;
       }
       window._lapCaptureActive = true;
@@ -1180,7 +1528,7 @@
     document.getElementById('toggleBarlowBtn').addEventListener('click', () => {
       const ownedBarlows = EYEPIECES.filter(e => e.isBarlow && ownedOptics.includes(e.id));
       if (ownedBarlows.length === 0) {
-        return showToast('🔒 Купи линзу Барлоу в «Оптике»');
+        return showToast(currentLang === 'en' ? '🔒 Buy a Barlow lens in Optics' : '🔒 Купи линзу Барлоу в «Оптике»');
       }
       if (isSwappingOptic) return;
       const cycle = ['none', ...ownedBarlows.map(b => b.id)];
@@ -1199,9 +1547,9 @@
     });
 
     document.getElementById('toggleVideoEpBtn').addEventListener('click', () => {
-      if (!ownedOptics.includes('videocam')) return showToast('🔒 Купи Видео-окуляр в «Оптике»');
+      if (!ownedOptics.includes('videocam')) return showToast(currentLang === 'en' ? '🔒 Buy CMOS AstroCam in Optics' : '🔒 Купи Видео-окуляр в «Оптике»');
       if (isSwappingOptic) return;
-      const cap = videoCamActive ? 'Ставим обычный окуляр' : 'Подключаем CMOS Видео-окуляр';
+      const cap = currentLang === 'en' ? (videoCamActive ? 'Switching to eyepiece' : 'Connecting CMOS AstroCam') : (videoCamActive ? 'Ставим обычный окуляр' : 'Подключаем CMOS Видео-окуляр');
       playOpticSwapAnim(getEp().label, videoCamActive ? getEp().label : 'CMOS', getBarlowFactor() > 1, cap, () => {
         videoCamActive = !videoCamActive;
         saveState();
@@ -1218,7 +1566,7 @@
       if (isGoToSlewing) {
         isGoToSlewing = false;
         updateScopeHUD();
-        if (!silent) showToast('⏹️ Автонаводка остановлена');
+        if (!silent) showToast(currentLang === 'en' ? '⏹️ GoTo stopped' : '⏹️ Автонаводка остановлена');
       }
     }
 
@@ -1240,7 +1588,7 @@
       const oc = getObjectCoords(targetObj);
       if (getLocation().id !== 'orbit' && targetObj.id !== 'sun' && oc.alt < 3) {
         triggerHaptic('warning');
-        showToast(`🌅 ${targetObj.name[currentLang]} сейчас за горизонтом (Alt ${oc.alt.toFixed(0)}°). Прокрути время или выбери «Орбита»!`);
+        showToast(currentLang === 'en' ? `🌅 ${targetObj.name[currentLang]} is below the horizon (Alt ${oc.alt.toFixed(0)}°). Adjust time or travel to Orbit!` : `🌅 ${targetObj.name[currentLang]} сейчас за горизонтом (Alt ${oc.alt.toFixed(0)}°). Прокрути время или выбери «Орбита»!`);
         return;
       }
       window._gotoTargetCoords = oc;
@@ -1257,7 +1605,7 @@
       gotoEndMs = startT + dur;
       let lastTickSec = -1;
       playMechClick(150, 0.12);
-      showToast(`🎯 GoTo: наведение на ${gotoTargetName} (~${Math.ceil(dur / 1000)}с)`);
+      showToast(currentLang === 'en' ? `🎯 GoTo: slewing to ${gotoTargetName} (~${Math.ceil(dur / 1000)}s)` : `🎯 GoTo: наведение на ${gotoTargetName} (~${Math.ceil(dur / 1000)}с)`);
 
       function stepSlew() {
         if (!isGoToSlewing) return;
@@ -1295,7 +1643,7 @@
           playMechClick(440, 0.08);
           triggerHaptic('success');
           updateScopeHUD();
-          showToast(`✅ GoTo: ${gotoTargetName} в центре окуляра!`);
+          showToast(currentLang === 'en' ? `✅ GoTo: ${gotoTargetName} centered!` : `✅ GoTo: ${gotoTargetName} в центре окуляра!`);
         }
       }
       updateScopeHUD();
@@ -1304,11 +1652,11 @@
 
     const gotoModal = document.getElementById('gotoModal');
     document.getElementById('toggleSteerScopeBtn').addEventListener('click', () => {
-      if (isGoToSlewing) return showToast('⏳ Идёт автонаводка GoTo');
+      if (isGoToSlewing) return showToast(currentLang === 'en' ? '⏳ GoTo slewing in progress' : '⏳ Идёт автонаводка GoTo');
       manualSteerMode = !manualSteerMode;
       playMechClick(manualSteerMode ? 320 : 210, 0.04);
       updateScopeHUD();
-      if (manualSteerMode) showToast('🕹️ Двигай пальцем по экрану, чтобы крутить телескоп');
+      if (manualSteerMode) showToast(currentLang === 'en' ? '🕹️ Drag screen to steer telescope' : '🕹️ Двигай пальцем по экрану, чтобы крутить телескоп');
     });
     document.getElementById('moveScopeBtn').addEventListener('click', () => {
       if (scopeCarryAnim) return;
@@ -1344,7 +1692,7 @@
       playMechClick(440, 0.08);
       triggerHaptic('success');
       updateScopeHUD();
-      showToast(`⚡ GoTo завершён: ${gotoTargetName} в центре!`);
+      showToast(currentLang === 'en' ? `⚡ GoTo complete: ${gotoTargetName} centered!` : `⚡ GoTo завершён: ${gotoTargetName} в центре!`);
       return true;
     }
     document.getElementById('skipGoToAdBtn').addEventListener('click', () => {
@@ -1366,7 +1714,7 @@
       });
     });
     document.getElementById('openGoToBtn').addEventListener('click', () => {
-      if (!ownedOptics.includes('goto_mount')) return showToast('🔒 Купи Автонаводку GoTo в «Оптике»');
+      if (!ownedOptics.includes('goto_mount')) return showToast(currentLang === 'en' ? '🔒 Buy GoTo Mount in Optics' : '🔒 Купи Автонаводку GoTo в «Оптике»');
       const list = document.getElementById('gotoTargetList');
       const isOrbitLoc = getLocation().id === 'orbit';
       const sunGoToObj = { id: 'sun', isSunTarget: true, name: { ru: '☀️ Солнце', en: '☀️ Sun', ua: '☀️ Сонце' } };
@@ -1396,7 +1744,7 @@
         starsToggle.addEventListener('click', () => {
           const open = starsSub.style.display === 'grid';
           starsSub.style.display = open ? 'none' : 'grid';
-          starsToggle.textContent = `${open ? '▶' : '▼'} ⭐ Звёзды (${starObjects.length})`;
+          starsToggle.innerHTML = formatAsIcons(`${open ? '▶' : '▼'} ⭐ ${currentLang === 'en' ? 'Stars' : currentLang === 'ua' ? 'Зорі' : 'Звёзды'} (${starObjects.length})`);
         });
       }
       list.querySelectorAll('[data-gotoid]').forEach(b => b.addEventListener('click', () => {
@@ -1444,7 +1792,7 @@
         eclipseState.exitStartMs = nowMs;
         eclipseState.exitFrom = cur.progress;
         triggerHaptic('light');
-        showToast(kind === 'lunar' ? '🌕 Лунное затмение завершается...' : '☀️ Солнечное затмение завершается...');
+        showToast(currentLang === 'en' ? (kind === 'lunar' ? '🌕 Lunar eclipse ending...' : '☀️ Solar eclipse ending...') : (kind === 'lunar' ? '🌕 Лунное затмение завершается...' : '☀️ Солнечное затмение завершается...'));
         return;
       }
       activeEclipse = kind;
@@ -1453,7 +1801,7 @@
       if (kind === 'lunar' && getSolarState().alt > -4) setSkyTimeMinutes(1320, true);
       triggerHaptic('medium');
       updateAllUI();
-      showToast(kind === 'lunar' ? '🌒 Начинается лунное затмение...' : '🌑 Начинается солнечное затмение...');
+      showToast(currentLang === 'en' ? (kind === 'lunar' ? '🌒 Lunar eclipse starting...' : '🌑 Solar eclipse starting...') : (kind === 'lunar' ? '🌒 Начинается лунное затмение...' : '🌑 Начинается солнечное затмение...'));
     }
     ['toggleWeatherBtn', 'skyWeatherBtn'].forEach(id => {
       const b = document.getElementById(id); if (b) b.addEventListener('click', cycleWeatherMode);
@@ -1479,9 +1827,11 @@
         ctrlToggleBtn.textContent = controlsCollapsed
           ? (currentLang === 'en' ? '▲ Menu' : '▲ Меню')
           : (currentLang === 'en' ? '▼ Hide menu' : '▼ Скрыть меню');
+        const quickCleanEl = document.getElementById('quickCleanUiBtn');
+        if (quickCleanEl) quickCleanEl.style.display = (controlsCollapsed && !laptopViewMode && !window._cleanUiMode) ? 'flex' : 'none';
         if (quickViewBtn) {
           quickViewBtn.style.display = (controlsCollapsed && !laptopViewMode) ? 'flex' : 'none';
-          quickViewBtn.textContent = nakedEyeMode ? '🔭' : '👁️';
+          quickViewBtn.innerHTML = formatAsIcons(nakedEyeMode ? '🔭' : '👁️');
         }
         triggerHaptic('light');
       });
@@ -1491,7 +1841,7 @@
       finderMode = !finderMode;
       triggerHaptic('light');
       updateScopeHUD();
-      showToast(finderMode ? '🎯 Искатель Telrad 8×50 (красные кольца)' : '🔭 Возврат в основной окуляр');
+      showToast(currentLang === 'en' ? (finderMode ? '🎯 Telrad 8×50 Finder' : '🔭 Back to main eyepiece') : (finderMode ? '🎯 Искатель Telrad 8×50 (красные кольца)' : '🔭 Возврат в основной окуляр'));
     });
         const eqBtnEl = document.getElementById('toggleEqTrackBtn');
     if (eqBtnEl) eqBtnEl.addEventListener('click', () => {
@@ -1500,28 +1850,28 @@
       triggerHaptic('light');
       saveState();
       updateAllUI();
-      showToast(eqTracking ? '🛰️ EQ-трекинг включён — объект удерживается в центре' : '🔭 Ручное ведение (Добсон)');
+      showToast(currentLang === 'en' ? (eqTracking ? '🛰️ EQ Tracking ON — target locked' : '🔭 Manual tracking (Dobson)') : (eqTracking ? '🛰️ EQ-трекинг включён — объект удерживается в центре' : '🔭 Ручное ведение (Добсон)'));
     });
     const lapStackEl = document.getElementById('lapStackBtn');
     if (lapStackEl) lapStackEl.addEventListener('click', () => {
       if (window._stackingBusy) return;
       const { obj } = getNearestObjectInView();
-      if (!obj) { showToast('🔭 Сначала наведите телескоп на объект!'); return; }
+      if (!obj) { showToast(currentLang === 'en' ? '🔭 Point telescope at a target first!' : '🔭 Сначала наведите телескоп на объект!'); return; }
       window._stackingBusy = true;
       let step = 0;
       const timer = setInterval(() => {
         step++;
-        lapStackEl.textContent = `🧬 ${step}/20`;
+        lapStackEl.innerHTML = formatAsIcons(`🧬 ${step}/20`);
         if (step >= 20) {
           clearInterval(timer);
           window._stackingBusy = false;
           window._stackedTargetId = obj.id;
           window._stackedAtMs = Date.now();
-          lapStackEl.textContent = '🧬 +35% ✨';
-          markQuestDone('q_stack');
+          lapStackEl.innerHTML = formatAsIcons('🧬 +35% ✨');
+          markQuestDone('q_stack'); if (typeof unlockAchievement === 'function') unlockAchievement('ach_stack');
           triggerHaptic('success');
-          showToast(`🧬 Стекинг 20 кадров завершён! Резкость и +35% ✨ на ${obj.name[currentLang]}`);
-          setTimeout(() => { if (!window._stackingBusy) lapStackEl.textContent = '🧬 Стекинг'; }, 4000);
+          showToast(currentLang === 'en' ? `🧬 20-frame stacking complete! +35% ✨ on ${obj.name[currentLang]}` : `🧬 Стекинг 20 кадров завершён! Резкость и +35% ✨ на ${obj.name[currentLang]}`);
+          setTimeout(() => { if (!window._stackingBusy) lapStackEl.innerHTML = formatAsIcons(currentLang === 'en' ? '🧬 Stacking' : '🧬 Стекинг'); }, 4000);
         }
       }, 110);
     });
@@ -1531,6 +1881,76 @@
         triggerHaptic('light');
       });
     });
+    window._cleanUiMode = false;
+    function setCleanUiMode(on) {
+      window._cleanUiMode = !!on;
+      document.body.classList.toggle('clean-ui', window._cleanUiMode);
+      updateAllUI();
+      requestAnimationFrame(() => { if (typeof resize3D === 'function') resize3D(); });
+      if (window._cleanUiMode) {
+        showToast(currentLang === 'en' ? '🎬 UI hidden — double-tap sky to restore' : '🎬 Интерфейс скрыт — дважды тапни по небу, чтобы вернуть', 2600);
+      }
+    }
+    const cleanUiBtn = document.getElementById('toggleCleanUiBtn');
+    if (cleanUiBtn) cleanUiBtn.addEventListener('click', () => {
+      const next = !window._cleanUiMode;
+      if (next) {
+        const scopeNav = document.querySelector('.nav-btn[data-tab="scope"]');
+        if (scopeNav) scopeNav.click();
+      }
+      setCleanUiMode(next);
+      triggerHaptic('light');
+    });
+    const quickCleanBtn = document.getElementById('quickCleanUiBtn');
+    if (quickCleanBtn) quickCleanBtn.addEventListener('click', () => {
+      setCleanUiMode(true);
+      triggerHaptic('light');
+    });
+    const skyCanvasEl = document.getElementById('skyCanvas');
+    if (skyCanvasEl) {
+      let wheelCooldown = 0;
+      skyCanvasEl.addEventListener('wheel', e => {
+        if (window._activeMainTab !== 'scope') return;
+        e.preventDefault();
+        if (nakedEyeMode && laptopViewMode) {
+          setLaptopZoom(laptopZoom + (e.deltaY < 0 ? 0.6 : -0.6));
+          return;
+        }
+        if (nakedEyeMode) return;
+        const now = Date.now();
+        if (now - wheelCooldown < 180) return;
+        wheelCooldown = now;
+        const eps = EYEPIECES.filter(ep => !ep.isBarlow && !ep.isFilter && !ep.isGear && ownedOptics.includes(ep.id));
+        if (eps.length < 2) return;
+        const curIdx = eps.findIndex(ep => ep.id === equippedEp);
+        if (curIdx < 0) return;
+        const nextIdx = Math.max(0, Math.min(eps.length - 1, curIdx + (e.deltaY < 0 ? 1 : -1)));
+        if (nextIdx !== curIdx) {
+          equippedEp = eps[nextIdx].id;
+          saveState();
+          updateAllUI();
+        }
+      }, { passive: false });
+    }
+    if (skyCanvasEl) {
+      let lastTapTs = 0, tapDownX = 0, tapDownY = 0;
+      skyCanvasEl.addEventListener('pointerdown', e => {
+        tapDownX = e.clientX; tapDownY = e.clientY;
+      });
+      skyCanvasEl.addEventListener('pointerup', e => {
+        if (Math.hypot(e.clientX - tapDownX, e.clientY - tapDownY) > 14) return;
+        const now = Date.now();
+        if (now - lastTapTs < 340) {
+          lastTapTs = 0;
+          if (window._cleanUiMode) {
+            setCleanUiMode(false);
+            triggerHaptic('light');
+          }
+        } else {
+          lastTapTs = now;
+        }
+      });
+    }
     document.getElementById('toggleNightVisionBtn').addEventListener('click', () => {
       nightVision = !nightVision;
       triggerHaptic('light');
@@ -1558,7 +1978,7 @@
       moonPhaseMode = 'real';
       localStorage.setItem('ss_phase_mode', 'real');
       updateAllUI();
-      showToast('📅 Установлена реальная фаза Луны на сегодня');
+      showToast(currentLang === 'en' ? '📅 Set to today’s real Moon phase' : '📅 Установлена реальная фаза Луны на сегодня');
     });
     document.getElementById('moonPhaseSlider').addEventListener('input', e => {
       moonPhaseMode = 'manual';
@@ -1569,7 +1989,7 @@
     });
 
     document.getElementById('resetGameBtn').addEventListener('click', () => {
-      if (!confirm('Сбросить весь прогресс?')) return;
+      if (!confirm(currentLang === 'en' ? 'Reset all progress?' : 'Сбросить весь прогресс?')) return;
       points = 150; ownedScopes = ['binoc']; equippedScope = 'binoc';
       ownedOptics = ['ep25']; equippedEp = 'ep25'; equippedBarlow = 'none'; uhcActive = false; atlas = {};
       saveState(); updateAllUI();
@@ -1713,7 +2133,7 @@
       const opts = [
         ...TRIPODS.map(t => `<option value="tripod:${t.id}">🦾 ${t.name.ru}</option>`),
         ...TELESCOPES.filter(t => !t.adminOnly).map(t => `<option value="scope:${t.id}">🔭 ${t.name.ru}</option>`),
-        ...EYEPIECES.filter(e => !e.adminOnly).map(e => `<option value="optic:${e.id}">🔍 ${e.name ? e.name.ru : e.label}</option>`),
+        ...EYEPIECES.filter(e => !e.adminOnly).map(e => `<option value="optic:${e.id}">${e.name ? e.name.ru : e.label}</option>`),
         ...LOCATIONS.map(l => `<option value="loc:${l.id}">📍 ${l.name.ru}</option>`)
       ];
       sel.innerHTML = opts.join('');
@@ -1731,7 +2151,7 @@
       if (!isOwnerAdmin()) return;
       const listEl = document.getElementById('admPlayersList');
       if (!listEl) return;
-      listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:11.5px;padding:10px;">⏳ Загрузка игроков...</div>';
+      listEl.innerHTML = formatAsIcons('<div style="text-align:center;color:#94a3b8;font-size:11.5px;padding:10px;">⏳ Загрузка игроков...</div>');
       try {
         const [res, hidRes, banRes] = await Promise.all([
           fetch(`${FB_AS_URL}/agentscope_leaders.json`),
@@ -1758,7 +2178,7 @@
         listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:11.5px;padding:10px;">Игроков не найдено</div>';
         return;
       }
-      listEl.innerHTML = filtered.map(r => {
+      listEl.innerHTML = formatAsIcons(filtered.map(r => {
         const isHid = Boolean(cachedHiddenUids && cachedHiddenUids[r.uid]);
         const isBan = Boolean(cachedBannedUids && cachedBannedUids[r.uid]);
         const selCls = admSelectedUid === r.uid ? 'border-color:#38bdf8;background:rgba(56,189,248,0.14);' : '';
@@ -1766,7 +2186,7 @@
           <span><strong>${escHtml(r.name || 'Астроном')}</strong> ${isHid ? '👻' : ''} ${isBan ? '🚫' : ''}<br><span style="font-size:9.5px;color:#94a3b8;">${escHtml(r.uid)} • 🔭 ${r.atlasCount || 0}</span></span>
           <span style="color:#fde047;font-weight:800;">✨ ${Number(r.points || 0).toLocaleString('ru-RU')}</span>
         </button>`;
-      }).join('');
+      }).join(''));
       listEl.querySelectorAll('[data-admuid]').forEach(btn => {
         btn.addEventListener('click', () => {
           if (!isOwnerAdmin()) return;
@@ -1775,11 +2195,11 @@
           if (!rec) return;
           document.getElementById('admPlayerPanel').style.display = 'block';
           document.getElementById('admSelName').textContent = rec.name || 'Астроном';
-          document.getElementById('admSelMeta').textContent = `${rec.uid} • ✨ ${Number(rec.points || 0).toLocaleString('ru-RU')} • 🔭 ${rec.atlasCount || 0}`;
+          document.getElementById('admSelMeta').innerHTML = formatAsIcons(`${rec.uid} • ✨ ${Number(rec.points || 0).toLocaleString('ru-RU')} • 🔭 ${rec.atlasCount || 0}`);
           const isBan = Boolean(cachedBannedUids && cachedBannedUids[rec.uid]);
           const isHid = Boolean(cachedHiddenUids && cachedHiddenUids[rec.uid]);
-          document.getElementById('admPlBanToggleBtn').textContent = isBan ? '✅ Разбанить' : '🚫 Забанить';
-          document.getElementById('admPlToggleHideBtn').textContent = isHid ? '👁️ Вернуть в топ' : '👻 Скрыть из топа';
+          document.getElementById('admPlBanToggleBtn').innerHTML = formatAsIcons(isBan ? '✅ Разбанить' : '🚫 Забанить');
+          document.getElementById('admPlToggleHideBtn').innerHTML = formatAsIcons(isHid ? '👁️ Вернуть в топ' : '👻 Скрыть из топа');
           renderAdmPlayersList();
         });
       });
@@ -1938,7 +2358,7 @@
         cachedBannedUids[uid] = { banned: true, reason };
         showToast('🚫 Игрок забанен');
       }
-      document.getElementById('admPlBanToggleBtn').textContent = cachedBannedUids[uid] ? '✅ Разбанить' : '🚫 Забанить';
+      document.getElementById('admPlBanToggleBtn').innerHTML = formatAsIcons(cachedBannedUids[uid] ? '✅ Разбанить' : '🚫 Забанить');
       renderAdmPlayersList();
     });
     bindPlAction('admPlWipeBtn', async (uid) => {
@@ -2024,42 +2444,109 @@
       if (!completeGoToInstant()) return showToast('Автонаводка сейчас не идёт');
       adminModal.classList.remove('open');
     });
-    document.getElementById('shareShotBtn').addEventListener('click', async () => {
+    function renderProcessedShot() {
+      const raw = window._rawShotCanvas;
+      const meta = window._rawShotMeta;
+      if (!raw || !meta) return;
+      const sharpVal = parseInt((document.getElementById('shotSharpSlider') || {}).value || '15', 10);
+      const contrastVal = parseInt((document.getElementById('shotContrastSlider') || {}).value || '105', 10);
+      const satVal = parseInt((document.getElementById('shotSatSlider') || {}).value || '108', 10);
+      const tempVal = parseInt((document.getElementById('shotTempSlider') || {}).value || '0', 10);
+      const showFrame = (document.getElementById('shotFrameToggle') || {}).checked !== false;
+
+      const proc = document.createElement('canvas');
+      proc.width = 780; proc.height = 780;
+      const pg = proc.getContext('2d');
+      const sep = tempVal > 0 ? Math.round(tempVal * 1.4) : 0;
+      const hue = tempVal < 0 ? Math.round(tempVal * 0.9) : 0;
+      pg.filter = `contrast(${contrastVal}%) saturate(${satVal}%) sepia(${sep}%) hue-rotate(${hue}deg)`;
+      pg.drawImage(raw, 0, 0, 780, 780);
+      pg.filter = 'none';
+
+      // Fast 3x3 unsharp mask when sharpVal > 0
+      if (sharpVal > 2) {
+        const amt = sharpVal / 130;
+        const imgD = pg.getImageData(0, 0, 780, 780);
+        const src = new Uint8ClampedArray(imgD.data);
+        const dst = imgD.data;
+        const w = 780, h = 780;
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (row + x) * 4;
+            for (let c = 0; c < 3; c++) {
+              const center = src[idx + c];
+              const neighbors = (src[idx - 4 + c] + src[idx + 4 + c] + src[idx - w * 4 + c] + src[idx + w * 4 + c]) * 0.25;
+              dst[idx + c] = Math.max(0, Math.min(255, center + (center - neighbors) * amt));
+            }
+          }
+        }
+        pg.putImageData(imgD, 0, 0);
+      }
+
       const card = document.createElement('canvas');
       card.width = 1080; card.height = 1080;
       const g = card.getContext('2d');
       g.fillStyle = '#020510';
       g.fillRect(0, 0, 1080, 1080);
-      g.save();
-      g.beginPath(); g.arc(540, 460, 390, 0, Math.PI * 2); g.clip();
+      if (showFrame) {
+        g.save();
+        g.beginPath(); g.arc(540, 460, 390, 0, Math.PI * 2); g.clip();
+        g.drawImage(proc, 150, 70, 780, 780);
+        g.restore();
+        g.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        g.lineWidth = 6;
+        g.beginPath(); g.arc(540, 460, 392, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#f8fafc';
+        g.font = '800 44px "Exo 2", system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.fillText(meta.title, 540, 925);
+        g.fillStyle = '#7dd3fc';
+        g.font = '600 28px "Exo 2", system-ui, sans-serif';
+        g.fillText(`${meta.scopeName} • ${meta.mag}x${meta.filterTag} • ${meta.locName}`, 540, 975);
+        g.fillStyle = '#94a3b8';
+        g.font = '600 24px "Exo 2", system-ui, sans-serif';
+        g.fillText('AgentScope 3D • @AgentScopeGameBot', 540, 1025);
+      } else {
+        g.drawImage(proc, 0, 0, 1080, 1080);
+      }
+      const dataUrl = card.toDataURL('image/png');
+      window._lastShotDataUrl = dataUrl;
+      document.getElementById('shotPreviewImg').src = dataUrl;
+    }
+    ['shotSharpSlider', 'shotContrastSlider', 'shotSatSlider', 'shotTempSlider', 'shotFrameToggle'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', renderProcessedShot);
+    });
+    const rstEdBtn = document.getElementById('shotResetEditBtn');
+    if (rstEdBtn) rstEdBtn.addEventListener('click', () => {
+      document.getElementById('shotSharpSlider').value = 15;
+      document.getElementById('shotContrastSlider').value = 105;
+      document.getElementById('shotSatSlider').value = 108;
+      document.getElementById('shotTempSlider').value = 0;
+      document.getElementById('shotFrameToggle').checked = true;
+      renderProcessedShot();
+    });
+    document.getElementById('shareShotBtn').addEventListener('click', async () => {
+      const raw = document.createElement('canvas');
+      raw.width = 780; raw.height = 780;
+      const rg = raw.getContext('2d');
       applyFovStarSizing(camera.fov);
       renderer.render(scene, camera);
       const cw = skyCanvas.width || 1, ch = skyCanvas.height || 1;
       const side = Math.min(cw, ch);
-      g.drawImage(skyCanvas, (cw - side) / 2, (ch - side) * 0.42, side, side, 150, 70, 780, 780);
-      g.restore();
-      g.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-      g.lineWidth = 6;
-      g.beginPath(); g.arc(540, 460, 392, 0, Math.PI * 2); g.stroke();
+      rg.drawImage(skyCanvas, (cw - side) / 2, (ch - side) * 0.42, side, side, 0, 0, 780, 780);
       const { obj } = getNearestObjectInView();
       const sc = getScope();
       const mag = nakedEyeMode ? 1 : getMagnification();
       const title = obj ? obj.name[currentLang] : (currentLang === 'en' ? 'Deep Night Sky' : 'Ночное небо');
-      g.fillStyle = '#f8fafc';
-      g.font = '800 44px "Exo 2", system-ui, sans-serif';
-      g.textAlign = 'center';
-      g.fillText(title, 540, 925);
-      g.fillStyle = '#7dd3fc';
-      g.font = '600 28px "Exo 2", system-ui, sans-serif';
-      g.fillText(`${sc.name[currentLang]} • ${mag}x • ${getLocation().name[currentLang]}`, 540, 975);
-      g.fillStyle = '#94a3b8';
-      g.font = '600 24px "Exo 2", system-ui, sans-serif';
-      g.fillText('AgentScope 3D • @AgentGame', 540, 1025);
-      const dataUrl = card.toDataURL('image/png');
-      window._lastShotDataUrl = dataUrl;
+      const fObj = (typeof getFilter === 'function') ? getFilter() : { id: 'none' };
+      const fTag = fObj.id !== 'none' ? ` • ${fObj.label[currentLang] || fObj.label.ru}` : '';
+      window._rawShotCanvas = raw;
+      window._rawShotMeta = { title, scopeName: sc.name[currentLang], mag, filterTag: fTag, locName: getLocation().name[currentLang] };
       window._lastShotTitle = title;
       window._lastShotMag = mag;
-      document.getElementById('shotPreviewImg').src = dataUrl;
+      renderProcessedShot();
       document.getElementById('shotModal').classList.add('open');
     });
     document.getElementById('closeShotBtn').addEventListener('click', () => {
@@ -2081,7 +2568,9 @@
         const u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
         if (u) return u.username ? '@' + u.username : (u.first_name || 'Астроном');
       } catch {}
-      return 'Астроном';
+      const custom = (localStorage.getItem('ss_guest_name') || '').trim();
+      if (custom) return custom;
+      return currentLang === 'en' ? 'Astronomer' : 'Астроном';
     }
     function getPlayerUid() {
       try {
@@ -2103,7 +2592,7 @@
       const u = String(rec.uid || '');
       const n = String(rec.name || '').toLowerCase().replace(/^@/, '');
       if (n === 'agentikss') return true;
-      if (u.startsWith('loc_')) return true;
+      if (u.startsWith('loc_') && (rec.points || 0) < 100 && (rec.atlasCount || 0) < 1) return true;
       if (cachedHiddenUids && (cachedHiddenUids[u] || cachedHiddenUids[n] || cachedHiddenUids['@' + n])) return true;
       if (cachedBannedUids && cachedBannedUids[u]) return true;
       return false;
@@ -2116,6 +2605,16 @@
       return Boolean(cachedHiddenUids && (cachedHiddenUids[uid] || cachedHiddenUids[nm] || cachedHiddenUids['@' + nm]));
     }
     let _lastLbSync = 0;
+    let _activeLbTab = 'points';
+    let _cachedLbRows = [];
+    function getAstroLeague(pts) {
+      const p = Number(pts || 0);
+      if (p >= 500000) return { icon: '👑', name: currentLang === 'en' ? 'Cosmos Master' : 'Мастер Космоса' };
+      if (p >= 100000) return { icon: '🌌', name: currentLang === 'en' ? 'Sky Keeper' : 'Хранитель неба' };
+      if (p >= 25000) return { icon: '🪐', name: currentLang === 'en' ? 'Astrophotographer' : 'Астрофотограф' };
+      if (p >= 5000) return { icon: '🌙', name: currentLang === 'en' ? 'Stargazer' : 'Любитель' };
+      return { icon: '🔭', name: currentLang === 'en' ? 'Observer' : 'Наблюдатель' };
+    }
     function syncLeaderboard(force = false) {
       const now = Date.now();
       if (!force && now - _lastLbSync < 8000) return;
@@ -2126,12 +2625,15 @@
         return;
       }
       const sc = getScope();
+      const shotsTotal = Math.max((photoAlbum || []).length, Object.values(atlas || {}).reduce((s, r) => s + (r.count || 1), 0));
       const rec = {
         uid,
         name: getTgAuthor(),
         points: Math.round(points || 0),
         atlasCount: Object.keys(atlas || {}).length,
-        scope: (sc && sc.name && (sc.name.ru || sc.name)) || 'Труба 50/300',
+        shots: shotsTotal,
+        badge: (typeof ACHIEVEMENTS !== 'undefined' && Object.keys(unlockedAch || {}).length ? (ACHIEVEMENTS.slice().reverse().find(a => unlockedAch[a.id]) || {}).icon || '' : ''),
+        scope: (sc && sc.name && (sc.name[currentLang] || sc.name.en || sc.name.ru)) || '50/300',
         ts: now
       };
       fetch(`${FB_AS_URL}/agentscope_leaders/${encodeURIComponent(uid)}.json`, {
@@ -2140,12 +2642,111 @@
         body: JSON.stringify(rec)
       }).catch(() => {});
     }
+    function renderLeaderboardView() {
+      const podEl = document.getElementById('leaderboardPodium');
+      const listEl = document.getElementById('leaderboardList');
+      const myRankEl = document.getElementById('leaderboardMyRank');
+      const tabBtn = {
+        points: document.getElementById('lbTabPoints'),
+        atlas: document.getElementById('lbTabAtlas'),
+        shots: document.getElementById('lbTabShots')
+      };
+      if (tabBtn.points) tabBtn.points.innerHTML = formatAsIcons(currentLang === 'en' ? '✨ Points' : '✨ Очки');
+      if (tabBtn.atlas) tabBtn.atlas.innerHTML = formatAsIcons(currentLang === 'en' ? '🌌 Atlas' : '🌌 Атлас');
+      if (tabBtn.shots) tabBtn.shots.innerHTML = formatAsIcons(currentLang === 'en' ? '📸 Shots' : '📸 Кадры');
+      const editBtn = document.getElementById('lbEditNameBtn');
+      if (editBtn) editBtn.innerHTML = formatAsIcons(currentLang === 'en' ? '✏️ Name' : '✏️ Ник');
+      document.querySelectorAll('.lb-tab').forEach(b => b.classList.toggle('active', b.dataset.lbtab === _activeLbTab));
+
+      const myUid = getPlayerUid();
+      const totalObj = CELESTIAL_OBJECTS.length;
+      const rows = [..._cachedLbRows];
+      if (_activeLbTab === 'atlas') {
+        rows.sort((a, b) => (b.atlasCount || 0) - (a.atlasCount || 0) || (b.points || 0) - (a.points || 0));
+      } else if (_activeLbTab === 'shots') {
+        rows.sort((a, b) => (b.shots || b.atlasCount || 0) - (a.shots || a.atlasCount || 0) || (b.points || 0) - (a.points || 0));
+      } else {
+        rows.sort((a, b) => (b.points || 0) - (a.points || 0) || (b.atlasCount || 0) - (a.atlasCount || 0));
+      }
+
+      if (!rows.length) {
+        if (podEl) podEl.innerHTML = '';
+        listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px;">${currentLang === 'en' ? 'No astronomers yet — take the first shot!' : 'Пока никого нет — сделай первый снимок!'}</div>`;
+        myRankEl.textContent = '';
+        return;
+      }
+
+      const fmtVal = (r) => {
+        if (_activeLbTab === 'atlas') return `🌌 ${r.atlasCount || 0}/${totalObj}`;
+        if (_activeLbTab === 'shots') return `📸 ${r.shots || r.atlasCount || 0}`;
+        return `✨ ${Number(r.points || 0).toLocaleString(currentLang === 'en' ? 'en-US' : 'ru-RU')}`;
+      };
+
+      const podOrder = [1, 0, 2]; // 2nd left, 1st center, 3rd right
+      if (podEl) {
+        podEl.innerHTML = formatAsIcons(`<div class="lb-podium">` + podOrder.map(i => {
+          const r = rows[i];
+          if (!r) return `<div></div>`;
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
+          const cls = i === 0 ? 'p1' : i === 1 ? 'p2' : 'p3';
+          const isMe = r.uid === myUid;
+          const nm = String(r.name || (currentLang === 'en' ? 'Astronomer' : 'Астроном'));
+          const ini = nm.replace(/^@/, '').slice(0, 2).toUpperCase();
+          const lg = getAstroLeague(r.points);
+          return `<div class="lb-pod-card ${cls} ${isMe ? 'me' : ''}">
+            <div style="font-size:16px;line-height:1;">${medal}</div>
+            <div class="lb-avatar">${escHtml(ini)}</div>
+            <div class="lb-pod-name">${r.badge ? r.badge + " " : ""}${escHtml(nm)}</div>
+            <div style="font-size:9.5px;color:#94a3b8;margin-top:2px;">${lg.icon} ${lg.name}</div>
+            <div class="lb-pod-val">${fmtVal(r)}</div>
+          </div>`;
+        }).join('') + `</div>`);
+      }
+
+      const rest = rows.slice(3, 30);
+      listEl.innerHTML = formatAsIcons(rest.map((r, idx) => {
+        const rank = idx + 4;
+        const isMe = r.uid === myUid;
+        const lg = getAstroLeague(r.points);
+        return `<div class="lb-row ${isMe ? 'me' : ''}">
+          <div class="lb-rank">#${rank}</div>
+          <div class="lb-info">
+            <div class="lb-name">${escHtml(r.name || (currentLang === 'en' ? 'Astronomer' : 'Астроном'))}<span class="lb-league">${lg.icon} ${lg.name}</span></div>
+            <div class="lb-sub">🔭 ${r.atlasCount || 0}/${totalObj} • ${escHtml(r.scope || '')}</div>
+          </div>
+          <div class="lb-pts">${fmtVal(r)}</div>
+        </div>`;
+      }).join(''));
+
+      const myIdx = rows.findIndex(x => x.uid === myUid);
+      const myLg = getAstroLeague(points);
+      if (myIdx >= 0) {
+        let gapTxt = '';
+        if (myIdx > 0) {
+          const prev = rows[myIdx - 1];
+          const diff = _activeLbTab === 'atlas'
+            ? Math.max(1, (prev.atlasCount || 0) - (rows[myIdx].atlasCount || 0))
+            : _activeLbTab === 'shots'
+            ? Math.max(1, (prev.shots || prev.atlasCount || 0) - (rows[myIdx].shots || rows[myIdx].atlasCount || 0))
+            : Math.max(1, (prev.points || 0) - (rows[myIdx].points || 0));
+          const unit = _activeLbTab === 'atlas' ? (currentLang === 'en' ? 'obj' : 'объ.') : _activeLbTab === 'shots' ? (currentLang === 'en' ? 'shots' : 'кадр.') : '✨';
+          gapTxt = currentLang === 'en' ? ` • ${diff.toLocaleString('en-US')} ${unit} to #${myIdx}` : ` • до #${myIdx} осталось ${diff.toLocaleString('ru-RU')} ${unit}`;
+        }
+        myRankEl.innerHTML = formatAsIcons(currentLang === 'en'
+          ? `Your rank: <strong>#${myIdx + 1}</strong> of ${rows.length} • ${myLg.icon} ${myLg.name}${gapTxt}`
+          : `Твоё место: <strong>#${myIdx + 1}</strong> из ${rows.length} • ${myLg.icon} ${myLg.name}${gapTxt}`);
+      } else {
+        myRankEl.innerHTML = formatAsIcons(`${myLg.icon} ${myLg.name} • ${currentLang === 'en' ? 'Earn 100 ✨ or discover 1 object to enter the Top!' : 'Набери 100 ✨ или открой 1 объект, чтобы попасть в Топ!'}`);
+      }
+    }
     async function openLeaderboardModal() {
       triggerHaptic('light');
       const modal = document.getElementById('leaderboardModal');
+      const podEl = document.getElementById('leaderboardPodium');
       const listEl = document.getElementById('leaderboardList');
       const myRankEl = document.getElementById('leaderboardMyRank');
-      listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px;">⏳ Загрузка рейтинга...</div>';
+      if (podEl) podEl.innerHTML = '';
+      listEl.innerHTML = formatAsIcons(`<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px;">${currentLang === 'en' ? '⏳ Loading leaderboard...' : '⏳ Загрузка рейтинга...'}</div>`);
       myRankEl.textContent = '';
       modal.classList.add('open');
       syncLeaderboard(true);
@@ -2161,35 +2762,31 @@
         }
         if (banRes && banRes.ok) cachedBannedUids = (await banRes.json()) || {};
         const data = res.ok ? await res.json() : null;
-        const myUid = getPlayerUid();
-        let rows = data ? Object.values(data).filter(x => x && typeof x.points === 'number' && !isHiddenLeaderRecord(x)) : [];
-        rows.sort((a, b) => (b.points || 0) - (a.points || 0) || (b.atlasCount || 0) - (a.atlasCount || 0));
-        const myIdx = rows.findIndex(x => x.uid === myUid);
-        const top30 = rows.slice(0, 30);
-        if (!top30.length) {
-          listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px;">Пока никого нет — сделай первый снимок!</div>';
-          return;
-        }
-        const totalObj = CELESTIAL_OBJECTS.length;
-        listEl.innerHTML = top30.map((r, idx) => {
-          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-          const isMe = r.uid === myUid;
-          return `<div class="lb-row ${isMe ? 'me' : ''}">
-            <div class="lb-rank">${medal}</div>
-            <div class="lb-info">
-              <div class="lb-name">${escHtml(r.name || 'Астроном')}</div>
-              <div class="lb-sub">🔭 ${r.atlasCount || 0}/${totalObj} • ${escHtml(r.scope || '')}</div>
-            </div>
-            <div class="lb-pts">✨ ${Number(r.points || 0).toLocaleString('ru-RU')}</div>
-          </div>`;
-        }).join('');
-        if (myIdx >= 0) {
-          myRankEl.textContent = `Твоё место: #${myIdx + 1} из ${rows.length} • ✨ ${Math.round(points).toLocaleString('ru-RU')}`;
-        }
+        _cachedLbRows = data ? Object.values(data).filter(x => x && typeof x.points === 'number' && !isHiddenLeaderRecord(x)) : [];
+        renderLeaderboardView();
       } catch {
-        listEl.innerHTML = '<div style="text-align:center;color:#fca5a5;font-size:12px;padding:18px;">Не удалось загрузить таблицу лидеров</div>';
+        listEl.innerHTML = `<div style="text-align:center;color:#fca5a5;font-size:12px;padding:18px;">${currentLang === 'en' ? 'Failed to load leaderboard' : 'Не удалось загрузить таблицу лидеров'}</div>`;
       }
     }
+    document.querySelectorAll('.lb-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        _activeLbTab = btn.dataset.lbtab || 'points';
+        triggerHaptic('light');
+        renderLeaderboardView();
+      });
+    });
+    const lbEditBtn = document.getElementById('lbEditNameBtn');
+    if (lbEditBtn) lbEditBtn.addEventListener('click', () => {
+      const cur = (localStorage.getItem('ss_guest_name') || getTgAuthor() || '').trim();
+      const next = prompt(currentLang === 'en' ? 'Enter your astronomer nickname (2-18 chars):' : 'Введи свой ник астронома (2–18 символов):', cur);
+      if (next === null) return;
+      const clean = next.trim().slice(0, 18);
+      if (clean.length < 2) return showToast(currentLang === 'en' ? 'Nickname too short' : 'Ник слишком короткий');
+      localStorage.setItem('ss_guest_name', clean);
+      syncLeaderboard(true);
+      showToast(currentLang === 'en' ? `✅ Nickname set: ${clean}` : `✅ Ник обновлён: ${clean}`);
+      setTimeout(() => openLeaderboardModal(), 350);
+    });
     document.getElementById('openLeaderboardBtn').addEventListener('click', openLeaderboardModal);
     document.getElementById('closeLeaderboardBtn').addEventListener('click', () => document.getElementById('leaderboardModal').classList.remove('open'));
     document.getElementById('leaderboardModal').addEventListener('click', (e) => { if (e.target.id === 'leaderboardModal') e.currentTarget.classList.remove('open'); });
@@ -2230,7 +2827,7 @@
           <div class="fb-item-txt">${escHtml(it.text)}</div>
           <div class="fb-item-foot">
             <span>${escHtml(it.author || 'Астроном')}</span>
-            <button class="fb-vote-btn ${voted ? 'voted' : ''}" data-vote-idea="${escHtml(it.id)}">👍 ${it.votes || 0}</button>
+            <button class="fb-vote-btn ${voted ? 'voted' : ''}" data-vote-idea="${escHtml(it.id)}">${asIco('thumb', 13)} ${it.votes || 0}</button>
           </div>
         </div>`;
       }).join('');
@@ -2376,7 +2973,7 @@
       const btn = e.target.closest('[data-vote-bug]');
       if (btn) toggleBoardVote('bug', btn.dataset.voteBug);
     });
-    const WHATS_NEW_VERSION = '5.31';
+    const WHATS_NEW_VERSION = '5.35';
     function dismissWhatsNew() {
       localStorage.setItem('ss_seen_major_ver', WHATS_NEW_VERSION);
       document.getElementById('whatsNewModal').classList.remove('open');
@@ -2388,12 +2985,12 @@
     });
     function showWhatsNewIfNeeded() {
       if (localStorage.getItem('ss_seen_major_ver') === WHATS_NEW_VERSION) return;
-      document.getElementById('whatsNewTitle').textContent = `🚀 Что нового в v${WHATS_NEW_VERSION}`;
-      document.getElementById('whatsNewBody').innerHTML = `
-        • <strong>🌑 Реалистичные спутники:</strong> текстуры 1024px, вулканический выброс на <strong>Ио</strong> + кольцо Пеле, 3-струйный гейзер на <strong>Энцеладе</strong>, бассейн Валгалла на Каллисто, область Галилео на Ганимеде, моря Титана и новый спутник Урана — <strong>Миранда</strong>.<br>
-        • <strong>🌀 Новые галактики:</strong> спиральная <strong>Водоворот (M51)</strong> со спутником NGC 5195 и приливным мостом, а также <strong>Сомбреро (M104)</strong> с чётким пылевым кольцом.<br>
-        • <strong>🌌 Новые туманности:</strong> планетарная <strong>Кольцо (M57)</strong> с белым карликом, остаток сверхновой <strong>Крабовидная (M1)</strong> с пульсаром и знаменитая <strong>Конская Голова (IC 434)</strong>.
-      `;
+      document.getElementById('whatsNewTitle').innerHTML = formatAsIcons(`🚀 Что нового в v${WHATS_NEW_VERSION}`);
+      document.getElementById('whatsNewBody').innerHTML = formatAsIcons(`
+        • <strong>🔭 Детализированные локации:</strong> поляна с настилом и палаткой, крыша с парапетом, горная обсерватория с телескопом в щели и орбита L2 с антенной, 3-слойным экраном JWST и солнечными крыльями.<br>
+        • <strong>💻 Телескоп, штативы, стол и ноутбук:</strong> опоры и 3 окуляра в лотке штатива, рифлёный стол с кейсом и красным фонариком, ноутбук с подсветкой клавиш и вольтметр на 12V-станции.<br>
+        • <strong>🌍 Фотореалистичная Земля с L2:</strong> спутниковый микрорельеф гор, пустынь и облаков + исправлено отображение Земли и DSO на экране ноутбука.
+      `);
       document.getElementById('whatsNewModal').classList.add('open');
     }
     if (window._bootSplashDone) {
@@ -2491,3 +3088,259 @@
         }
       }
     }
+
+
+    function cycleTimeWarp() {
+      const speeds = [1, 10, 100, 1000];
+      const next = speeds[(speeds.indexOf(timeWarpSpeed) + 1) % speeds.length];
+      timeWarpSpeed = next;
+      _lastWarpTickMs = Date.now();
+      playMechClick(next > 1 ? 360 : 240, 0.045);
+      if (next >= 100) { markQuestDone('q_timelapse'); if (typeof unlockAchievement === 'function') unlockAchievement('ach_timelapse'); }
+      updateAllUI();
+      showToast(next === 1
+        ? (currentLang === 'en' ? '⏩ Time Warp: 1× (Real time)' : '⏩ Скорость неба: 1× (Реальное время)')
+        : (currentLang === 'en' ? `⏩ Sky Timelapse: ${next}×` : `⏩ Таймлапс неба: ${next}×`));
+    }
+    ['toggleTimeWarpBtn', 'scopeWarpBtn', 'lapWarpBtn'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener('click', cycleTimeWarp);
+    });
+
+    const cycleFilterBtn = document.getElementById('cycleFilterBtn');
+    if (cycleFilterBtn) {
+      cycleFilterBtn.addEventListener('click', () => {
+        const owned = ASTRO_FILTERS.filter(f => isFilterOwned(f.id));
+        if (owned.length <= 1) {
+          return showToast(currentLang === 'en' ? '🎨 Buy filters in Optics → Filter Wheel' : '🎨 Купи фильтры в «Оптике» → Колесо фильтров');
+        }
+        const curIdx = owned.findIndex(f => f.id === getFilter().id);
+        const nextF = owned[(curIdx + 1) % owned.length];
+        equippedFilter = nextF.id;
+        playMechClick(320, 0.05);
+        saveState(); updateAllUI();
+        showToast((currentLang === 'en' ? '🎨 Filter: ' : '🎨 Фильтр: ') + (nextF.label[currentLang] || nextF.label.ru));
+      });
+    }
+
+    const toggleBlindBtn = document.getElementById('toggleBlindSearchBtn');
+    if (toggleBlindBtn) {
+      toggleBlindBtn.addEventListener('click', () => {
+        blindSearchMode = !blindSearchMode;
+        window._blindSolvedId = null;
+        playMechClick(290, 0.045);
+        saveState(); updateAllUI();
+        showToast(blindSearchMode
+          ? (currentLang === 'en' ? '🕵️ Blind Search ON (×2 ✨ reward after Plate Solve!)' : '🕵️ Слепой поиск ВКЛ (×2 ✨ после распознавания!)')
+          : (currentLang === 'en' ? '🕵️ Blind Search OFF' : '🕵️ Слепой поиск ВЫКЛ'));
+      });
+    }
+
+    const plateSolveBtn = document.getElementById('plateSolveBtn');
+    if (plateSolveBtn) {
+      plateSolveBtn.addEventListener('click', () => {
+        if (window._plateSolving) return;
+        const { obj } = getNearestObjectInView();
+        if (!obj || getScope().tier < obj.reqTier) return;
+        window._plateSolving = true;
+        const ov = document.getElementById('plateSolveOverlay');
+        if (ov) ov.style.display = 'flex';
+        playMechClick(440, 0.06);
+        setTimeout(() => {
+          window._plateSolving = false;
+          if (ov) ov.style.display = 'none';
+          window._blindSolvedId = obj.id;
+          playChimeSound();
+          markQuestDone('q_blind'); if (typeof unlockAchievement === 'function') unlockAchievement('ach_blind');
+          updateScopeHUD();
+          const oc = getObjectCoords(obj);
+          showToast(currentLang === 'en'
+            ? `🛰️ Solved: ${obj.name[currentLang]} (Az ${oc.az.toFixed(1)}° / Alt ${oc.alt.toFixed(1)}°) • ×2 ✨ Ready!`
+            : `🛰️ Распознано: ${obj.name[currentLang]} (Az ${oc.az.toFixed(1)}° / Alt ${oc.alt.toFixed(1)}°) • ×2 ✨!`);
+        }, 850);
+      });
+    }
+
+    const openQuestsQuickBtn = document.getElementById('openQuestsQuickBtn');
+    if (openQuestsQuickBtn) {
+      openQuestsQuickBtn.addEventListener('click', () => {
+        const atlasTabBtn = document.querySelector('.nav-btn[data-tab="atlas"]');
+        if (atlasTabBtn) atlasTabBtn.click();
+      });
+    }
+    document.addEventListener('visibilitychange', updateMotorAndAmbientAudio);
+
+
+    const _phdRaHist = [], _phdDecHist = [];
+    let _lastDewTickMs = Date.now(), _lastPhdDrawMs = 0;
+    function stepDewAndPhd() {
+      const now = Date.now();
+      const dt = Math.min(0.2, Math.max(0, (now - _lastDewTickMs) / 1000));
+      _lastDewTickMs = now;
+      const locId = getLocation().id;
+      const heaterActive = ownedOptics.includes('dew_heater') && dewHeaterOn;
+      if (nakedEyeMode || locId === 'orbit' || heaterActive) {
+        if (dewLevel > 0) {
+          dewLevel = Math.max(0, dewLevel - dt * 0.25);
+          if (dewLevel === 0) updateScopeHUD();
+        }
+      } else if (locId === 'meadow' || locId === 'mountain') {
+        const prev = dewLevel;
+        dewLevel = Math.min(0.85, dewLevel + dt * 0.0055);
+        if (Math.floor(dewLevel * 20) !== Math.floor(prev * 20)) updateScopeHUD();
+      }
+      if (laptopViewMode && now - _lastPhdDrawMs > 180) {
+        _lastPhdDrawMs = now;
+        const cv = document.getElementById('phdGraphCanvas');
+        if (cv && cv.getContext) {
+          const g = cv.getContext('2d');
+          const amp = phdGuidingOn ? 0.35 : 1.75;
+          _phdRaHist.push((Math.random() - 0.5) * 2 * amp);
+          _phdDecHist.push((Math.random() - 0.5) * 1.7 * amp);
+          if (_phdRaHist.length > 36) _phdRaHist.shift();
+          if (_phdDecHist.length > 36) _phdDecHist.shift();
+          g.clearRect(0, 0, cv.width, cv.height);
+          g.strokeStyle = 'rgba(148,163,184,0.22)';
+          g.beginPath(); g.moveTo(0, 18); g.lineTo(cv.width, 18); g.stroke();
+          const drawLine = (arr, col) => {
+            g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath();
+            arr.forEach((v, idx) => {
+              const x = (idx / 35) * cv.width;
+              const y = Math.max(2, Math.min(34, 18 - v * 8));
+              if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+            });
+            g.stroke();
+          };
+          drawLine(_phdRaHist, '#38bdf8');
+          drawLine(_phdDecHist, '#f43f5e');
+          const rms = (phdGuidingOn ? (0.28 + Math.random() * 0.16) : (1.45 + Math.random() * 0.65)).toFixed(2);
+          const lbl = document.getElementById('phdRmsLabel');
+          if (lbl) {
+            lbl.textContent = `RMS: ${rms}"`;
+            lbl.style.color = phdGuidingOn ? '#4ade80' : '#fbbf24';
+          }
+        }
+      }
+    }
+
+    const toggleScaleBtn = document.getElementById('toggleScaleCompareBtn');
+    if (toggleScaleBtn) {
+      toggleScaleBtn.addEventListener('click', () => {
+        scaleCompareMode = (scaleCompareMode + 1) % 3;
+        playMechClick(310, 0.04);
+        updateScopeHUD(); updateAllUI();
+        showToast(scaleCompareMode === 0
+          ? (currentLang === 'en' ? '📏 Scale ruler OFF' : '📏 Линейка масштаба ВЫКЛ')
+          : scaleCompareMode === 1
+          ? (currentLang === 'en' ? '📏 Scale: vs Earth 🌍' : '📏 Масштаб: сравнение с Землёй 🌍')
+          : (currentLang === 'en' ? '📏 Scale: vs Moon 🌕' : '📏 Масштаб: сравнение с Луной 🌕'));
+      });
+    }
+
+    const lapGuideBtn = document.getElementById('lapGuideBtn');
+    if (lapGuideBtn) {
+      lapGuideBtn.addEventListener('click', () => {
+        phdGuidingOn = !phdGuidingOn;
+        playMechClick(330, 0.045);
+        saveState(); updateAllUI();
+      });
+    }
+
+    const toggleDewBtn = document.getElementById('toggleDewHeaterBtn');
+    if (toggleDewBtn) {
+      toggleDewBtn.addEventListener('click', () => {
+        if (!ownedOptics.includes('dew_heater')) {
+          return showToast(currentLang === 'en' ? '🔥 Buy Dew Heater in Optics!' : '🔥 Купи грелку объектива в «Оптике»!');
+        }
+        dewHeaterOn = !dewHeaterOn;
+        if (dewHeaterOn) dewLevel = 0;
+        playMechClick(270, 0.045);
+        saveState(); updateAllUI(); updateScopeHUD();
+      });
+    }
+
+    // Bulb 10s Long Exposure
+    let _bulbTimer = null;
+    const bulbBtn = document.getElementById('bulbCaptureBtn');
+    if (bulbBtn) {
+      bulbBtn.addEventListener('click', () => {
+        if (_bulbTimer) return;
+        const hud = document.getElementById('bulbExposureHud');
+        const bar = document.getElementById('bulbProgressBar');
+        const txt = document.getElementById('bulbHudText');
+        const start = Date.now();
+        const dur = 10000;
+        let caughtMeteor = false;
+        let caughtIss = false;
+        if (getLocation().id !== 'orbit' && typeof nextMeteorAt === 'number') {
+          nextMeteorAt = Math.min(nextMeteorAt, Date.now() + 2200 + Math.random() * 5200);
+        }
+        if (hud) hud.style.display = 'block';
+        playMechClick(420, 0.05);
+        _bulbTimer = setInterval(() => {
+          const el = Date.now() - start;
+          const pct = Math.min(100, (el / dur) * 100);
+          if (typeof activeMeteor !== 'undefined' && activeMeteor) caughtMeteor = true;
+          const near = getNearestObjectInView();
+          if (near && near.obj && near.obj.id === 'iss') caughtIss = true;
+          if (bar) bar.style.width = pct.toFixed(1) + '%';
+          if (txt) {
+            const rem = Math.max(0, (dur - el) / 1000).toFixed(1);
+            txt.innerHTML = formatAsIcons(caughtMeteor
+              ? (currentLang === 'en' ? `🌠 Meteor caught! (${rem}s)` : `🌠 Пойман метеор! (${rem}с)`)
+              : (currentLang === 'en' ? `⏱️ BULB ${rem}s • Waiting for meteor...` : `⏱️ BULB ${rem}с • Ловим метеор/трек...`));
+          }
+          if (el >= dur) {
+            clearInterval(_bulbTimer);
+            _bulbTimer = null;
+            if (hud) hud.style.display = 'none';
+            playShutterSound();
+            const bonus = (caughtMeteor ? 350 : 0) + (caughtIss ? 250 : 0) + 120;
+            points += bonus;
+            if (caughtMeteor && typeof unlockAchievement === 'function') unlockAchievement('ach_meteor');
+            if (caughtIss && typeof unlockAchievement === 'function') unlockAchievement('ach_iss');
+            saveState(); syncLeaderboard(); updateAllUI();
+            showToast(caughtMeteor
+              ? (currentLang === 'en' ? `🌠 Bulb 10s + Meteor Streak! +${bonus} ✨` : `🌠 Выдержка 10с + Метеор! +${bonus} ✨`)
+              : (currentLang === 'en' ? `⏱️ Bulb 10s complete! +${bonus} ✨` : `⏱️ Выдержка 10с завершена! +${bonus} ✨`));
+          }
+        }, 100);
+      });
+    }
+
+    function renderAchModal() {
+      const list = document.getElementById('achList');
+      const cntEl = document.getElementById('achCountText');
+      if (!list || typeof ACHIEVEMENTS === 'undefined') return;
+      const cnt = Object.keys(unlockedAch || {}).length;
+      if (cntEl) cntEl.textContent = `${cnt}/${ACHIEVEMENTS.length}`;
+      list.innerHTML = ACHIEVEMENTS.map(a => {
+        const unl = !!unlockedAch[a.id];
+        return `<div class="card item-row" style="margin:0;border-color:${unl ? 'rgba(74,222,128,0.45)' : 'rgba(255,255,255,0.08)'};opacity:${unl ? '1' : '0.72'};">
+          <div>
+            <div style="font-weight:800;font-size:13px;color:${unl ? '#f8fafc' : '#94a3b8'};">${asIco(a.icon, 18)} ${a.title[currentLang] || a.title.ru}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${a.desc[currentLang] || a.desc.ru}</div>
+          </div>
+          <span style="font-size:11.5px;font-weight:900;color:${unl ? '#4ade80' : '#fde047'};white-space:nowrap;">${unl ? asIco('check', 16) : `+${a.reward} ${asIco('spark', 13)}`}</span>
+        </div>`;
+      }).join('');
+    }
+    const atlasContentEl = document.getElementById('atlasContent');
+    if (atlasContentEl) atlasContentEl.addEventListener('click', (e) => { if (e.target && e.target.closest('#openAchAtlasBtn')) { renderAchModal(); document.getElementById('achModal').classList.add('open'); } });
+    const openAchBtn = document.getElementById('openAchModalBtn');
+    if (openAchBtn) openAchBtn.addEventListener('click', () => { renderAchModal(); document.getElementById('achModal').classList.add('open'); });
+    const closeAchBtn = document.getElementById('closeAchModalBtn');
+    if (closeAchBtn) closeAchBtn.addEventListener('click', () => document.getElementById('achModal').classList.remove('open'));
+    const achModalEl = document.getElementById('achModal');
+    if (achModalEl) achModalEl.addEventListener('click', (e) => { if (e.target.id === 'achModal') achModalEl.classList.remove('open'); });
+
+    const tNakedTools = document.getElementById('toggleNakedToolsBtn');
+    if (tNakedTools) tNakedTools.addEventListener('click', () => {
+      const d = document.getElementById('nakedToolsDrawer');
+      if (d) d.style.display = d.style.display === 'grid' ? 'none' : 'grid';
+    });
+    const tScopeTools = document.getElementById('toggleScopeToolsBtn');
+    if (tScopeTools) tScopeTools.addEventListener('click', () => {
+      const d = document.getElementById('scopeToolsDrawer');
+      if (d) d.style.display = d.style.display === 'grid' ? 'none' : 'grid';
+    });

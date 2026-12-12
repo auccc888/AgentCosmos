@@ -850,7 +850,7 @@
 
     function buildEnvironment() {
       while (groundGroup.children.length > 0) groundGroup.remove(groundGroup.children[0]);
-      window._l2EarthGroup = null;
+      if (window._l2EarthGroup) { scene.remove(window._l2EarthGroup); window._l2EarthGroup = null; }
       const loc = getLocation();
       scene.background = new THREE.Color(loc.skyTint);
       scene.fog = loc.fogDensity > 0 ? new THREE.FogExp2(loc.skyTint, loc.fogDensity) : null;
@@ -866,13 +866,137 @@
       mwStarMat.opacity = Math.min(0.92, sc.mw * 0.65);
 
       if (loc.id === 'orbit') {
-        // JWST at Sun-Earth L2: infinite-resolution GLSL Earth & Far-Side Moon
+        // JWST at Sun-Earth L2: NASA DSCOVR/EPIC Photorealistic Blue Marble
         const l2Group = new THREE.Group();
+
+        const eW = 2048, eH = 1024;
+        const eCan = document.createElement('canvas'); eCan.width = eW; eCan.height = eH;
+        const eg = eCan.getContext('2d');
+        const sdfCan = document.createElement('canvas'); sdfCan.width = eW; sdfCan.height = eH;
+        const sg = sdfCan.getContext('2d');
+        const lonX = lon => ((lon + 180) / 360) * eW;
+        const latY = lat => ((90 - lat) / 180) * eH;
+
+        const tracePoly = (ctx, pts) => {
+          ctx.beginPath();
+          pts.forEach(([lo, la], idx) => idx === 0 ? ctx.moveTo(lonX(lo), latY(la)) : ctx.lineTo(lonX(lo), latY(la)));
+          ctx.closePath();
+        };
+
+        sg.fillStyle = '#000';
+        sg.fillRect(0, 0, eW, eH);
+        const landPolys = [
+          // North & Central America (detailed Alaska, Hudson Bay, Labrador, Florida, Gulf of Mexico, Yucatan, Baja, West Coast)
+          [[-168,65],[-166,68],[-162,70],[-156,71],[-148,70],[-141,70],[-135,69],[-129,70],[-122,69],[-115,69],[-108,68],[-100,69],[-95,71],[-90,69],[-85,68],[-81,66],[-78,63],[-83,63],[-87,64],[-91,62],[-94,59],[-92,57],[-86,55],[-82,53],[-79,51],[-78,55],[-77,58],[-74,61],[-69,62],[-66,60],[-63,58],[-59,54],[-56,52],[-59,49],[-62,47],[-60,46],[-64,45],[-67,45],[-69,44],[-70,42],[-73,41],[-75,38],[-76,35],[-78,34],[-81,31],[-80,26],[-81,25],[-83,27],[-83,29],[-86,30],[-89,30],[-91,29],[-95,29],[-97,26],[-97,22],[-96,19],[-93,18],[-91,19],[-90,21],[-87,21],[-88,18],[-88,16],[-85,15],[-83,14],[-83,10],[-80,9],[-78,8],[-81,8],[-83,9],[-86,11],[-88,13],[-92,14],[-95,16],[-100,17],[-105,19],[-106,22],[-108,25],[-111,28],[-113,31],[-114,31],[-113,28],[-111,25],[-110,23],[-112,25],[-115,28],[-117,32],[-120,34],[-122,37],[-124,40],[-124,44],[-124,48],[-126,50],[-130,54],[-134,57],[-138,59],[-144,60],[-149,60],[-152,58],[-157,56],[-162,55],[-165,55],[-162,58],[-166,60],[-164,62],[-166,64]],
+          [[-125,72],[-118,74],[-110,73],[-104,72],[-106,69],[-116,69],[-123,71]],
+          [[-95,74],[-84,74],[-76,72],[-71,68],[-78,66],[-86,67],[-92,70]],
+          [[-54,60],[-45,60],[-40,63],[-34,67],[-24,70],[-18,75],[-20,80],[-28,83],[-44,83],[-58,82],[-68,78],[-62,74],[-55,69],[-52,64]],
+          [[-85,22],[-81,23],[-76,21],[-74,20],[-77,20],[-82,21]],
+          [[-74,19],[-69,18],[-68,19],[-72,20]],
+          // South America (detailed Orinoco, Amazon delta, Brazil bulge, Uruguay, Patagonia, Chilean fjords, Peru, Ecuador, Colombia)
+          [[-78,9],[-75,11],[-71,12],[-67,10],[-62,10],[-58,7],[-53,5],[-50,2],[-48,-1],[-44,-2],[-39,-4],[-35,-6],[-35,-10],[-38,-14],[-40,-19],[-42,-23],[-46,-24],[-49,-28],[-52,-32],[-54,-35],[-57,-38],[-61,-39],[-64,-41],[-65,-44],[-67,-47],[-68,-51],[-69,-55],[-72,-54],[-74,-50],[-75,-46],[-73,-41],[-72,-35],[-71,-29],[-70,-22],[-71,-17],[-75,-15],[-78,-11],[-81,-6],[-80,-2],[-79,3],[-78,7]],
+          // Africa (detailed Maghreb, Gulf of Sidra, Nile Delta, Red Sea, Horn of Africa, Swahili coast, Cape, Namib, Angola, Gulf of Guinea, Senegal)
+          [[-17,15],[-17,21],[-14,26],[-10,31],[-6,36],[-1,36],[5,37],[10,37],[11,34],[14,32],[19,31],[22,33],[27,31],[32,31],[34,28],[36,24],[38,19],[41,15],[43,12],[48,11],[51,12],[49,6],[45,2],[41,-2],[40,-7],[40,-12],[37,-17],[35,-21],[35,-25],[32,-28],[28,-33],[23,-34],[18,-34],[17,-31],[15,-26],[14,-21],[12,-15],[12,-8],[10,-2],[9,4],[6,4],[2,6],[-3,5],[-8,5],[-13,9],[-16,12]],
+          [[44,-25],[47,-25],[49,-19],[50,-14],[49,-12],[46,-15],[44,-20]],
+          // Europe (Iberia, France, Low Countries, Jutland, Scandinavia, Kola, Baltic, Italy, Balkans, Greece, Crimea, UK, Ireland, Iceland)
+          [[-9,37],[-9,41],[-9,43],[-3,43],[-1,45],[-4,48],[-1,50],[3,51],[6,53],[8,55],[9,57],[11,57],[10,54],[14,54],[19,54],[21,57],[24,57],[25,59],[29,60],[23,60],[21,63],[25,65],[21,64],[17,60],[18,59],[15,56],[13,56],[11,58],[8,58],[5,60],[5,63],[9,65],[14,68],[21,70],[28,71],[32,70],[39,68],[43,66],[48,68],[59,69],[60,56],[48,46],[43,43],[39,45],[36,46],[33,45],[30,46],[29,41],[26,40],[24,38],[22,37],[21,39],[19,41],[18,40],[16,38],[14,41],[12,44],[9,44],[5,43],[2,41],[-1,38],[-5,36]],
+          [[12,38],[15,38],[15,37],[12,37]], // Sicily
+          [[8,39],[10,39],[10,41],[8,41]],  // Sardinia
+          [[-5,50],[1,51],[1,53],[-1,56],[-3,58],[-6,58],[-5,54],[-4,52]], // Great Britain
+          [[-10,52],[-6,52],[-6,55],[-9,55]], // Ireland
+          [[-24,64],[-15,64],[-14,66],[-23,66]], // Iceland
+          // Asia (Anatolia, Levant, Arabia, Persian Gulf, India, Bengal, Indochina, Malay, China, Korea, Kamchatka, Siberia, Japan, Indonesia, Philippines, Sri Lanka)
+          [[27,40],[31,37],[36,36],[35,32],[34,30],[36,27],[39,21],[43,13],[49,15],[56,20],[59,22],[56,26],[52,24],[49,29],[53,27],[58,25],[63,25],[68,24],[71,21],[73,17],[76,10],[78,8],[80,13],[85,19],[90,22],[94,19],[97,16],[98,11],[102,4],[104,2],[103,7],[101,13],[105,10],[109,13],[108,19],[114,22],[119,25],[122,30],[120,34],[122,37],[119,39],[123,40],[126,38],[127,35],[129,35],[129,40],[135,44],[141,52],[138,57],[146,60],[156,61],[162,56],[158,52],[161,55],[164,60],[172,62],[179,66],[168,69],[150,71],[135,72],[118,74],[105,77],[92,75],[78,73],[70,71],[60,69],[58,55],[52,46],[45,42],[38,40]],
+          [[80,9],[82,7],[80,6],[79,8]], // Sri Lanka
+          [[130,31],[134,33],[139,35],[141,39],[141,42],[139,40],[137,37],[132,34]], // Honshu/Kyushu/Shikoku
+          [[140,42],[144,44],[142,45],[140,44]], // Hokkaido
+          [[120,22],[122,25],[121,25],[120,23]], // Taiwan
+          [[120,18],[122,15],[122,13],[120,14]], // Luzon
+          [[123,9],[126,9],[126,6],[122,7]], // Mindanao
+          [[95,5],[99,2],[104,-3],[105,-6],[102,-5],[98,0]], // Sumatra
+          [[106,-6],[114,-8],[114,-7],[106,-5]], // Java
+          [[109,1],[113,3],[118,6],[118,1],[116,-3],[111,-3]], // Borneo
+          [[119,1],[125,1],[123,-4],[120,-5],[119,-2]], // Sulawesi
+          [[132,-2],[138,-2],[144,-5],[150,-10],[146,-9],[139,-7],[135,-4]], // New Guinea
+          // Australia (detailed Kimberley, Top End, Gulf of Carpentaria, Cape York, East Coast, Great Australian Bight, WA) & Tasmania & NZ
+          [[114,-22],[119,-20],[123,-17],[126,-14],[130,-12],[134,-12],[136,-14],[136,-16],[140,-17],[142,-14],[142,-11],[145,-15],[149,-21],[153,-25],[153,-29],[151,-34],[149,-37],[145,-38],[141,-38],[138,-35],[135,-34],[131,-32],[126,-32],[122,-34],[118,-35],[115,-34],[115,-30],[113,-26]],
+          [[145,-41],[148,-41],[147,-43],[145,-43]], // Tasmania
+          [[173,-35],[178,-38],[175,-41],[174,-40],[174,-37]], // NZ North Island
+          [[172,-41],[174,-42],[171,-45],[167,-46],[168,-44]], // NZ South Island
+          // Antarctica (seamless wrap across +-180, Peninsula, Weddell Sea, Ross Ice Shelf)
+          [[-184,-73],[-170,-78],[-155,-77],[-135,-74],[-110,-73],[-90,-73],[-72,-72],[-62,-64],[-56,-65],[-58,-71],[-46,-76],[-30,-75],[-15,-71],[5,-70],[25,-69],[48,-67],[72,-68],[95,-66],[120,-67],[145,-67],[166,-71],[175,-74],[184,-73],[184,-90],[-184,-90]]
+        ];
+        sg.fillStyle = '#fff';
+        landPolys.forEach(p => { tracePoly(sg, p); sg.fill(); });
+        // Cut out Black Sea, Caspian Sea, Red Sea detail, Persian Gulf, Great Lakes, Mediterranean refinements
+        sg.fillStyle = '#000';
+        tracePoly(sg, [[28,42],[34,42],[41,41],[41,44],[36,45],[32,46],[29,44]]); sg.fill(); // Black Sea
+        tracePoly(sg, [[47,46],[52,45],[54,41],[53,37],[49,37],[48,42]]); sg.fill(); // Caspian Sea
+        tracePoly(sg, [[-92,47],[-84,46],[-82,43],[-86,42],[-88,45]]); sg.fill(); // Great Lakes
+
+        eg.fillStyle = 'rgb(0,0,0)';
+        eg.fillRect(0, 0, eW, eH);
+        eg.save();
+        eg.filter = 'blur(9px)';
+        eg.drawImage(sdfCan, 0, 0);
+        eg.restore();
+        const imgD = eg.getImageData(0, 0, eW, eH);
+        const dArr = imgD.data;
+        for (let i = 0; i < dArr.length; i += 4) { dArr[i+1] = 0; dArr[i+2] = 0; dArr[i+3] = 255; }
+        eg.putImageData(imgD, 0, 0);
+
+        eg.globalCompositeOperation = 'lighter';
+        const paintSoftSpot = (lon, lat, rLon, rLat, rgb) => {
+          const cx = lonX(lon), cy = latY(lat);
+          const rx = (rLon / 360) * eW, ry = (rLat / 180) * eH;
+          eg.save();
+          eg.translate(cx, cy);
+          eg.scale(1, ry / rx);
+          const g = eg.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
+          g.addColorStop(0, `rgba(${rgb},1)`);
+          g.addColorStop(0.55, `rgba(${rgb},0.55)`);
+          g.addColorStop(1, `rgba(${rgb},0)`);
+          eg.fillStyle = g;
+          eg.beginPath();
+          eg.arc(0, 0, rx, 0, Math.PI * 2);
+          eg.fill();
+          eg.restore();
+        };
+        paintSoftSpot(10, 23, 30, 14, '0,240,0');
+        paintSoftSpot(45, 23, 14, 11, '0,240,0');
+        paintSoftSpot(22, -23, 11, 10, '0,185,0');
+        paintSoftSpot(64, 41, 15, 7, '0,180,0');
+        paintSoftSpot(98, 41, 16, 6, '0,185,0');
+        paintSoftSpot(132, -24, 15, 8, '0,205,0');
+        paintSoftSpot(-111, 33, 10, 7, '0,175,0');
+        paintSoftSpot(18, -24, 7, 7, '0,175,0');
+        paintSoftSpot(38, -2, 8, 11, '0,145,0');   // East African savanna
+        paintSoftSpot(86, 33, 16, 6, '0,120,0');
+        paintSoftSpot(-69, -20, 5, 24, '0,125,0');
+        paintSoftSpot(-112, 46, 6, 15, '0,115,0');
+        paintSoftSpot(10, 49, 16, 8, '0,0,220');
+        paintSoftSpot(33, 52, 14, 7, '0,0,175');
+        paintSoftSpot(-81, 39, 13, 7, '0,0,235');
+        paintSoftSpot(-119, 36, 5, 6, '0,0,195');
+        paintSoftSpot(79, 25, 13, 8, '0,0,220');
+        paintSoftSpot(115, 34, 12, 9, '0,0,240');
+        paintSoftSpot(137, 36, 6, 4, '0,0,235');
+        paintSoftSpot(31, 29, 3, 5, '0,0,215');
+        paintSoftSpot(-44, -21, 6, 5, '0,0,185');
+
+        eg.globalCompositeOperation = 'source-over';
+        const earthGeoTex = new THREE.CanvasTexture(eCan);
+        earthGeoTex.wrapS = THREE.RepeatWrapping;
+        earthGeoTex.wrapT = THREE.ClampToEdgeWrapping;
+        earthGeoTex.minFilter = THREE.LinearFilter;
+        earthGeoTex.magFilter = THREE.LinearFilter;
+        earthGeoTex.generateMipmaps = false;
 
         const earthShaderMat = new THREE.ShaderMaterial({
           uniforms: {
             uTime: { value: 0.0 },
-            uSunDir: { value: new THREE.Vector3(-0.38, 0.24, 0.89).normalize() }
+            uSunDir: { value: new THREE.Vector3(-0.14, 0.12, 0.98).normalize() },
+            uGeoMap: { value: earthGeoTex }
           },
           vertexShader: `
             varying vec3 vObjPos;
@@ -892,6 +1016,7 @@
             varying vec3 vViewDir;
             uniform float uTime;
             uniform vec3 uSunDir;
+            uniform sampler2D uGeoMap;
 
             float hash31(vec3 p) {
               p = fract(p * 0.1031);
@@ -910,12 +1035,11 @@
                 f.z
               );
             }
-            float fbm(vec3 p) {
-              float v = 0.0;
-              float a = 0.5;
-              for (int i = 0; i < 4; i++) {
+            float fbm5(vec3 p) {
+              float v = 0.0, a = 0.5;
+              for (int i = 0; i < 5; i++) {
                 v += a * noise3(p);
-                p = p * 2.07 + vec3(13.1, 7.7, 5.3);
+                p = p * 2.09 + vec3(13.1, 7.7, 5.3);
                 a *= 0.5;
               }
               return v;
@@ -924,70 +1048,144 @@
               float c = cos(a), s = sin(a);
               return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
             }
+            vec2 sphereUV(vec3 p) {
+              float lon = atan(p.z, p.x);
+              float lat = asin(clamp(p.y, -1.0, 1.0));
+              return vec2(fract(0.5 - lon / 6.2831853), clamp(0.5 + lat / 3.14159265, 0.001, 0.999));
+            }
+            float ridged5(vec3 p) {
+              float v = 0.0, a = 0.5, w = 1.0;
+              for (int i = 0; i < 5; i++) {
+                float n = 1.0 - abs(noise3(p) * 2.0 - 1.0);
+                n = n * n * w;
+                w = clamp(n * 1.8, 0.0, 1.0);
+                v += n * a;
+                p = p * 2.15 + vec3(7.3, 11.1, 4.7);
+                a *= 0.5;
+              }
+              return v;
+            }
+            // NASA DSCOVR multi-scale wispy + cyclonic + fine trade-wind cumulus clouds
+            float cloudField(vec3 cp) {
+              float w1 = fbm5(cp * 2.8 + vec3(2.1, -1.3, 4.4));
+              float w2 = fbm5(cp * 5.4 + vec3(-3.7, 2.9, -1.8));
+              vec3 swirled = cp + vec3(w1 - 0.5, (w2 - 0.5) * 0.45, w2 - 0.5) * 0.42;
+              float macro = fbm5(swirled * vec3(3.4, 5.2, 3.4));
+              float mid   = fbm5(swirled * 15.0);
+              float fine  = noise3(swirled * 48.0) * 0.55 + noise3(swirled * 125.0) * 0.45;
+              float cells = smoothstep(0.56, 0.80, noise3(swirled * 74.0) * 0.6 + noise3(swirled * 165.0) * 0.4);
+              float wispy = smoothstep(0.41, 0.72, macro * 0.58 + mid * 0.28 + fine * 0.14);
+              float dense = smoothstep(0.52, 0.69, macro * 0.50 + mid * 0.30 + fine * 0.20);
+              float cumu  = cells * smoothstep(0.36, 0.62, macro) * 0.48;
+              return clamp(wispy * 0.38 + dense * 0.62 + cumu, 0.0, 1.0);
+            }
 
             void main() {
-              vec3 p = rotY(normalize(vObjPos), uTime * 0.015);
+              // Orient Africa / Sahara / Europe / Red Sea / Atlantic facing L2 viewer
+              vec3 p = rotY(normalize(vObjPos), 1.83 + uTime * 0.004);
               float absLat = abs(p.y);
 
-              // ~71% deep ocean, ~29% realistic continents
-              float warp = fbm(p * 2.0 + vec3(1.4, -2.1, 3.3));
-              float cont = fbm(p * 2.2 + vec3(warp * 0.9, -warp * 0.45, warp * 0.7));
-              float detail = noise3(p * 14.0 + vec3(4.2, 1.9, -3.1)) * 0.65 + noise3(p * 32.0) * 0.35;
-              float micro = noise3(p * 48.0);
-              float elev = cont * 0.80 + detail * 0.16 + micro * 0.04;
+              vec4 geo = texture2D(uGeoMap, sphereUV(p));
 
-              float seaLevel = 0.548;
-              float landMask = smoothstep(seaLevel - 0.006, seaLevel + 0.006, elev);
+              float n10  = fbm5(p * 10.0);
+              float n36  = noise3(p * 36.0);
+              float n96  = noise3(p * 96.0);
+              float n220 = noise3(p * 220.0);
+              float n420 = noise3(p * 420.0);
+              float ridge = ridged5(p * 18.0);
+              float duneStreak = fbm5(vec3(p.x * 24.0, p.y * 58.0, p.z * 24.0));
+              float fineTex = n10 * 0.24 + n36 * 0.26 + n96 * 0.22 + n220 * 0.16 + n420 * 0.12;
 
-              // Rich NASA Blue Marble ocean palette
-              vec3 deepSea = vec3(0.020, 0.065, 0.24);
-              vec3 midSea  = vec3(0.038, 0.135, 0.40);
-              vec3 shelf   = vec3(0.065, 0.300, 0.52);
-              vec3 seaCol  = mix(deepSea, midSea, smoothstep(0.36, 0.52, elev));
-              seaCol = mix(seaCol, shelf, smoothstep(0.532, 0.548, elev) * 0.85);
+              // Multi-scale fractal coastline
+              float coastNoise = (n10 - 0.5) * 0.16 + (n36 - 0.5) * 0.10 + (n96 - 0.5) * 0.055 + (n220 - 0.5) * 0.025;
+              float sdf = geo.r + coastNoise;
+              float landMask = smoothstep(0.492, 0.508, sdf);
+              float shelfMask = smoothstep(0.28, 0.494, sdf) * (1.0 - landMask);
+              float coastRim = smoothstep(0.492, 0.522, sdf) * (1.0 - smoothstep(0.522, 0.565, sdf));
 
-              // Natural olive/emerald forests, Sahara/Gobi ochre deserts & snow peaks
-              float arid = noise3(p * 4.2 + vec3(-5.1, 2.7, 1.9));
-              float desertBelt = exp(-pow((absLat - 0.34) * 3.4, 2.0)) * smoothstep(0.40, 0.64, arid);
-              vec3 forest = mix(vec3(0.09, 0.24, 0.10), vec3(0.20, 0.34, 0.14), detail);
-              vec3 desert = mix(vec3(0.56, 0.46, 0.30), vec3(0.68, 0.56, 0.38), micro);
-              vec3 landCol = mix(forest, desert, desertBelt * 0.88);
-              float mtn = smoothstep(0.62, 0.74, elev);
-              landCol = mix(landCol, vec3(0.38, 0.34, 0.30), mtn * 0.75);
-              float snow = smoothstep(0.70, 0.80, elev) + smoothstep(0.86 - detail * 0.08, 0.92 - detail * 0.05, absLat);
-              landCol = mix(landCol, vec3(0.92, 0.95, 0.99), clamp(snow, 0.0, 1.0));
+              // Authentic NASA DSCOVR/EPIC muted steel-navy ocean + turquoise shelves
+              vec3 deepSea = vec3(0.028, 0.082, 0.195);
+              vec3 midSea  = vec3(0.052, 0.140, 0.285);
+              vec3 shelf   = vec3(0.085, 0.300, 0.425);
+              vec3 seaCol  = mix(deepSea, midSea, smoothstep(0.25, 0.78, n10 * 0.7 + n36 * 0.3));
+              seaCol = mix(seaCol, shelf, pow(shelfMask, 1.25) * (0.45 + 0.50 * n36));
+
+              // Rich geological land biomes: mottled rainforest, savanna, wind-streaked Sahara, ridged mountains
+              float arid = geo.g + (n10 - 0.5) * 0.26 + (n36 - 0.5) * 0.14 + (duneStreak - 0.5) * 0.10;
+              float desertMask = smoothstep(0.38, 0.70, arid);
+              float mtnMask = smoothstep(0.52, 0.86, ridge * 0.75 + geo.g * 0.35);
+
+              vec3 deepJungle = vec3(0.085, 0.145, 0.080);
+              vec3 oliveVeg   = vec3(0.165, 0.220, 0.135);
+              vec3 vegCol     = mix(deepJungle, oliveVeg, smoothstep(0.22, 0.78, fineTex));
+              vec3 drySavanna = mix(vec3(0.24, 0.23, 0.17), vec3(0.35, 0.30, 0.21), fineTex);
+              vegCol = mix(vegCol, drySavanna, smoothstep(0.18, 0.44, arid) * 0.72);
+
+              vec3 saharaLight = vec3(0.72, 0.55, 0.41);
+              vec3 saharaDark  = vec3(0.44, 0.31, 0.23);
+              vec3 saharaBasalt = vec3(0.28, 0.22, 0.19);
+              vec3 desertCol = mix(saharaDark, saharaLight, clamp(fineTex * 0.7 + duneStreak * 0.4, 0.0, 1.0));
+              desertCol = mix(desertCol, saharaBasalt, smoothstep(0.66, 0.88, ridge) * 0.55);
+              vec3 landCol = mix(vegCol, desertCol, desertMask * 0.94);
+
+              // Sandy coastal fringe
+              landCol = mix(landCol, vec3(0.56, 0.49, 0.38), coastRim * 0.42 * (0.5 + 0.5 * n96));
+
+              // Ridged mountain chains & exposed rock
+              vec3 rockCol = mix(vec3(0.28, 0.25, 0.23), vec3(0.49, 0.45, 0.40), ridge * 0.6 + n96 * 0.4);
+              landCol = mix(landCol, rockCol, mtnMask * 0.78);
+
+              // Textured polar ice & glacial Antarctica (with wind ridges & rock edges, no flat white sticker)
+              float southIce = smoothstep(0.88 - n10 * 0.04, 0.93 - n10 * 0.02, -p.y);
+              float northIce = smoothstep(0.93 - n10 * 0.04, 0.96 - n10 * 0.02, p.y);
+              float polarIce = clamp(southIce + northIce, 0.0, 1.0);
+              float peakSnow = smoothstep(0.68, 0.88, ridge) * smoothstep(0.45, 0.75, arid) * smoothstep(0.45, 0.80, n96);
+              float snowMask = clamp(polarIce + peakSnow * 0.65, 0.0, 1.0);
+              vec3 iceTex = mix(vec3(0.72, 0.79, 0.88), vec3(0.90, 0.93, 0.96), clamp(fineTex * 0.6 + duneStreak * 0.4, 0.0, 1.0));
+              landCol = mix(landCol, iceTex, snowMask);
 
               vec3 surfCol = mix(seaCol, landCol, landMask);
 
-              // Crisp swirling cyclones & wispy jet-stream clouds
-              vec3 cp = rotY(normalize(vObjPos), uTime * 0.022);
-              float cw1 = fbm(cp * 3.0 + vec3(2.1, -1.3, 4.4));
-              float cw2 = noise3(cp * 3.5 + vec3(-3.7, 2.9, -1.8));
-              float band = fbm(cp * vec3(3.4, 6.2, 3.4) + vec3(cw1 * 2.2, cw2 * 0.8, cw2 * 2.2));
-              float wisp = noise3(cp * 22.0 + vec3(cw1 * 3.0));
-              float cloudAlpha = smoothstep(0.49, 0.65, band * 0.72 + wisp * 0.28);
-
-              surfCol *= (1.0 - cloudAlpha * 0.32);
+              // Semi-transparent wispy + cumulus clouds + soft surface shadows
+              vec3 cp = rotY(normalize(vObjPos), 1.83 + uTime * 0.0065);
+              float cloudAlpha = cloudField(cp);
+              vec3 cpShadow = normalize(cp - vec3(0.011, 0.005, 0.009));
+              float cloudShad = cloudField(cpShadow);
+              surfCol *= (1.0 - cloudShad * 0.38);
 
               vec3 N = normalize(vNormal);
               vec3 V = normalize(vViewDir);
               vec3 L = normalize(uSunDir);
+
+              // Crisp 3D mountain & plateau relief normal perturbation
+              float relief = (mtnMask * 0.85 + landMask * 0.30) * ((ridge - 0.5) * 0.16 + (n96 - 0.5) * 0.08 + (n220 - 0.5) * 0.04);
+              N = normalize(N + vec3(relief, relief * 0.65, -relief * 0.45));
+
               float NdotL = dot(N, L);
-              float diff = smoothstep(-0.12, 0.62, NdotL);
-              float lit = 0.14 + 0.94 * diff;
+              float diff = smoothstep(-0.22, 0.42, NdotL);
+              float lit = 0.012 + 1.02 * diff;
 
               vec3 H = normalize(L + V);
-              float spec = pow(max(dot(N, H), 0.0), 42.0) * (1.0 - landMask) * (1.0 - cloudAlpha) * diff * 0.55;
+              float spec = pow(max(dot(N, H), 0.0), 32.0) * (1.0 - landMask) * (1.0 - cloudAlpha * 0.7) * diff * 0.28;
 
-              float cityCluster = smoothstep(0.62, 0.82, noise3(p * 16.0 + vec3(2.3, -1.1, 4.7))) * smoothstep(0.58, 0.84, noise3(p * 65.0));
-              float nightMask = smoothstep(0.15, -0.25, NdotL) * landMask * (1.0 - snow) * (1.0 - cloudAlpha * 0.7);
-              vec3 cityLights = vec3(1.0, 0.76, 0.38) * cityCluster * nightMask * 0.55;
-              vec3 col = surfCol * lit + cityLights + vec3(0.95, 0.98, 1.0) * spec;
-              col = mix(col, vec3(0.96, 0.98, 1.0) * (0.20 + 0.84 * diff), cloudAlpha * 0.94);
+              float twilight = exp(-pow((NdotL + 0.02) * 14.0, 2.0)) * 0.035;
+              vec3 twCol = vec3(0.85, 0.36, 0.18) * twilight;
 
-              // Thin crisp Rayleigh atmospheric rim
-              float fresnel = pow(max(0.0001, 1.0 - max(dot(N, V), 0.0)), 3.8);
-              col += vec3(0.28, 0.62, 1.0) * fresnel * (0.35 + 0.75 * diff);
+              float cityCluster = smoothstep(0.25, 0.70, geo.b) * smoothstep(0.50, 0.82, noise3(p * 50.0)) * smoothstep(0.48, 0.84, noise3(p * 145.0));
+              float nightMask = smoothstep(0.03, -0.18, NdotL) * landMask * (1.0 - snowMask) * (1.0 - cloudAlpha * 0.8);
+              vec3 cityLights = vec3(1.0, 0.75, 0.34) * cityCluster * nightMask * 0.90;
+
+              vec3 col = surfCol * lit + twCol + cityLights + vec3(0.90, 0.94, 1.0) * spec;
+              // Cloud top self-shading
+              float cLit = 0.02 + 0.95 * diff * (0.86 + 0.14 * cloudAlpha);
+              col = mix(col, vec3(0.94, 0.96, 0.99) * cLit + twCol * 0.4, cloudAlpha * 0.87);
+
+              // Authentic DSCOVR soft pale-blue Rayleigh atmospheric scattering across limb
+              float NdotV = max(dot(N, V), 0.0);
+              float fresnel = pow(max(0.0001, 1.0 - NdotV), 2.8);
+              float limbSharp = pow(max(0.0001, 1.0 - NdotV), 6.0);
+              col = mix(col, vec3(0.54, 0.72, 0.93) * (0.04 + 0.96 * diff), fresnel * 0.42 * (0.08 + 0.92 * diff));
+              col += vec3(0.35, 0.64, 0.98) * limbSharp * (0.04 + 0.75 * diff);
 
               gl_FragColor = vec4(col, 1.0);
             }
@@ -995,22 +1193,25 @@
         });
 
         const earthMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(1.35, 64, 48),
+          new THREE.SphereGeometry(1.35, 80, 60),
           earthShaderMat
         );
-        earthMesh.rotation.z = 0.25;
+        earthMesh.rotation.z = 0.14;
         l2Group.add(earthMesh);
 
         const atmo = new THREE.Mesh(
-          new THREE.SphereGeometry(1.42, 48, 36),
+          new THREE.SphereGeometry(1.372, 48, 36),
           new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
             side: THREE.BackSide,
-            uniforms: { uColor: { value: new THREE.Color(0x38bdf8) } },
+            uniforms: {
+              uColor: { value: new THREE.Color(0x60a5fa) },
+              uSunDir: { value: new THREE.Vector3(-0.14, 0.12, 0.98).normalize() }
+            },
             vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-            fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uColor; void main(){ float rim = clamp(0.58 - dot(-vN, vV), 0.0, 1.0); float a = pow(max(0.0001, rim), 3.2) * 0.68; gl_FragColor = vec4(uColor, a); }'
+            fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uColor; uniform vec3 uSunDir; void main(){ float rim = clamp(0.45 - dot(-vN, vV), 0.0, 1.0); float sunW = smoothstep(-0.20, 0.45, dot(-vN, normalize(uSunDir))); float a = pow(max(0.0001, rim), 4.8) * (0.04 + 0.42 * sunW); gl_FragColor = vec4(uColor, a); }'
           })
         );
         l2Group.add(atmo);
@@ -1125,25 +1326,154 @@
         l2Group.add(l2Moon);
         l2Group.position.set(0, 12, -145);
         l2Group.userData = { earthMesh, earthShaderMat, l2Moon };
-        groundGroup.add(l2Group);
+        scene.add(l2Group);
         window._l2EarthGroup = l2Group;
 
-        // Orbital JWST observatory deck under the telescope & laptop table (y = -1.60)
-        const deckMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.72 });
-        const goldFoil = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.22 });
-        const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 2.85, 0.14, 6), deckMat);
-        deck.position.set(0, -1.67, -1.1);
+        // Detailed JWST-inspired Orbital Observatory Deck centered under observer & telescope (y = -1.60)
+        const deckTexC = document.createElement('canvas'); deckTexC.width = 512; deckTexC.height = 512;
+        const dg = deckTexC.getContext('2d');
+        dg.fillStyle = '#141c2b'; dg.fillRect(0, 0, 512, 512);
+        // Aerospace thermal-panel grid + subtle rivets
+        dg.strokeStyle = 'rgba(148,163,184,0.16)'; dg.lineWidth = 2;
+        for (let t = 0; t <= 512; t += 64) {
+          dg.beginPath(); dg.moveTo(t, 0); dg.lineTo(t, 512); dg.stroke();
+          dg.beginPath(); dg.moveTo(0, t); dg.lineTo(512, t); dg.stroke();
+        }
+        dg.strokeStyle = 'rgba(56,189,248,0.08)'; dg.lineWidth = 1;
+        for (let t = 32; t < 512; t += 64) {
+          dg.beginPath(); dg.moveTo(t, 0); dg.lineTo(t, 512); dg.stroke();
+          dg.beginPath(); dg.moveTo(0, t); dg.lineTo(512, t); dg.stroke();
+        }
+        dg.fillStyle = 'rgba(226,232,240,0.22)';
+        for (let x = 8; x < 512; x += 64) {
+          for (let y = 8; y < 512; y += 64) {
+            dg.fillRect(x, y, 3, 3);
+            dg.fillRect(x + 48, y, 3, 3);
+            dg.fillRect(x, y + 48, 3, 3);
+            dg.fillRect(x + 48, y + 48, 3, 3);
+          }
+        }
+        // Subtle circular docking / tripod pad ring in center
+        dg.strokeStyle = 'rgba(245,158,11,0.38)'; dg.lineWidth = 5;
+        dg.setLineDash([18, 12]);
+        dg.beginPath(); dg.arc(256, 256, 170, 0, Math.PI * 2); dg.stroke();
+        dg.setLineDash([]);
+        const deckTex = new THREE.CanvasTexture(deckTexC);
+        deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping;
+        deckTex.repeat.set(2, 2);
+
+        const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.55, metalness: 0.65 });
+        const goldFoil = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.26, metalness: 0.88, emissive: 0x78350f, emissiveIntensity: 0.20 });
+        const trussMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.78 });
+
+        const deckR = 3.65;
+        const deck = new THREE.Mesh(new THREE.CylinderGeometry(deckR, deckR * 0.92, 0.14, 6), deckMat);
+        deck.position.set(0, -1.67, 0);
         groundGroup.add(deck);
-        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(3.16, 0.045, 8, 6), goldFoil);
+
+        // Aligned gold Kapton perimeter trim + sleek aerospace safety rail posts
+        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(deckR + 0.02, 0.045, 8, 6), goldFoil);
         rimRing.rotation.x = Math.PI / 2;
         rimRing.rotation.z = Math.PI / 6;
-        rimRing.position.set(0, -1.60, -1.1);
+        rimRing.position.set(0, -1.60, 0);
         groundGroup.add(rimRing);
-        // Subtle hexagonal sunshield layer underneath the deck
-        const shieldMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.82, emissive: 0x1e293b, emissiveIntensity: 0.15 });
-        const shield = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 3.6, 0.05, 6), shieldMat);
-        shield.position.set(0, -1.92, -1.1);
-        groundGroup.add(shield);
+
+        const railTop = new THREE.Mesh(new THREE.TorusGeometry(deckR - 0.06, 0.024, 6, 6), trussMat);
+        railTop.rotation.x = Math.PI / 2;
+        railTop.rotation.z = Math.PI / 6;
+        railTop.position.set(0, -0.92, 0);
+        groundGroup.add(railTop);
+
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI) / 3;
+          const px = Math.sin(ang) * (deckR - 0.06);
+          const pz = Math.cos(ang) * (deckR - 0.06);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.68, 8), trussMat);
+          post.position.set(px, -1.26, pz);
+          groundGroup.add(post);
+        }
+
+        // Multi-layer JWST Kapton sunshield below the deck
+        const shieldColors = [0xcbd5e1, 0x94a3b8, 0xa8a29e];
+        for (let s = 0; s < 3; s++) {
+          const sMat = new THREE.MeshStandardMaterial({
+            color: shieldColors[s],
+            roughness: 0.30 + s * 0.05,
+            metalness: 0.85,
+            emissive: s === 2 ? 0x3b1d2e : 0x1e293b,
+            emissiveIntensity: 0.16
+          });
+          const sR = 4.35 + s * 0.55;
+          const shieldLayer = new THREE.Mesh(new THREE.CylinderGeometry(sR, sR * 0.96, 0.035, 6), sMat);
+          shieldLayer.position.set(0, -1.88 - s * 0.14, 0);
+          groundGroup.add(shieldLayer);
+        }
+
+        // Photovoltaic Solar Array Wings (left & right)
+        const pvC = document.createElement('canvas'); pvC.width = 256; pvC.height = 128;
+        const pg = pvC.getContext('2d');
+        pg.fillStyle = '#0f2347'; pg.fillRect(0, 0, 256, 128);
+        pg.strokeStyle = 'rgba(125,211,252,0.35)'; pg.lineWidth = 2;
+        for (let x = 0; x <= 256; x += 32) { pg.beginPath(); pg.moveTo(x, 0); pg.lineTo(x, 128); pg.stroke(); }
+        for (let y = 0; y <= 128; y += 32) { pg.beginPath(); pg.moveTo(0, y); pg.lineTo(256, y); pg.stroke(); }
+        const pvTex = new THREE.CanvasTexture(pvC);
+        const pvMat = new THREE.MeshStandardMaterial({ map: pvTex, roughness: 0.22, metalness: 0.72, emissive: 0x0c1e3e, emissiveIntensity: 0.25 });
+        [-1, 1].forEach(side => {
+          const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 8), goldFoil);
+          boom.rotation.z = Math.PI / 2;
+          boom.position.set(side * 4.4, -1.72, 0.2);
+          groundGroup.add(boom);
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 1.35), pvMat);
+          wing.position.set(side * 5.6, -1.72, 0.2);
+          wing.rotation.x = 0.28;
+          groundGroup.add(wing);
+        });
+
+        // Structural trusses connecting deck to 3-layer JWST sunshield
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI) / 3;
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.56, 8), trussMat);
+          strut.position.set(Math.sin(ang) * 2.95, -1.94, Math.cos(ang) * 2.95);
+          groundGroup.add(strut);
+        }
+
+        // Gold MLI Avionics boxes & High-Gain Deep Space Dish on back-right deck edge
+        const avBox1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.42, 0.52), goldFoil);
+        avBox1.position.set(2.35, -1.39, -1.65);
+        avBox1.rotation.y = -0.45;
+        const avBox2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.30, 0.40), trussMat);
+        avBox2.position.set(1.75, -1.45, -2.15);
+        groundGroup.add(avBox1, avBox2);
+
+        const dishMast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.05, 10), trussMat);
+        dishMast.position.set(-2.45, -1.08, -1.65);
+        const dishBowl = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.38),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.55, side: THREE.DoubleSide })
+        );
+        dishBowl.position.set(-2.45, -0.58, -1.65);
+        dishBowl.rotation.x = Math.PI * 0.72;
+        dishBowl.rotation.z = -0.35;
+        const dishFeed = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.025, 0.36, 8), goldFoil);
+        dishFeed.position.set(-2.36, -0.45, -1.48);
+        dishFeed.rotation.x = -0.6;
+        const dishLed = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        dishLed.position.set(-2.45, -0.52, -1.65);
+        groundGroup.add(dishMast, dishBowl, dishFeed, dishLed);
+
+        // Thermal radiator fins & subtle cyan deck post beacons
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI) / 3;
+          const postLed = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x38bdf8 : 0xf59e0b }));
+          postLed.position.set(Math.sin(ang) * (deckR - 0.06), -0.90, Math.cos(ang) * (deckR - 0.06));
+          groundGroup.add(postLed);
+        }
+        const radPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 0.55, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.8 })
+        );
+        radPanel.position.set(0.0, -1.32, -3.25);
+        groundGroup.add(radPanel);
 
         // Clean 360-degree deep-space L2 view
         return;
@@ -1168,6 +1498,29 @@
         );
         floor.position.set(0, -1.68, 0);
         groundGroup.add(floor);
+
+        // Concrete rooftop parapet curb + rooftop access bulkhead with dim amber nightlight
+        const parapetMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88, metalness: 0.12 });
+        [
+          { x: 0, z: -3.54, w: 7.2, d: 0.16 },
+          { x: 0, z: 3.54, w: 7.2, d: 0.16 },
+          { x: -3.54, z: 0, w: 0.16, d: 7.2 },
+          { x: 3.54, z: 0, w: 0.16, d: 7.2 }
+        ].forEach(p => {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.32, p.d), parapetMat);
+          wall.position.set(p.x, -1.46, p.z);
+          groundGroup.add(wall);
+        });
+        const roofShed = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.15, 1.15), parapetMat);
+        roofShed.position.set(2.65, -1.04, 2.55);
+        const shedLamp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+        shedLamp.position.set(1.96, -0.78, 2.55);
+        const acUnit = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.62, 0.65), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7, metalness: 0.3 }));
+        acUnit.position.set(1.35, -1.30, 2.75);
+        const acFan = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 }));
+        acFan.rotation.x = Math.PI / 2;
+        acFan.position.set(1.35, -1.28, 2.41);
+        groundGroup.add(roofShed, shedLamp, acUnit, acFan);
 
         // Full 4-sided perimeter railings
         const railMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.72 });
@@ -1360,21 +1713,75 @@
       groundGroup.add(terrain);
 
       if (loc.id === 'meadow') {
-        const pineMat = new THREE.MeshStandardMaterial({ color: 0x04120c, roughness: 0.98 });
-        for (let i = 0; i < 28; i++) {
-          const ang = (i / 28) * Math.PI * 2;
-          const dist = 16 + (i % 3) * 4.5;
+        // Wooden field observation deck under telescope & laptop table
+        const woodC = document.createElement('canvas'); woodC.width = 256; woodC.height = 256;
+        const wg = woodC.getContext('2d');
+        wg.fillStyle = '#261a12'; wg.fillRect(0, 0, 256, 256);
+        wg.strokeStyle = 'rgba(10,6,3,0.65)'; wg.lineWidth = 3;
+        for (let y = 0; y < 256; y += 32) { wg.beginPath(); wg.moveTo(0, y); wg.lineTo(256, y); wg.stroke(); }
+        wg.strokeStyle = 'rgba(255,255,255,0.04)'; wg.lineWidth = 1;
+        for (let i = 0; i < 90; i++) { wg.beginPath(); wg.moveTo(0, (i * 19) % 256); wg.lineTo(256, (i * 19 + 4) % 256); wg.stroke(); }
+        const woodTex = new THREE.CanvasTexture(woodC);
+        const woodDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4, 0.08, 3.4),
+          new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.92, metalness: 0.04 })
+        );
+        woodDeck.position.set(0.15, -1.62, -1.45);
+        groundGroup.add(woodDeck);
+
+        // Varied pine forest in 2 rings with trunks + boulders + distant astronomer tent
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1a120b, roughness: 0.96 });
+        const pineMats = [
+          new THREE.MeshStandardMaterial({ color: 0x04130c, roughness: 0.98 }),
+          new THREE.MeshStandardMaterial({ color: 0x071a10, roughness: 0.97 })
+        ];
+        for (let i = 0; i < 42; i++) {
+          const ang = (i / 42) * Math.PI * 2 + (i % 5) * 0.04;
+          const ring = i % 2;
+          const dist = ring === 0 ? (15 + (i % 4) * 3.5) : (27 + (i % 5) * 4.2);
           const tx = Math.sin(ang) * dist, tz = -Math.cos(ang) * dist;
-          if (Math.abs(tx) < 4.5 && tz < -10) continue;
+          if (Math.abs(tx) < 4.5 && tz < -10 && ring === 0) continue;
+          const scT = 0.85 + ((i * 7) % 10) * 0.07;
           const tree = new THREE.Group();
-          for (let tier = 0; tier < 3; tier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15 - tier * 0.25, 2.2 - tier * 0.3, 8), pineMat);
-            cone.position.y = 1.0 + tier * 1.15;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scT, 0.16 * scT, 1.3 * scT, 7), trunkMat);
+          trunk.position.y = 0.65 * scT;
+          tree.add(trunk);
+          const pMat = pineMats[i % 2];
+          for (let tier = 0; tier < 4; tier++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.25 - tier * 0.24) * scT, (2.1 - tier * 0.28) * scT, 8), pMat);
+            cone.position.y = (1.35 + tier * 0.98) * scT;
             tree.add(cone);
           }
           tree.position.set(tx, -1.65, tz);
+          tree.rotation.z = ((i % 3) - 1) * 0.025;
           groundGroup.add(tree);
         }
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.95, flatShading: true });
+        for (let r = 0; r < 14; r++) {
+          const ang = (r / 14) * Math.PI * 2 + 0.3;
+          const dist = 9.5 + (r % 4) * 2.8;
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 + (r % 3) * 0.18, 0), rockMat);
+          rock.position.set(Math.sin(ang) * dist, -1.52, -Math.cos(ang) * dist);
+          rock.scale.set(1.2, 0.72, 1.0);
+          rock.rotation.y = r * 1.1;
+          groundGroup.add(rock);
+        }
+        // Small astronomer field tent with dim red lamp on far right clearing
+        const tent = new THREE.Mesh(
+          new THREE.ConeGeometry(1.15, 1.15, 4),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+        );
+        tent.position.set(7.8, -1.10, -8.5);
+        tent.rotation.y = Math.PI / 4 + 0.3;
+        const tentGlow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        tentGlow.position.set(7.35, -1.38, -7.95);
+        const deckStep = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.45), new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.92 }));
+        deckStep.position.set(0.15, -1.64, 0.48);
+        const emberLight = new THREE.PointLight(0xf97316, 0.85, 7.5);
+        emberLight.position.set(6.5, -1.35, -7.8);
+        const emberCore = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
+        emberCore.position.set(6.5, -1.58, -7.8);
+        groundGroup.add(tent, tentGlow, deckStep, emberLight, emberCore);
       } else if (loc.id === 'mountain') {
         // 360-degree sharp faceted alpine peaks + night moonlit snow ridges + foothill pines
         const peakMat = new THREE.MeshStandardMaterial({
@@ -1429,30 +1836,65 @@
           groundGroup.add(tree);
         }
 
-        // Realistic Mountain Observatory building (cylindrical base + rotating dome + slit + red door light)
+        // Concrete observation pad under player's tripod with low safety bollards
+        const padMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.90, metalness: 0.1 });
+        const obsPad = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.95, 0.12, 16), padMat);
+        obsPad.position.set(0.15, -1.61, -1.45);
+        groundGroup.add(obsPad);
+        for (let b = 0; b < 6; b++) {
+          const ba = (b / 6) * Math.PI * 2 + 0.3;
+          const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.42, 8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+          bollard.position.set(0.15 + Math.sin(ba) * 2.65, -1.36, -1.45 + Math.cos(ba) * 2.65);
+          const bLed = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+          bLed.position.set(bollard.position.x, -1.14, bollard.position.z);
+          groundGroup.add(bollard, bLed);
+        }
+
+        // Detailed Mountain Observatory building (ribbed base, rotating dome, slit shutters, interior scope barrel, weather mast)
         const obsBase = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.55, 2.70, 2.2, 24),
-          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+          new THREE.CylinderGeometry(2.55, 2.75, 2.3, 24),
+          new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.85 })
         );
-        obsBase.position.set(-7.5, -0.6, -11.0);
+        obsBase.position.set(-7.5, -0.55, -11.0);
+        const obsCollar = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.65, 2.65, 0.18, 24),
+          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6, metalness: 0.4 })
+        );
+        obsCollar.position.set(-7.5, 0.56, -11.0);
         const obsDome = new THREE.Mesh(
           new THREE.SphereGeometry(2.55, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
-          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.35 })
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.38, metalness: 0.45 })
         );
-        obsDome.position.set(-7.5, 0.5, -11.0);
+        obsDome.position.set(-7.5, 0.60, -11.0);
         const obsSlit = new THREE.Mesh(
-          new THREE.BoxGeometry(0.45, 1.8, 1.2),
+          new THREE.BoxGeometry(0.54, 1.9, 1.25),
           new THREE.MeshBasicMaterial({ color: 0x020617 })
         );
-        obsSlit.position.set(-6.9, 1.65, -9.4);
+        obsSlit.position.set(-6.9, 1.75, -9.4);
         obsSlit.rotation.x = -0.35;
         obsSlit.rotation.y = 0.35;
+        const obsScope = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.24, 1.8, 12),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.6 })
+        );
+        obsScope.position.set(-6.75, 2.05, -9.05);
+        obsScope.rotation.x = 0.82;
+        obsScope.rotation.z = -0.32;
         const obsDoorLed = new THREE.Mesh(
           new THREE.SphereGeometry(0.08, 8, 8),
           new THREE.MeshBasicMaterial({ color: 0xef4444 })
         );
-        obsDoorLed.position.set(-5.6, -0.4, -9.2);
-        groundGroup.add(obsBase, obsDome, obsSlit, obsDoorLed);
+        obsDoorLed.position.set(-5.5, -0.35, -9.2);
+        const metMast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 }));
+        metMast.position.set(-3.8, 0.45, -12.5);
+        const metBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        metBeacon.position.set(-3.8, 2.58, -12.5);
+        const obsIntLight = new THREE.PointLight(0xef4444, 1.4, 7.0);
+        obsIntLight.position.set(-6.9, 1.55, -9.6);
+        const padRail = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.022, 6, 16), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 }));
+        padRail.rotation.x = Math.PI / 2;
+        padRail.position.set(0.15, -1.16, -1.45);
+        groundGroup.add(obsBase, obsCollar, obsDome, obsSlit, obsScope, obsDoorLed, metMast, metBeacon, obsIntLight, padRail);
       }
     }
     buildEnvironment();

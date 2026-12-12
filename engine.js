@@ -4,6 +4,11 @@
       window._frameNowMs = Date.now();
       updateShootingStar(Date.now());
       stepSmoothSkyTime();
+      if (typeof stepDewAndPhd === 'function') stepDewAndPhd();
+      if (typeof updateMotorAndAmbientAudio === 'function' && window._wasGoToSlewing !== isGoToSlewing) {
+        window._wasGoToSlewing = isGoToSlewing;
+        updateMotorAndAmbientAudio();
+      }
       const nowDays = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000;
       const skyMats = computeEqToHorMatrices(getCurrentLSTDeg(), OBSERVER_LAT_DEG);
       celestialSphereGroup.quaternion.setFromRotationMatrix(skyMats.eqToHor4);
@@ -101,7 +106,7 @@
             scopeRig.rotation.z = 0;
             scopeCarryAnim = null;
             triggerHaptic('light');
-            showToast('🔭 Телескоп перенесён!');
+            showToast(currentLang === 'en' ? '🔭 Telescope moved!' : '🔭 Телескоп перенесён!');
             updateScopeHUD();
           }
         }
@@ -115,7 +120,7 @@
         const st = getL2EarthMoonState(window._frameNowMs);
         window._l2EarthGroup.position.set(st.earthVec.x, st.earthVec.y, st.earthVec.z);
         const ud = window._l2EarthGroup.userData;
-        if (ud && ud.earthShaderMat) ud.earthShaderMat.uniforms.uTime.value = (window._frameNowMs % 10000000) * 0.001;
+        if (ud && ud.earthShaderMat) ud.earthShaderMat.uniforms.uTime.value = (typeof performance !== 'undefined' ? performance.now() : 0) * 0.001;
         if (ud && ud.l2Moon) {
           ud.l2Moon.position.set(st.moonLocal.x, st.moonLocal.y, st.moonLocal.z);
           ud.l2Moon.rotation.y = -st.mAng + Math.PI;
@@ -332,6 +337,12 @@
       }
       applyFovStarSizing(camera.fov);
       renderer.render(scene, camera);
+      if (!window._firstFrameRendered) {
+        window._firstFrameRendered = true;
+        if (typeof window._markBootReady === 'function') {
+          requestAnimationFrame(() => window._markBootReady());
+        }
+      }
       updateConstellationLabels(skyMats.eqToHor4);
     }
     const _lblLayer = document.getElementById('constellationLabelsLayer');
@@ -409,7 +420,7 @@
           const endedType = eclipseState.type;
           eclipseState.type = null; activeEclipse = null;
           updateAllUI();
-          showToast(endedType === 'lunar' ? '🌕 Лунное затмение завершилось' : '☀️ Солнечное затмение завершилось');
+          showToast(currentLang === 'en' ? (endedType === 'lunar' ? '🌕 Lunar eclipse ended' : '☀️ Solar eclipse ended') : (endedType === 'lunar' ? '🌕 Лунное затмение завершилось' : '☀️ Солнечное затмение завершилось'));
           return { type: null, progress: 0, slide: 0 };
         }
         return { type: eclipseState.type, progress: prog, slide: -(1 - prog) * 5.2 };
@@ -423,7 +434,7 @@
       } else if (el < entryMs + totalMs) {
         if (!eclipseState.maxNotified) {
           eclipseState.maxNotified = true;
-          showToast(eclipseState.type === 'lunar' ? '🩸 Полная фаза: Кровавая Луна!' : '🌑 Полная фаза солнечного затмения!');
+          showToast(currentLang === 'en' ? (eclipseState.type === 'lunar' ? '🩸 Totality: Blood Moon!' : '🌑 Solar Eclipse Totality!') : (eclipseState.type === 'lunar' ? '🩸 Полная фаза: Кровавая Луна!' : '🌑 Полная фаза солнечного затмения!'));
         }
         return { type: eclipseState.type, progress: 1.0, slide: 0.0 };
       } else if (el < entryMs + totalMs + exitMs) {
@@ -434,7 +445,7 @@
         const endedType = eclipseState.type;
         eclipseState.type = null; activeEclipse = null;
         updateAllUI();
-        showToast(endedType === 'lunar' ? '🌕 Лунное затмение завершилось' : '☀️ Солнечное затмение завершилось');
+        showToast(currentLang === 'en' ? (endedType === 'lunar' ? '🌕 Lunar eclipse ended' : '☀️ Solar eclipse ended') : (endedType === 'lunar' ? '🌕 Лунное затмение завершилось' : '☀️ Солнечное затмение завершилось'));
         return { type: null, progress: 0, slide: 0 };
       }
     }
@@ -541,22 +552,22 @@
       const totalM = Math.round(h * 60) % 1440;
       const hh = String(Math.floor(totalM / 60)).padStart(2, '0');
       const mm = String(totalM % 60).padStart(2, '0');
-      let icon = '🌌', period = currentLang === 'en' ? 'Night' : currentLang === 'ua' ? 'Ніч' : 'Ночь';
-      if (h >= 5.0 && h < 8.0) { icon = '🌅'; period = currentLang === 'en' ? 'Dawn' : currentLang === 'ua' ? 'Світанок' : 'Рассвет'; }
-      else if (h >= 8.0 && h < 17.5) { icon = '☀️'; period = currentLang === 'en' ? 'Day' : currentLang === 'ua' ? 'День' : 'День'; }
-      else if (h >= 17.5 && h < 20.5) { icon = '🌇'; period = currentLang === 'en' ? 'Sunset' : currentLang === 'ua' ? 'Захід' : 'Закат'; }
-      return { hhmm: `${hh}:${mm}`, full: `${icon} ${hh}:${mm} • ${period}` };
+      let icon = 'night', period = currentLang === 'en' ? 'Night' : currentLang === 'ua' ? 'Ніч' : 'Ночь';
+      if (h >= 5.0 && h < 8.0) { icon = 'dawn'; period = currentLang === 'en' ? 'Dawn' : currentLang === 'ua' ? 'Світанок' : 'Рассвет'; }
+      else if (h >= 8.0 && h < 17.5) { icon = 'sun'; period = currentLang === 'en' ? 'Day' : currentLang === 'ua' ? 'День' : 'День'; }
+      else if (h >= 17.5 && h < 20.5) { icon = 'sunset'; period = currentLang === 'en' ? 'Sunset' : currentLang === 'ua' ? 'Захід' : 'Закат'; }
+      return { hhmm: `${hh}:${mm}`, full: `${asIco(icon, 13)} ${hh}:${mm} • ${period}` };
     }
     function updateTimeUI() {
       const h = getCurrentSkyTimeHours();
       const mins = Math.round(h * 60) % 1440;
       const fmt = formatTimeLabel(h);
       const tbBtn = document.getElementById('toggleTimeBarBtn');
-      if (tbBtn) tbBtn.textContent = `🕒 ${fmt.hhmm}`;
+      if (tbBtn) tbBtn.innerHTML = `${asIco('clock', 13)} ${fmt.hhmm}`;
       const stl = document.getElementById('skyTimeLabel');
-      if (stl) stl.textContent = fmt.full;
+      if (stl) stl.innerHTML = fmt.full;
       const setLbl = document.getElementById('settingsTimeLabel');
-      if (setLbl) setLbl.textContent = fmt.full;
+      if (setLbl) setLbl.innerHTML = fmt.full;
       const s1 = document.getElementById('skyTimeSlider');
       if (s1 && document.activeElement !== s1) s1.value = mins;
       const s2 = document.getElementById('settingsTimeSlider');

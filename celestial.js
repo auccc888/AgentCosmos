@@ -1253,14 +1253,9 @@
           sphere.add(northCap);
           sphere.add(southCap);
         }
-        if (obj.id === 'venus') {
-          sphere.add(makeAtmosphereMesh(obj.radius * 1.02, 0xfef3c7, 0.34));
-        } else if (obj.id === 'jupiter') {
-          sphere.add(makeAtmosphereMesh(obj.radius * 1.015, 0xfde68a, 0.24));
+        if (obj.id === 'jupiter') {
           grp.userData.spinTarget = sphere;
           grp.userData.spinSpeed = 0.00035;
-        } else if (obj.id === 'neptune') {
-          sphere.add(makeAtmosphereMesh(obj.radius * 1.02, 0x3b82f6, 0.32));
         }
       }
 

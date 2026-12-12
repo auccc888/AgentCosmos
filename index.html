@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#03060f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
   <title>AgentScope 3D — Симулятор телескопа</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -46,6 +51,12 @@
       max-width: 480px;
       margin: 0 auto;
       position: relative;
+    }
+    @media (min-width: 640px) {
+      .app { max-width: 100%; }
+      .tab-pane:not(#tab-scope) { max-width: 680px; margin: 0 auto; width: 100%; }
+      .scope-controls { max-width: 520px; left: 50%; transform: translateX(-50%); }
+      .scope-hud-top { max-width: 960px; margin: 0 auto; left: 50%; transform: translateX(-50%); width: 100%; }
     }
 
     /* Topbar */
@@ -307,6 +318,16 @@
       padding: 0;
     }
     .quick-view-square:active { transform: scale(0.92); }
+    body.clean-ui .topbar,
+    body.clean-ui .scope-hud-top,
+    body.clean-ui #targetBanner,
+    body.clean-ui #cmosHud,
+    body.clean-ui #scopeControlsDock,
+    body.clean-ui #quickViewSquareBtn,
+    body.clean-ui #quickCleanUiBtn,
+    body.clean-ui .bottom-nav {
+      display: none !important;
+    }
     .controls-collapse-btn {
       align-self: center;
       background: rgba(255, 255, 255, 0.06);
@@ -496,6 +517,7 @@
       border-color: rgba(56, 189, 248, 0.45);
     }
 
+    .as-ico { display: inline-block; vertical-align: -0.18em; flex-shrink: 0; pointer-events: none; }
     .toast {
       position: fixed;
       top: 52px;
@@ -806,6 +828,21 @@
     .lb-name { font-weight: 800; font-size: 12.5px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lb-sub { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lb-pts { font-weight: 900; font-size: 12.5px; color: #fde047; white-space: nowrap; }
+    .lb-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .lb-tab { padding: 7px 6px; border-radius: 9px; border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.75); color: #94a3b8; font-size: 11.5px; font-weight: 800; cursor: pointer; text-align: center; }
+    .lb-tab.active { border-color: rgba(56,189,248,0.7); background: rgba(56,189,248,0.18); color: #e0f2fe; }
+    .lb-podium { display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 6px; align-items: end; margin-bottom: 10px; }
+    .lb-pod-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 9px 6px; border-radius: 12px; background: rgba(15,23,42,0.82); border: 1px solid rgba(148,163,184,0.22); min-width: 0; }
+    .lb-pod-card.p1 { padding: 12px 6px; background: linear-gradient(180deg, rgba(250,204,21,0.18), rgba(15,23,42,0.92)); border-color: rgba(250,204,21,0.62); box-shadow: 0 4px 18px rgba(250,204,21,0.14); }
+    .lb-pod-card.p2 { border-color: rgba(203,213,225,0.45); }
+    .lb-pod-card.p3 { border-color: rgba(217,119,6,0.45); }
+    .lb-pod-card.me { box-shadow: 0 0 0 1.5px #38bdf8; }
+    .lb-avatar { width: 30px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; background: rgba(56,189,248,0.2); color: #bae6fd; margin: 3px 0 4px; border: 1px solid rgba(56,189,248,0.4); }
+    .lb-pod-card.p1 .lb-avatar { width: 34px; height: 34px; background: rgba(250,204,21,0.24); color: #fef08a; border-color: rgba(250,204,21,0.6); }
+    .lb-pod-name { font-weight: 800; font-size: 11px; color: #f8fafc; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-pod-val { font-weight: 900; font-size: 11.5px; color: #fde047; margin-top: 3px; }
+    .lb-league { display: inline-block; font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px; background: rgba(56,189,248,0.14); color: #7dd3fc; margin-left: 4px; vertical-align: middle; }
+    .lb-my-card { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(14,165,233,0.12); border: 1px solid rgba(56,189,248,0.35); font-size: 11.5px; color: #bae6fd; text-align: center; line-height: 1.4; }
     /* Boot Splash Screen */
     #bootSplash {
       position: fixed;
@@ -822,11 +859,12 @@
       justify-content: center;
       padding: 24px;
       text-align: center;
-      transition: opacity 0.55s ease, transform 0.55s ease;
+      transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1), transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
     }
     #bootSplash.hide {
       opacity: 0;
-      transform: scale(1.03);
+      transform: scale(1.035);
       pointer-events: none;
     }
     #splashSkyCanvas {
@@ -922,7 +960,7 @@
       width: 0%;
       border-radius: 999px;
       background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
-      transition: width 0.25s ease;
+      will-change: width;
     }
     .splash-skip {
       margin-top: 22px;
@@ -958,10 +996,10 @@
     <div class="splash-content">
       <div class="splash-ring-wrap">
         <div class="splash-ring-outer"></div>
-        <div class="splash-ring"><span>🔭</span></div>
+        <div class="splash-ring"><svg class="as-ico" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></div>
       </div>
       <div style="font-size:24px;font-weight:900;letter-spacing:0.6px;color:#f8fafc;text-shadow:0 2px 18px rgba(56,189,248,0.35);">AgentScope 3D</div>
-      <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.30.6</div>
+      <div id="splashSub" style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.33.4</div>
       <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
       <div id="splashStatus" style="font-size:12px;color:#cbd5e1;min-height:18px;">Инициализация небесной сферы J2000...</div>
       <div id="splashPct" style="font-size:11px;color:#94a3b8;margin-top:4px;font-weight:700;">0%</div>
@@ -1029,19 +1067,77 @@
         };
         requestAnimationFrame(drawSplashSky);
       }
+      const detectBootLang = () => {
+        try {
+          const s = localStorage.getItem('ss_lang');
+          if (s === 'ru' || s === 'ua' || s === 'en') return s;
+        } catch(e) {}
+        const tgL = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user && window.Telegram.WebApp.initDataUnsafe.user.language_code) || '';
+        const navL = navigator.language || (navigator.languages && navigator.languages[0]) || '';
+        const c = (tgL || navL).toLowerCase();
+        if (c.startsWith('uk')) return 'ua';
+        if (c.startsWith('ru') || c.startsWith('be') || c.startsWith('kk')) return 'ru';
+        if (c) return 'en';
+        try {
+          const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+          if (tz.includes('kiev') || tz.includes('kyiv')) return 'ua';
+          if (tz.includes('moscow') || tz.includes('minsk')) return 'ru';
+        } catch(e) {}
+        return 'en';
+      };
+      const bootLang = detectBootLang();
+      const subEl = document.getElementById('splashSub');
+      if (subEl) subEl.textContent = (bootLang === 'en' ? '3D Telescope & Real Sky Simulator • v5.33.4' : bootLang === 'ua' ? 'Симулятор телескопів та реального неба • v5.33.4' : 'Симулятор телескопов и реального неба • v5.33.4');
+      document.title = bootLang === 'en' ? 'AgentScope 3D — Telescope Simulator' : bootLang === 'ua' ? 'AgentScope 3D — Симулятор телескопа' : 'AgentScope 3D — Симулятор телескопа';
       const fill = document.getElementById('splashBarFill');
       const st = document.getElementById('splashStatus');
       const pctEl = document.getElementById('splashPct');
       const skip = document.getElementById('splashSkipBtn');
-      const steps = [
+      if (skip) skip.textContent = bootLang === 'en' ? 'Skip →' : bootLang === 'ua' ? 'Пропустити →' : 'Пропустить →';
+      const steps = bootLang === 'en' ? [
+        [18, 'Initializing J2000 celestial sphere...'],
+        [42, 'Calibrating 24 constellations & Milky Way...'],
+        [68, 'Computing planet & 20 moon ephemerides...'],
+        [88, 'Warming up telescope optics & shaders...'],
+        [100, 'Ready for observation']
+      ] : bootLang === 'ua' ? [
+        [18, 'Ініціалізація небесної сфери J2000...'],
+        [42, 'Калібрування 24 сузір’їв і Чумацького Шляху...'],
+        [68, 'Розрахунок ефемерид планет і 20 супутників...'],
+        [88, 'Прогрів оптики та шейдерів телескопа...'],
+        [100, 'Готово до спостережень']
+      ] : [
         [18, 'Инициализация небесной сферы J2000...'],
         [42, 'Калибровка 24 созвездий и Млечного Пути...'],
-        [68, 'Расчёт эфемерид планет и 19 спутников...'],
+        [68, 'Расчёт эфемерид планет и 20 спутников...'],
         [88, 'Прогрев оптики и шейдеров телескопа...'],
-        [100, 'Готово к наблюдениям ✨']
+        [100, 'Готово к наблюдениям']
       ];
-      const start = Date.now(), dur = 5800;
+      if (st) st.textContent = steps[0][1];
+      let targetPct = (typeof THREE !== 'undefined') ? 16 : 5;
+      let displayPct = 0;
+      let stageIdx = 0;
+      let bootReady = false;
       let done = false;
+      let closingScheduled = false;
+      let lastTickMs = performance.now();
+
+      window._setBootProgress = function(pct, idx) {
+        if (done) return;
+        if (typeof pct === 'number' && pct > targetPct) {
+          targetPct = Math.min(98, pct);
+        }
+        if (typeof idx === 'number' && idx > stageIdx) {
+          stageIdx = Math.min(steps.length - 1, idx);
+        }
+      };
+      window._markBootReady = function() {
+        if (done) return;
+        bootReady = true;
+        targetPct = 100;
+        stageIdx = steps.length - 1;
+      };
+
       function closeSplash() {
         splashAnimAlive = false;
         if (done || !splash) return;
@@ -1054,22 +1150,49 @@
             window._onBootSplashClosed();
             window._onBootSplashClosed = null;
           }
-        }, 580);
+        }, 800);
       }
       if (skip) skip.addEventListener('click', closeSplash);
       setTimeout(() => { if (skip && !done) skip.classList.add('show'); }, 1500);
-      function tick() {
+      setTimeout(() => { if (!done && !bootReady) window._markBootReady(); }, 14000);
+
+      function tick(now) {
         if (done) return;
-        const t = Math.min(1, (Date.now() - start) / dur);
-        const ease = 1 - Math.pow(1 - t, 2.1);
-        const p = Math.min(100, Math.round(ease * 100));
-        if (fill) fill.style.width = p + '%';
-        if (pctEl) pctEl.textContent = p + '%';
-        for (let i = steps.length - 1; i >= 0; i--) {
-          if (p >= steps[i][0] - 18) { if (st) st.textContent = steps[i][1]; break; }
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
+        lastTickMs = now;
+        const diff = targetPct - displayPct;
+        if (diff > 0.01) {
+          const maxSpeed = bootReady ? 105 : 68;
+          const step = Math.min(diff, Math.max(diff * Math.min(1, dt * 6.5), 14 * dt), maxSpeed * dt);
+          displayPct = Math.min(targetPct, displayPct + step);
         }
-        if (t < 1) requestAnimationFrame(tick);
-        else setTimeout(closeSplash, 320);
+        const shownPct = Math.min(100, Math.round(displayPct));
+        if (fill) fill.style.width = displayPct.toFixed(2) + '%';
+        if (pctEl) pctEl.textContent = shownPct + '%';
+        if (st) {
+          let activeStep = stageIdx;
+          if (!bootReady) {
+            for (let i = steps.length - 2; i >= 0; i--) {
+              if (shownPct >= steps[i][0] - 10) { activeStep = Math.max(activeStep, i); break; }
+            }
+          } else if (shownPct >= 99) {
+            activeStep = steps.length - 1;
+          }
+          const nextTxt = steps[Math.min(activeStep, steps.length - 1)][1];
+          if (st.textContent !== nextTxt) st.textContent = nextTxt;
+        }
+        if (bootReady && displayPct >= 99.85) {
+          displayPct = 100;
+          if (fill) fill.style.width = '100%';
+          if (pctEl) pctEl.textContent = '100%';
+          if (st) st.textContent = steps[steps.length - 1][1];
+          if (!closingScheduled) {
+            closingScheduled = true;
+            setTimeout(closeSplash, 260);
+          }
+          return;
+        }
+        requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
     })();
@@ -1077,14 +1200,14 @@
   <div class="app">
     <div class="topbar">
       <div class="brand">
-        <div class="brand-icon">🔭</div>
+        <div class="brand-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.30.6</span>
+        <span class="ver-pill" id="appVersionBadge">v5.35.5</span>
       </div>
       <div class="wallet-row">
-        <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;">🏆</button>
-        <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;">🛡️</button>
-        <div class="pill-stat" id="pointsPill">✨ 0</div>
+<button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;" title="Leaderboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></button>
+        <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;" title="Admin"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg></button>
+        <div class="pill-stat" id="pointsPill"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg> 0</div>
       </div>
     </div>
 
@@ -1107,14 +1230,34 @@
             <line x1="158" y1="105" x2="202" y2="105" stroke="#ef4444" stroke-width="1.2"/>
           </svg>
         </div>
-        <div class="cmos-hud" id="cmosHud">🔴 LIVE CMOS • GAIN 180 • +45% ✨</div>
+        <div id="filterTintOverlay" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:3;mix-blend-mode:screen;transition:background 0.25s ease;"></div>
+        <div id="dewOverlay" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle,transparent 38%,rgba(203,213,225,0.22) 72%,rgba(226,232,240,0.52) 100%);backdrop-filter:blur(2px);transition:opacity 0.4s ease;"></div>
+        <div id="scaleCompareOverlay" style="display:none;position:absolute;right:14px;top:112px;z-index:7;pointer-events:none;background:rgba(7,12,26,0.82);border:1px solid rgba(56,189,248,0.4);border-radius:12px;padding:7px 9px;text-align:center;min-width:96px;backdrop-filter:blur(6px);">
+          <div id="scaleCompTitle" style="font-size:10px;font-weight:800;color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg> Масштаб</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0;">
+            <div id="scaleTargetCircle" style="width:28px;height:28px;border-radius:50%;border:1.5px solid #fde047;background:rgba(250,204,21,0.18);"></div>
+            <div id="scaleRefCircle" style="width:10px;height:10px;border-radius:50%;border:1.5px dashed #38bdf8;background:rgba(56,189,248,0.25);"></div>
+          </div>
+          <div id="scaleCompText" style="font-size:9.5px;color:#cbd5e1;line-height:1.3;">—</div>
+        </div>
+        <div id="bulbExposureHud" style="display:none;position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:9;background:rgba(15,23,42,0.92);border:1px solid rgba(244,63,94,0.65);border-radius:12px;padding:7px 14px;min-width:210px;text-align:center;">
+          <div id="bulbHudText" style="font-size:11.5px;font-weight:800;color:#fda4af;margin-bottom:5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M12 14l4-4"/><circle cx="12" cy="14" r="8"/></svg> BULB 10.0s • Ждём метеор...</div>
+          <div style="height:5px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;"><div id="bulbProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#f43f5e,#facc15);"></div></div>
+        </div>
+        <div id="plateSolveOverlay" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:6;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(14,165,233,0.12),rgba(2,6,23,0.45));">
+          <div style="width:130px;height:130px;border:2px dashed #38bdf8;border-radius:50%;animation:splashSpin 1.2s linear infinite;display:flex;align-items:center;justify-content:center;">
+            <div style="width:70px;height:70px;border:1.5px solid #4ade80;border-radius:50%;"></div>
+          </div>
+          <div id="plateSolveStatus" style="margin-top:12px;font-size:12px;font-weight:900;color:#7dd3fc;letter-spacing:0.6px;text-shadow:0 2px 8px #000;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg> ASTROMETRY PLATE SOLVING...</div>
+        </div>
+        <div class="cmos-hud" id="cmosHud"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.35"/></svg> LIVE CMOS • GAIN 180 • +45% <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg></div>
 
         <div class="scope-hud-top">
           <div class="hud-box" id="hudCoords">Az: 0° • Alt: 25°<br>50mm • 12x</div>
           <div class="hud-box" id="hudOptics" style="text-align:right;">FOV: 4.5°<br>Фокус: 50%</div>
         </div>
 
-        <div class="target-banner" id="targetBanner">🪐 Сатурн • Фокус 98%</div>
+        <div class="target-banner" id="targetBanner"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/></svg> Сатурн • Фокус 98%</div>
 
         <div class="optic-swap-overlay" id="opticSwapOverlay">
           <div class="focuser-rig">
@@ -1130,68 +1273,72 @@
           <div class="scope-controls-body" id="scopeControlsBody">
           <div id="nakedEyeControls" style="display:flex;flex-direction:column;gap:6px;">
             <div style="display:flex;gap:6px;align-items:center;width:100%;">
-              <button class="sec-btn" id="toggleSteerScopeBtn" style="flex:1;padding:8px 8px;font-size:11.5px;">🕹️ Наводить телескоп: ВЫКЛ</button>
-              <button class="sec-btn" id="openGoToNakedBtn" style="flex:0 0 auto;padding:8px 11px;font-size:11.5px;">🎯 GoTo</button>
-              <button class="sec-btn" id="stopGoToBtn" style="display:none;flex:0 0 auto;padding:8px 11px;font-size:11.5px;border-color:rgba(244,63,94,0.65);color:#fda4af;">⏹️ Стоп</button>
-              <button class="sec-btn" id="skipGoToAdBtn" style="display:none;flex:0 0 auto;padding:8px 9px;font-size:11.5px;border-color:rgba(250,204,21,0.65);color:#fde047;">⚡ Пропуск</button>
+              <button class="sec-btn" id="toggleSteerScopeBtn" style="flex:1;padding:8px 8px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11V4"/><circle cx="12" cy="3" r="1.5"/><path d="M5 15h14l2 5H3Z"/><path d="M8 15v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Наводить телескоп: ВЫКЛ</button>
+              <button class="sec-btn" id="openGoToNakedBtn" style="flex:0 0 auto;padding:8px 11px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> GoTo</button>
+              <button class="sec-btn" id="stopGoToBtn" style="display:none;flex:0 0 auto;padding:8px 11px;font-size:11.5px;border-color:rgba(244,63,94,0.65);color:#fda4af;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/></svg> Стоп</button>
+              <button class="sec-btn" id="skipGoToAdBtn" style="display:none;flex:0 0 auto;padding:8px 9px;font-size:11.5px;border-color:rgba(250,204,21,0.65);color:#fde047;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> Пропуск</button>
             </div>
             <div style="display:flex;gap:6px;width:100%;">
-              <button class="sec-btn" id="moveScopeBtn" style="flex:1;padding:7px 8px;font-size:11.5px;">🔄 Перенести телескоп за спину</button>
-              <button class="sec-btn" id="toggleTimeBarBtn" style="flex:0 0 auto;padding:7px 10px;font-size:11.5px;border-color:rgba(250,204,21,0.45);color:#fde68a;">🕒 22:00</button>
-              <button class="sec-btn" id="enterLaptopViewBtn" style="display:none;flex:1;padding:7px 8px;font-size:11.5px;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">💻 Смотреть в ноутбук</button>
+              <button class="sec-btn" id="moveScopeBtn" style="flex:1;padding:7px 8px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Перенести телескоп за спину</button>
+              <button class="sec-btn" id="toggleTimeBarBtn" style="flex:0 0 auto;padding:7px 10px;font-size:11.5px;border-color:rgba(250,204,21,0.45);color:#fde68a;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 22:00</button>
+              <button class="sec-btn" id="enterLaptopViewBtn" style="display:none;flex:1;padding:7px 8px;font-size:11.5px;border-color:rgba(56,189,248,0.55);color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="4" rx="2"/><path d="M2 20h20"/></svg> Смотреть в ноутбук</button>
             </div>
             <div id="skyTimeBar" style="display:none;flex-direction:column;gap:6px;padding:8px 10px;background:rgba(10,16,32,0.90);border:1px solid rgba(56,189,248,0.32);border-radius:12px;">
               <div style="display:flex;align-items:center;gap:8px;">
-                <span id="skyTimeLabel" style="font-size:11.5px;font-weight:800;color:#fde68a;min-width:105px;">🌌 22:00 • Ночь</span>
+                <span id="skyTimeLabel" style="font-size:11.5px;font-weight:800;color:#fde68a;min-width:105px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> 22:00 • Ночь</span>
                 <input type="range" class="focus-slider" id="skyTimeSlider" min="0" max="1435" step="5" value="1320" style="flex:1;" />
               </div>
               <div style="display:flex;gap:5px;">
-                <button class="q-btn time-preset-btn" data-mins="360" style="flex:1;padding:5px 4px;font-size:10.5px;">🌅 06:00</button>
-                <button class="q-btn time-preset-btn" data-mins="780" style="flex:1;padding:5px 4px;font-size:10.5px;">☀️ 13:00</button>
-                <button class="q-btn time-preset-btn" data-mins="1140" style="flex:1;padding:5px 4px;font-size:10.5px;">🌇 19:00</button>
-                <button class="q-btn time-preset-btn" data-mins="1320" style="flex:1;padding:5px 4px;font-size:10.5px;">🌌 22:00</button>
+                <button class="q-btn time-preset-btn" data-mins="360" style="flex:1;padding:5px 4px;font-size:10.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m8 6 4-4 4 4"/></svg> 06:00</button>
+                <button class="q-btn time-preset-btn" data-mins="780" style="flex:1;padding:5px 4px;font-size:10.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73-1.41 1.41"/></svg> 13:00</button>
+                <button class="q-btn time-preset-btn" data-mins="1140" style="flex:1;padding:5px 4px;font-size:10.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m16 6-4 4-4-4"/></svg> 19:00</button>
+                <button class="q-btn time-preset-btn" data-mins="1320" style="flex:1;padding:5px 4px;font-size:10.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> 22:00</button>
+                <button class="q-btn" id="toggleTimeWarpBtn" style="flex:0 0 auto;padding:5px 8px;font-size:10.5px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg> 1×</button>
               </div>
             </div>
           </div>
           <div id="laptopViewControls" style="display:none;flex-direction:column;gap:7px;">
             <div class="focuser-row" style="gap:6px;">
-              <span class="focuser-lbl" id="lapZoomLabel" style="min-width:108px;">💻 Экран: 1.6×</span>
+              <span class="focuser-lbl" id="lapZoomLabel" style="min-width:108px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="4" rx="2"/><path d="M2 20h20"/></svg> Экран: 1.6×</span>
               <button class="q-btn" id="lapZoomOutBtn" style="padding:4px 10px;font-weight:900;">−</button>
               <input type="range" class="focus-slider" id="lapZoomSlider" min="5" max="400" value="16" />
               <button class="q-btn" id="lapZoomInBtn" style="padding:4px 10px;font-weight:900;">+</button>
             </div>
             <div class="shoot-row">
-              <button class="primary-btn" id="lapCaptureBtn" style="flex:1;">📸 Снять кадр</button>
-              <button class="sec-btn" id="lapStackBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;">🧬 Стекинг</button>
-              <button class="sec-btn" id="lapVideoEpBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;">📹 CMOS</button>
-              <button class="sec-btn" id="exitLaptopViewBtn" style="flex:0 0 auto;padding:9px 11px;font-size:11.5px;">🚪 Выйти</button>
+              <button class="primary-btn" id="lapCaptureBtn" style="flex:1;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> Снять кадр</button>
+              <button class="sec-btn" id="lapStackBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Стекинг</button>
+              <button class="sec-btn" id="lapVideoEpBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="10" x="2" y="7" rx="2"/><path d="m16 10 6-3v10l-6-3Z"/></svg> CMOS</button>
+              <button class="sec-btn" id="lapWarpBtn" style="flex:0 0 auto;padding:9px 8px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg> 1×</button>
+              <button class="sec-btn" id="exitLaptopViewBtn" style="flex:0 0 auto;padding:9px 11px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg> Выйти</button>
             </div>
           </div>
-          <button class="view-mode-btn" id="toggleViewModeBtn">🔭 Смотреть в телескоп</button>
+          <button class="view-mode-btn" id="toggleViewModeBtn"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg> Смотреть в телескоп</button>
           <div id="scopeOnlyControls" style="display:flex;flex-direction:column;gap:7px;">
             <div class="eyepiece-row" id="eyepieceBar"></div>
 
             <div class="focuser-row" id="focuserRow">
-              <span class="focuser-lbl" id="focuserLabel">🎯 Фокус: 50%</span>
+              <span class="focuser-lbl" id="focuserLabel"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Фокус: 50%</span>
               <input type="range" class="focus-slider" id="focusSlider" min="0" max="100" value="50" />
             </div>
 
-            <button class="sec-btn" id="doubleShotAdBtn" style="display:none;width:100%;padding:7px 10px;font-size:11.5px;border-color:rgba(250,204,21,0.65);color:#fde047;background:rgba(234,179,8,0.12);">🎬 Удвоить награду за кадр (2x ✨)</button>
+            <button class="sec-btn" id="doubleShotAdBtn" style="display:none;width:100%;padding:7px 10px;font-size:11.5px;border-color:rgba(250,204,21,0.65);color:#fde047;background:rgba(234,179,8,0.12);"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg> Удвоить награду за кадр (2x <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg>)</button>
             <div class="shoot-row">
-              <button class="primary-btn" id="capturePhotoBtn">📸 Снять кадр (наведи на объект)</button>
-              <button class="sec-btn" id="shareShotBtn" title="Поделиться кадром" style="flex:0 0 auto;padding:10px 11px;">📤</button>
-              <button class="sec-btn" id="toggleBarlowBtn">Барлоу</button>
+              <button class="primary-btn" id="capturePhotoBtn"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> Снять кадр (наведи на объект)</button>
+              <button class="sec-btn" id="shareShotBtn" title="Поделиться кадром" style="flex:0 0 auto;padding:10px 10px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg></button>
+              <button class="sec-btn" id="toggleBarlowBtn" style="flex:0 0 auto;padding:10px 9px;">Барлоу</button>
             </div>
             <div class="shoot-row">
-              <button class="sec-btn" id="toggleVideoEpBtn" style="flex:1;padding:7px 6px;font-size:11px;">📹 Видео-окуляр</button>
-              <button class="sec-btn" id="toggleFinderBtn" style="flex:0 0 auto;padding:7px 8px;font-size:11px;">🎯 8×50</button>
-              <button class="sec-btn" id="toggleEqTrackBtn" style="flex:0 0 auto;padding:7px 9px;font-size:11px;">🛰️ EQ</button>
-              <button class="sec-btn" id="openGoToBtn" style="flex:1;padding:7px 6px;font-size:11px;">🎯 GoTo</button>
+              <button class="sec-btn" id="toggleVideoEpBtn" style="flex:1;padding:7px 6px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="10" x="2" y="7" rx="2"/><path d="m16 10 6-3v10l-6-3Z"/></svg> Видео-окуляр</button>
+              <button class="sec-btn" id="toggleFinderBtn" style="flex:0 0 auto;padding:7px 8px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> 8×50</button>
+              <button class="sec-btn" id="toggleEqTrackBtn" style="flex:0 0 auto;padding:7px 9px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg> EQ</button>
+              <button class="sec-btn" id="openGoToBtn" style="flex:1;padding:7px 6px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> GoTo</button>
             </div>
+            <button class="sec-btn" id="plateSolveBtn" style="display:none;width:100%;padding:8px 10px;font-size:11.5px;border-color:rgba(56,189,248,0.65);color:#7dd3fc;background:rgba(14,165,233,0.16);font-weight:800;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg> Распознать кадр (Plate Solve ×2 <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg>)</button>
           </div>
           </div>
         </div>
-        <button class="quick-view-square" id="quickViewSquareBtn" title="Смотреть в телескоп">🔭</button>
+        <button class="quick-view-square" id="quickCleanUiBtn" style="left:12px;right:auto;" title="Hide UI"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg></button>
+          <button class="quick-view-square" id="quickViewSquareBtn" title="Смотреть в телескоп"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
       </div>
 
       <!-- 2. SHOP (TELESCOPES & EYEPIECES) -->
@@ -1207,50 +1354,53 @@
       <!-- 4. SETTINGS -->
       <div class="tab-pane pad-scroll" id="tab-settings">
         <div class="card">
-          <div style="font-size:13px;font-weight:800;margin-bottom:8px;" id="lblLangTitle">🌐 Язык / Мова / Language</div>
+          <div style="font-size:13px;font-weight:800;margin-bottom:8px;" id="lblLangTitle"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg> Язык / Мова / Language</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            <button class="q-btn lang-btn" data-lang="ru">🇷🇺 Русский</button>
-            <button class="q-btn lang-btn" data-lang="ua">🇺🇦 Українська</button>
-            <button class="q-btn lang-btn" data-lang="en">🇬🇧 English</button>
+            <button class="q-btn lang-btn" data-lang="ru"><svg class="as-ico" width="18" height="12" viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#f8fafc"/><rect y="5.3" width="24" height="5.4" fill="#2563eb"/><rect y="10.6" width="24" height="5.4" fill="#dc2626"/></svg> Русский</button>
+            <button class="q-btn lang-btn" data-lang="ua"><svg class="as-ico" width="18" height="12" viewBox="0 0 24 16"><rect width="24" height="8" fill="#0ea5e9"/><rect y="8" width="24" height="8" fill="#facc15"/></svg> Українська</button>
+            <button class="q-btn lang-btn" data-lang="en"><svg class="as-ico" width="18" height="12" viewBox="0 0 24 16"><rect width="24" height="16" fill="#1e3a8a"/><path d="M0 0l24 16M24 0L0 16" stroke="#f8fafc" stroke-width="3"/><path d="M0 0l24 16M24 0L0 16" stroke="#dc2626" stroke-width="1.4"/><path d="M12 0v16M0 8h24" stroke="#f8fafc" stroke-width="4.5"/><path d="M12 0v16M0 8h24" stroke="#dc2626" stroke-width="2.5"/></svg> English</button>
           </div>
         </div>
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-size:13px;font-weight:800;" id="lblTimeTitle">🕒 Время суток</span>
-            <span id="settingsTimeLabel" style="font-size:12px;font-weight:800;color:#fde68a;">🌌 22:00 • Ночь</span>
+            <span style="font-size:13px;font-weight:800;" id="lblTimeTitle"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Время суток</span>
+            <span id="settingsTimeLabel" style="font-size:12px;font-weight:800;color:#fde68a;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> 22:00 • Ночь</span>
           </div>
           <input type="range" class="focus-slider" id="settingsTimeSlider" min="0" max="1435" step="5" value="1320" style="width:100%;margin-bottom:8px;" />
           <div style="display:flex;gap:6px;">
-            <button class="q-btn time-preset-btn" data-mins="360" style="flex:1;padding:7px 4px;font-size:11px;">🌅 Рассвет</button>
-            <button class="q-btn time-preset-btn" data-mins="780" style="flex:1;padding:7px 4px;font-size:11px;">☀️ День</button>
-            <button class="q-btn time-preset-btn" data-mins="1140" style="flex:1;padding:7px 4px;font-size:11px;">🌇 Закат</button>
-            <button class="q-btn time-preset-btn" data-mins="1320" style="flex:1;padding:7px 4px;font-size:11px;">🌌 Ночь</button>
+            <button class="q-btn time-preset-btn" id="tpDawn" data-mins="360" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m8 6 4-4 4 4"/></svg> Рассвет</button>
+            <button class="q-btn time-preset-btn" id="tpDay" data-mins="780" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73-1.41 1.41"/></svg> День</button>
+            <button class="q-btn time-preset-btn" id="tpSunset" data-mins="1140" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m16 6-4 4-4-4"/></svg> Закат</button>
+            <button class="q-btn time-preset-btn" id="tpNight" data-mins="1320" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> Ночь</button>
           </div>
         </div>
         <div class="card">
-          <div style="font-size:13px;font-weight:800;margin-bottom:8px;" id="lblHintsTitle">🧭 Подсказки наведения</div>
-          <button class="q-btn" id="toggleGuideBtn" style="width:100%;padding:9px;">🧭 Подсказка: ВКЛ</button>
-          <button class="q-btn" id="toggleReticleBtn" style="width:100%;padding:9px;margin-top:6px;">🎯 Прицел в центре: ВКЛ</button>
-          <button class="q-btn" id="toggleConstellationsBtn" style="width:100%;padding:9px;margin-top:6px;">✨ Созвездия: ВКЛ</button>
-          <button class="q-btn" id="toggleWeatherBtn" style="width:100%;padding:9px;margin-top:6px;">☁️ Погода: Ясно</button>
+          <div style="font-size:13px;font-weight:800;margin-bottom:8px;" id="lblHintsTitle"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Подсказки наведения</div>
+          <button class="q-btn" id="toggleGuideBtn" style="width:100%;padding:9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Подсказка: ВКЛ</button>
+          <button class="q-btn" id="toggleBlindSearchBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="m7 12 2-6h6l2 6"/><circle cx="8" cy="17" r="3"/><circle cx="16" cy="17" r="3"/><path d="M11 17h2"/></svg> Слепой поиск (×2 <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg>): ВЫКЛ</button>
+          <button class="q-btn" id="toggleDewHeaterBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> Грелка объектива: ВКЛ</button>
+          <button class="q-btn" id="toggleReticleBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Прицел в центре: ВКЛ</button>
+          <button class="q-btn" id="toggleConstellationsBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg> Созвездия: ВКЛ</button>
+          <button class="q-btn" id="toggleWeatherBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg> Погода: Ясно</button>
           <div style="display:flex;gap:6px;margin-top:6px;">
-            <button class="q-btn" id="toggleLunarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;">🩸 Лунное затмение</button>
-            <button class="q-btn" id="toggleSolarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;">🌑 Солнечное затмение</button>
+            <button class="q-btn" id="toggleLunarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Лунное затмение</button>
+            <button class="q-btn" id="toggleSolarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18 7 7 0 0 1 0-18Z" fill="currentColor" opacity="0.35"/></svg> Солнечное затмение</button>
           </div>
-          <button class="q-btn" id="toggleNightVisionBtn" style="width:100%;padding:9px;margin-top:6px;">🔴 Ночной режим (UI): ВЫКЛ</button>
-          <button class="q-btn" id="toggleSoundBtn" style="width:100%;padding:9px;margin-top:6px;">🔊 Звук моторов и затвора: ВКЛ</button>
-          <button class="q-btn" id="toggleHapticBtn" style="width:100%;padding:9px;margin-top:6px;">📳 Виброотклик: ВКЛ</button>
+          <button class="q-btn" id="toggleNightVisionBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.35"/></svg> Ночной режим (UI): ВЫКЛ</button>
+          <button class="q-btn" id="toggleCleanUiBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg> Скрыть весь интерфейс: ВЫКЛ</button>
+          <button class="q-btn" id="toggleSoundBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Звук моторов и затвора: ВКЛ</button>
+          <button class="q-btn" id="toggleHapticBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="10" height="16" x="7" y="4" rx="2"/><path d="M3 8v8M21 8v8"/></svg> Виброотклик: ВКЛ</button>
         </div>
         <div class="card">
-          <div style="font-size:13px;font-weight:800;margin-bottom:6px;" id="lblPhaseTitle">🌓 Фаза Луны</div>
+          <div style="font-size:13px;font-weight:800;margin-bottom:6px;" id="lblPhaseTitle"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg> Фаза Луны</div>
           <div style="font-size:11.5px;color:#7dd3fc;margin-bottom:8px;" id="moonPhaseInfoText">Загрузка фазы...</div>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button class="q-btn" id="moonPhaseRealBtn" style="flex:1;padding:8px;">📅 Реальная (сегодня)</button>
+            <button class="q-btn" id="moonPhaseRealBtn" style="flex:1;padding:8px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Реальная (сегодня)</button>
           </div>
           <input type="range" class="focus-slider" id="moonPhaseSlider" min="0" max="295" value="0" style="width:100%;margin-top:9px;" />
         </div>
         <div class="card">
-          <button class="q-btn" id="resetGameBtn" style="width:100%;padding:9px;color:#fca5a5;border-color:rgba(239,68,68,0.35);">🗑️ Сбросить прогресс</button>
+          <button class="q-btn" id="resetGameBtn" style="width:100%;padding:9px;color:#fca5a5;border-color:rgba(239,68,68,0.35);"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Сбросить прогресс</button>
         </div>
       </div>
 
@@ -1261,11 +1411,11 @@
     </div>
 
     <div class="nav">
-      <button class="nav-btn active" data-tab="scope"><span>🔭</span><span id="navScope">Небо</span></button>
-      <button class="nav-btn" data-tab="shop"><span>🛒</span><span id="navShop">Оптика</span></button>
-      <button class="nav-btn" data-tab="atlas"><span>🌌</span><span id="navAtlas">Атлас</span></button>
-      <button class="nav-btn" data-tab="settings"><span>⚙️</span><span id="navSet">Настройки</span></button>
-      <button class="nav-btn" data-tab="about"><span>ℹ️</span><span id="navAbout">Об игре</span></button>
+      <button class="nav-btn active" data-tab="scope"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg><span id="navScope">Небо</span></button>
+      <button class="nav-btn" data-tab="shop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="m12 4 3 5M20 12l-5 3M12 20l-3-5M4 12l5-3"/></svg><span id="navShop">Оптика</span></button>
+      <button class="nav-btn" data-tab="atlas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="19" cy="6" r="1" fill="currentColor"/></svg><span id="navAtlas">Атлас</span></button>
+      <button class="nav-btn" data-tab="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span id="navSet">Настройки</span></button>
+      <button class="nav-btn" data-tab="about"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span id="navAbout">Об игре</span></button>
     </div>
   </div>
 
@@ -1273,10 +1423,10 @@
   <div class="modal-bg" id="gotoModal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#38bdf8;">🎯 Автонаводка GoTo</div>
-        <button class="q-btn" id="closeGotoBtn" style="padding:4px 9px;">✕</button>
+        <div id="gotoModalTitle" style="font-weight:900;color:#38bdf8;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Автонаводка GoTo</div>
+        <button class="q-btn" id="closeGotoBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
-      <div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">Выбери цель — монтировка сама наведёт телескоп:</div>
+      <div id="gotoModalSub" style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">Выбери цель — монтировка сама наведёт телескоп:</div>
       <div id="gotoTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
     </div>
   </div>
@@ -1284,8 +1434,8 @@
   <!-- Ban Overlay -->
   <div id="banOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(3,7,18,0.97);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:24px;text-align:center;">
     <div style="max-width:360px;width:100%;background:rgba(15,23,42,0.92);border:1px solid rgba(244,63,94,0.45);border-radius:20px;padding:26px 20px;">
-      <div style="font-size:44px;margin-bottom:10px;">🚫</div>
-      <div style="font-size:20px;font-weight:900;color:#fda4af;margin-bottom:8px;">Аккаунт заблокирован</div>
+      <div style="margin-bottom:10px;"><svg class="as-ico" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+      <div id="banTitleText" style="font-size:20px;font-weight:900;color:#fda4af;margin-bottom:8px;">Аккаунт заблокирован</div>
       <div id="banReasonText" style="font-size:13px;color:#cbd5e1;line-height:1.45;">Доступ к игре ограничен администратором.</div>
     </div>
   </div>
@@ -1294,44 +1444,44 @@
   <div class="modal-bg" id="adminModal">
     <div class="modal-card" style="max-width:440px;width:94%;max-height:86vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#fde047;">🛡️ Админка AgentScope 3D</div>
-        <button class="q-btn" id="closeAdminBtn" style="padding:4px 9px;">✕</button>
+        <div style="font-weight:900;color:#fde047;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg> Админка AgentScope 3D</div>
+        <button class="q-btn" id="closeAdminBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="fb-tabs" id="adminSectionTabs" style="margin-bottom:10px;">
-        <button class="fb-tab active" data-admtab="tools">🛠️ Своё</button>
-        <button class="fb-tab" data-admtab="players">👥 Игроки</button>
-        <button class="fb-tab" data-admtab="global">📢 Общее</button>
+        <button class="fb-tab active" data-admtab="tools"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Своё</button>
+        <button class="fb-tab" data-admtab="players"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Игроки</button>
+        <button class="fb-tab" data-admtab="global"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> Общее</button>
       </div>
 
       <div id="admTabTools">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button class="q-btn" id="admAddPtsBtn">+10 000 ✨</button>
-          <button class="q-btn" id="admUnlockAllBtn">🔓 Всё оборудование</button>
-          <button class="q-btn" id="admSnapFocusBtn">🎯 Идеальный фокус</button>
-          <button class="q-btn" id="admNextTargetBtn">🎲 Случайный объект</button>
-          <button class="q-btn" id="admSpawnEventBtn" style="grid-column:1 / -1;">🌠 Вызвать редкое событие</button>
-          <button class="q-btn" id="admSkipGoToBtn" style="grid-column:1 / -1;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">⚡ Пропустить автонаводку (без рекламы)</button>
-          <button class="q-btn" id="admHideSelfTopBtn" style="grid-column:1 / -1;border-color:rgba(168,85,247,0.5);color:#d8b4fe;">👻 Скрыть этот аккаунт из топа</button>
+          <button class="q-btn" id="admAddPtsBtn">+10 000 <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg></button>
+          <button class="q-btn" id="admUnlockAllBtn"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> Всё оборудование</button>
+          <button class="q-btn" id="admSnapFocusBtn"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Идеальный фокус</button>
+          <button class="q-btn" id="admNextTargetBtn"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M16 8h.01M8 8h.01M8 16h.01M16 16h.01M12 12h.01"/></svg> Случайный объект</button>
+          <button class="q-btn" id="admSpawnEventBtn" style="grid-column:1 / -1;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 9.5 6-6M10 10l8-8M11 15l9-5"/><path d="m7 12 1.5 3.5L12 17l-3.5 1.5L7 22l-1.5-3.5L2 17l3.5-1.5Z"/></svg> Вызвать редкое событие</button>
+          <button class="q-btn" id="admSkipGoToBtn" style="grid-column:1 / -1;border-color:rgba(56,189,248,0.45);color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> Пропустить автонаводку (без рекламы)</button>
+          <button class="q-btn" id="admHideSelfTopBtn" style="grid-column:1 / -1;border-color:rgba(168,85,247,0.5);color:#d8b4fe;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg> Скрыть этот аккаунт из топа</button>
         </div>
-        <div style="margin-top:10px;font-size:11.5px;font-weight:800;color:#7dd3fc;">🔭 Навести на объект:</div>
+        <div style="margin-top:10px;font-size:11.5px;font-weight:800;color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg> Навести на объект:</div>
         <div id="admTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;"></div>
       </div>
 
       <div id="admTabPlayers" style="display:none;">
         <div style="display:flex;gap:6px;margin-bottom:8px;">
           <input id="admPlayerSearch" type="text" placeholder="Поиск по @нику или UID..." style="flex:1;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:7px 10px;font-size:12px;outline:none;" />
-          <button class="q-btn" id="admRefreshPlayersBtn" style="padding:6px 10px;">🔄</button>
+          <button class="q-btn" id="admRefreshPlayersBtn" style="padding:6px 10px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
         </div>
         <div id="admPlayersList" style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:10px;"></div>
         <div id="admPlayerPanel" style="display:none;background:rgba(10,16,32,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:14px;padding:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <div>
               <div id="admSelName" style="font-weight:900;font-size:13.5px;color:#f8fafc;">Игрок</div>
-              <div id="admSelMeta" style="font-size:10.5px;color:#94a3b8;">UID • ✨ 0</div>
+              <div id="admSelMeta" style="font-size:10.5px;color:#94a3b8;">UID • <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg> 0</div>
             </div>
-            <button class="q-btn" id="admClosePlayerBtn" style="padding:3px 8px;font-size:11px;">✕</button>
+            <button class="q-btn" id="admClosePlayerBtn" style="padding:3px 8px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
-          <div style="font-size:11px;font-weight:800;color:#fde047;margin-bottom:4px;">✨ Очки игрока</div>
+          <div style="font-size:11px;font-weight:800;color:#fde047;margin-bottom:4px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg> Очки игрока</div>
           <div style="display:flex;gap:5px;margin-bottom:6px;">
             <input id="admPtsAmount" type="number" value="5000" style="width:92px;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 7px;font-size:12px;outline:none;" />
             <button class="q-btn" id="admPlAddPtsBtn" style="flex:1;padding:5px;font-size:11px;">+ Дать</button>
@@ -1339,43 +1489,43 @@
             <button class="q-btn" id="admPlSetPtsBtn" style="flex:1;padding:5px;font-size:11px;">= Задать</button>
             <button class="q-btn" id="admPlZeroPtsBtn" style="padding:5px 8px;font-size:11px;color:#fca5a5;">0</button>
           </div>
-          <div style="font-size:11px;font-weight:800;color:#7dd3fc;margin:7px 0 4px;">🔭 Оптика, штативы и локации</div>
+          <div style="font-size:11px;font-weight:800;color:#7dd3fc;margin:7px 0 4px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg> Оптика, штативы и локации</div>
           <div style="display:flex;gap:5px;margin-bottom:5px;">
             <select id="admItemSelect" style="flex:1;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(56,189,248,0.35);border-radius:8px;padding:5px 6px;font-size:11.5px;outline:none;"></select>
-            <button class="q-btn" id="admPlGiveItemBtn" style="padding:5px 9px;font-size:11px;color:#86efac;">➕ Дать</button>
-            <button class="q-btn" id="admPlTakeItemBtn" style="padding:5px 9px;font-size:11px;color:#fca5a5;">➖ Забрать</button>
+            <button class="q-btn" id="admPlGiveItemBtn" style="padding:5px 9px;font-size:11px;color:#86efac;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Дать</button>
+            <button class="q-btn" id="admPlTakeItemBtn" style="padding:5px 9px;font-size:11px;color:#fca5a5;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg> Забрать</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px;">
-            <button class="q-btn" id="admPlGrantAllBtn" style="padding:6px;font-size:11px;">🔓 Выдать ВСЁ</button>
-            <button class="q-btn" id="admPlResetInvBtn" style="padding:6px;font-size:11px;">🔒 Сброс инвентаря</button>
-            <button class="q-btn" id="admPlFullAtlasBtn" style="padding:6px;font-size:11px;">🌌 Открыть Атлас</button>
-            <button class="q-btn" id="admPlClearAtlasBtn" style="padding:6px;font-size:11px;">🧹 Очистить Атлас</button>
-            <button class="q-btn" id="admPlToggleHideBtn" style="padding:6px;font-size:11px;color:#d8b4fe;">👻 Скрыть из топа</button>
-            <button class="q-btn" id="admPlDelTopBtn" style="padding:6px;font-size:11px;color:#fca5a5;">🗑️ Удалить из топа</button>
+            <button class="q-btn" id="admPlGrantAllBtn" style="padding:6px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> Выдать ВСЁ</button>
+            <button class="q-btn" id="admPlResetInvBtn" style="padding:6px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Сброс инвентаря</button>
+            <button class="q-btn" id="admPlFullAtlasBtn" style="padding:6px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> Открыть Атлас</button>
+            <button class="q-btn" id="admPlClearAtlasBtn" style="padding:6px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 11 9-9M14.6 12.6c.8.8.9 2.1.2 3L10 22l-8-8 6.4-4.8c.9-.7 2.2-.6 3 .2Z"/></svg> Очистить Атлас</button>
+            <button class="q-btn" id="admPlToggleHideBtn" style="padding:6px;font-size:11px;color:#d8b4fe;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg> Скрыть из топа</button>
+            <button class="q-btn" id="admPlDelTopBtn" style="padding:6px;font-size:11px;color:#fca5a5;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Удалить из топа</button>
           </div>
-          <div style="font-size:11px;font-weight:800;color:#c4b5fd;margin-bottom:4px;">📩 Сообщение игроку</div>
+          <div style="font-size:11px;font-weight:800;color:#c4b5fd;margin-bottom:4px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg> Сообщение игроку</div>
           <div style="display:flex;gap:5px;margin-bottom:8px;">
             <input id="admPmText" type="text" placeholder="Текст уведомления в игре..." style="flex:1;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(168,85,247,0.35);border-radius:8px;padding:5px 8px;font-size:11.5px;outline:none;" />
             <button class="q-btn" id="admPlSendMsgBtn" style="padding:5px 10px;font-size:11px;">Отпр.</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-            <button class="q-btn" id="admPlBanToggleBtn" style="padding:6px;font-size:11px;border-color:rgba(244,63,94,0.5);color:#fda4af;">🚫 Забанить</button>
-            <button class="q-btn" id="admPlWipeBtn" style="padding:6px;font-size:11px;border-color:rgba(239,68,68,0.65);color:#fca5a5;">💥 Полный вайп</button>
+            <button class="q-btn" id="admPlBanToggleBtn" style="padding:6px;font-size:11px;border-color:rgba(244,63,94,0.5);color:#fda4af;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg> Забанить</button>
+            <button class="q-btn" id="admPlWipeBtn" style="padding:6px;font-size:11px;border-color:rgba(239,68,68,0.65);color:#fca5a5;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Полный вайп</button>
           </div>
         </div>
       </div>
 
       <div id="admTabGlobal" style="display:none;">
-        <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px;">📢 Объявление всем игрокам</div>
+        <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> Объявление всем игрокам</div>
         <textarea id="admGlobalMsgInput" rows="2" placeholder="Сообщение, которое увидят все игроки при входе..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:8px;font-size:12px;outline:none;margin-bottom:6px;"></textarea>
         <div style="display:flex;gap:6px;margin-bottom:12px;">
-          <button class="q-btn" id="admSendGlobalBtn" style="flex:1;padding:7px;font-size:11.5px;color:#86efac;">📢 Отправить всем</button>
-          <button class="q-btn" id="admClearGlobalBtn" style="padding:7px 10px;font-size:11.5px;color:#fca5a5;">🧹 Убрать</button>
+          <button class="q-btn" id="admSendGlobalBtn" style="flex:1;padding:7px;font-size:11.5px;color:#86efac;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> Отправить всем</button>
+          <button class="q-btn" id="admClearGlobalBtn" style="padding:7px 10px;font-size:11.5px;color:#fca5a5;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 11 9-9M14.6 12.6c.8.8.9 2.1.2 3L10 22l-8-8 6.4-4.8c.9-.7 2.2-.6 3 .2Z"/></svg> Убрать</button>
         </div>
-        <div style="font-size:11.5px;font-weight:800;color:#d8b4fe;margin-bottom:5px;">👻 Скрытые из топа UID</div>
+        <div style="font-size:11.5px;font-weight:800;color:#d8b4fe;margin-bottom:5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg> Скрытые из топа UID</div>
         <div style="display:flex;gap:5px;margin-bottom:6px;">
           <input id="admManualHideUid" type="text" placeholder="tg_123456 или @username" style="flex:1;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(168,85,247,0.35);border-radius:8px;padding:6px 8px;font-size:11.5px;outline:none;" />
-          <button class="q-btn" id="admAddHideUidBtn" style="padding:6px 10px;font-size:11px;">👻 Скрыть</button>
+          <button class="q-btn" id="admAddHideUidBtn" style="padding:6px 10px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg> Скрыть</button>
         </div>
         <div id="admHiddenUidsList" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;"></div>
       </div>
@@ -1386,8 +1536,8 @@
   <div class="modal-bg" id="fullAlbumModal">
     <div class="modal-card" style="max-width:440px;width:94%;max-height:85vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#7dd3fc;">📸 Все снимки (<span id="fullAlbumCount">0</span>)</div>
-        <button class="q-btn" id="closeFullAlbumBtn" style="padding:4px 9px;">✕</button>
+        <div id="fullAlbumTitle" style="font-weight:900;color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> Все снимки (<span id="fullAlbumCount">0</span>)</div>
+        <button class="q-btn" id="closeFullAlbumBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div id="fullAlbumGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
     </div>
@@ -1397,14 +1547,31 @@
   <div class="modal-bg" id="shotModal">
     <div class="modal-card" style="text-align:center;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-weight:900;color:#7dd3fc;">🖼️ Карточка снимка</div>
-        <button class="q-btn" id="closeShotBtn" style="padding:4px 9px;">✕</button>
+        <div id="shotModalTitle" style="font-weight:900;color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg> Карточка снимка</div>
+        <button class="q-btn" id="closeShotBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
-      <img id="shotPreviewImg" alt="Астроснимок" style="width:100%;max-width:340px;border-radius:14px;border:1px solid rgba(56,189,248,0.35);display:block;margin:0 auto 8px;" />
-      <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;">В Telegram зажми картинку пальцем → «Сохранить», чтобы сохранить в галерею.</div>
+      <img id="shotPreviewImg" alt="Астроснимок" style="width:100%;max-width:300px;border-radius:14px;border:1px solid rgba(56,189,248,0.35);display:block;margin:0 auto 8px;" />
+      <div id="shotEditorPanel" style="text-align:left;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.22);border-radius:12px;padding:8px 10px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span id="shotEdTitle" style="font-size:11.5px;font-weight:800;color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg> Обработка астрофото</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <label style="font-size:10.5px;color:#cbd5e1;display:flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="shotFrameToggle" checked /> <span id="shotFrameLbl">Рамка</span>
+            </label>
+            <button class="q-btn" id="shotResetEditBtn" style="padding:2px 7px;font-size:10px;">↺</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:10.5px;color:#cbd5e1;">
+          <div><span id="lblEdSharp"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg> Чёткость</span> <input type="range" class="focus-slider" id="shotSharpSlider" min="0" max="100" value="15" style="width:100%;height:4px;" /></div>
+          <div><span id="lblEdContrast"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" opacity="0.45"/></svg> Контраст</span> <input type="range" class="focus-slider" id="shotContrastSlider" min="70" max="170" value="105" style="width:100%;height:4px;" /></div>
+          <div><span id="lblEdSat"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> Насыщенность</span> <input type="range" class="focus-slider" id="shotSatSlider" min="50" max="190" value="108" style="width:100%;height:4px;" /></div>
+          <div><span id="lblEdTemp"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg> Температура</span> <input type="range" class="focus-slider" id="shotTempSlider" min="-30" max="30" value="0" style="width:100%;height:4px;" /></div>
+        </div>
+      </div>
+      <div id="shotModalHint" style="font-size:11px;color:#94a3b8;margin-bottom:8px;">В Telegram зажми картинку пальцем → «Сохранить», чтобы сохранить в галерею.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn-main" id="shotShareNativeBtn" style="padding:10px;font-size:12.5px;">📤 Поделиться</button>
-        <button class="q-btn" id="shotDownloadBtn" style="padding:10px;font-size:12.5px;">💾 Скачать PNG</button>
+        <button class="btn-main" id="shotShareNativeBtn" style="padding:10px;font-size:12.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg> Поделиться</button>
+        <button class="q-btn" id="shotDownloadBtn" style="padding:10px;font-size:12.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Скачать PNG</button>
       </div>
     </div>
   </div>
@@ -1413,17 +1580,17 @@
   <div class="modal-bg" id="ideasModal">
     <div class="modal-card" style="max-width:420px;width:92%;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:15px;color:#f8fafc;">💡 Идеи игроков</div>
-        <button class="q-btn" id="closeIdeasBtn" style="padding:4px 9px;">✕</button>
+        <div id="ideaModalTitle" style="font-weight:900;font-size:15px;color:#f8fafc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg> Идеи игроков</div>
+        <button class="q-btn" id="closeIdeasBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="card" style="margin:0 0 8px 0;padding:10px;">
         <textarea id="ideaInput" rows="3" placeholder="Я хочу, чтобы в AgentScope 3D было..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.85);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:9px;font-family:inherit;font-size:12.5px;resize:vertical;outline:none;"></textarea>
         <button class="primary-btn" id="publishIdeaBtn" style="width:100%;margin-top:8px;padding:10px;">Опубликовать</button>
       </div>
       <div class="fb-tabs" id="ideaTabs">
-        <button class="fb-tab active" data-tab="voting">🔥 Голосование</button>
-        <button class="fb-tab" data-tab="approved">✅ Одобрено</button>
-        <button class="fb-tab" data-tab="in_work">🛠️ В работе</button>
+        <button class="fb-tab active" data-tab="voting"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> Голосование</button>
+        <button class="fb-tab" data-tab="approved"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Одобрено</button>
+        <button class="fb-tab" data-tab="in_work"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> В работе</button>
       </div>
       <div class="fb-list" id="ideasList"></div>
     </div>
@@ -1433,17 +1600,17 @@
   <div class="modal-bg" id="bugsModal">
     <div class="modal-card" style="max-width:420px;width:92%;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:15px;color:#fca5a5;">🐞 Баги и проблемы</div>
-        <button class="q-btn" id="closeBugsBtn" style="padding:4px 9px;">✕</button>
+        <div id="bugModalTitle" style="font-weight:900;font-size:15px;color:#fca5a5;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg> Баги и проблемы</div>
+        <button class="q-btn" id="closeBugsBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="card" style="margin:0 0 8px 0;padding:10px;">
         <textarea id="bugInput" rows="3" placeholder="Опиши баг или проблему (версия и оптика прикрепятся сами)..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.85);color:#f8fafc;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:9px;font-family:inherit;font-size:12.5px;resize:vertical;outline:none;"></textarea>
         <button class="primary-btn" id="publishBugBtn" style="width:100%;margin-top:8px;padding:10px;">Опубликовать</button>
       </div>
       <div class="fb-tabs" id="bugTabs">
-        <button class="fb-tab active" data-tab="new">🆕 Новые</button>
-        <button class="fb-tab" data-tab="in_work">🛠️ В работе</button>
-        <button class="fb-tab" data-tab="fixed">✅ Исправлено</button>
+        <button class="fb-tab active" data-tab="new"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18m-2.5-6.5-13 13m0-13 13 13"/></svg> Новые</button>
+        <button class="fb-tab" data-tab="in_work"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> В работе</button>
+        <button class="fb-tab" data-tab="fixed"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Исправлено</button>
       </div>
       <div class="fb-list" id="bugsList"></div>
     </div>
@@ -1453,23 +1620,43 @@
   <div class="modal-bg" id="whatsNewModal">
     <div class="modal-card" style="max-width:420px;width:92%;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div id="whatsNewTitle" style="font-weight:900;font-size:15px;color:#7dd3fc;">🚀 Обновление!</div>
-        <button class="q-btn" id="closeWhatsNewBtn" style="padding:4px 9px;">✕</button>
+        <div id="whatsNewTitle" style="font-weight:900;font-size:15px;color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg> Обновление!</div>
+        <button class="q-btn" id="closeWhatsNewBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div id="whatsNewBody" style="font-size:12.5px;color:#e2e8f0;line-height:1.5;margin-bottom:12px;"></div>
-      <button class="primary-btn" id="ackWhatsNewBtn" style="width:100%;padding:10px;">Круто, погнали! 🔭</button>
+      <button class="primary-btn" id="ackWhatsNewBtn" style="width:100%;padding:10px;">Круто, погнали! <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></button>
     </div>
   </div>
 
   <!-- Global Leaderboard Modal -->
   <div class="modal-bg" id="leaderboardModal">
-    <div class="modal-card" style="max-width:420px;width:92%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:15px;color:#fde047;">🏆 Топ астрономов</div>
-        <button class="q-btn" id="closeLeaderboardBtn" style="padding:4px 9px;">✕</button>
+    <div class="modal-card" style="max-width:430px;width:92%;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;">
+        <div id="lbModalTitle" style="font-weight:900;font-size:15px;color:#fde047;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> Топ астрономов</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="q-btn" id="lbEditNameBtn" style="padding:4px 8px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Ник</button>
+          <button class="q-btn" id="closeLeaderboardBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
       </div>
-      <div id="leaderboardList" style="max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
-      <div id="leaderboardMyRank" style="font-size:11.5px;color:#7dd3fc;text-align:center;margin-top:8px;"></div>
+      <div class="lb-tabs" id="lbTabs">
+        <button class="lb-tab active" data-lbtab="points" id="lbTabPoints"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg> Очки</button>
+        <button class="lb-tab" data-lbtab="atlas" id="lbTabAtlas"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> Атлас</button>
+        <button class="lb-tab" data-lbtab="shots" id="lbTabShots"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> Кадры</button>
+      </div>
+      <div id="leaderboardPodium"></div>
+      <div id="leaderboardList" style="max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+      <div id="leaderboardMyRank" class="lb-my-card"></div>
+    </div>
+  </div>
+
+  <!-- Achievements Modal -->
+  <div class="modal-bg" id="achModal">
+    <div class="modal-card" style="max-width:440px;width:94%;max-height:84vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div id="achModalTitle" style="font-weight:900;color:#f9a8d4;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2M13 12l5.88-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></svg> Достижения (<span id="achCountText">0/15</span>)</div>
+        <button class="q-btn" id="closeAchModalBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div id="achList" style="display:flex;flex-direction:column;gap:7px;"></div>
     </div>
   </div>
 
@@ -1477,11 +1664,33 @@
   <div class="modal-bg" id="techLogModal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#7dd3fc;">🔧 Технические обновления</div>
-        <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;">✕</button>
+        <div style="font-weight:900;color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Технические обновления</div>
+        <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
-        <strong>v5.30.6</strong> — Обновлён список новинок в окне «Что нового в v5.30» и в разделе «Об игре» (убраны устаревшие пункты от v5.29).<br>
+        <strong>v5.35.5</strong> — Обновлён cache-buster <code>?v=5.35.5</code> для всех 6 модулей в <code>index.html</code> (исправлено застревание старого кэша <code>?v=5.33.5</code>).<br>
+        <strong>v5.35.4</strong> — Исправлен клиппинг головы монтировки и USB-кабеля внутрь полой трубы, добавлена глухая задняя стенка оправы зеркала, 6 диафрагм и многослойный градиент просветления линз.<br>
+        <strong>v5.35.3</strong> — Исправлен глухой торец переднего кольца <code>frontRing</code> и хомутов <code>ringClamp</code> (закрывавших вход в трубу) и усилено отражение на главном зеркале и просветлённых линзах объектива.<br>
+        <strong>v5.35.2</strong> — Исправлен порядок объявления <code>isNewt</code> в <code>textures_rig.js</code> (устранён <code>ReferenceError</code> при сборке 3D-телескопа).<br>
+        <strong>v5.35.1</strong> — Полый тубус телескопа с внутренним чёрным бархатом и 4 светоотсекающими диафрагмами, утопленным главным параболическим зеркалом с юстировочным кольцом и вторичным зеркалом на пауке (или двухлинзовым просветлённым объективом у рефракторов), линзой окуляра и доработкой всех 4 локаций.<br>
+        <strong>v5.35.0</strong> — Масштабная детализация всех 4 локаций (настил, лес и палатка на поляне; парапет и тех-будка на крыше; площадка, обсерватория с трубой и метеомачта в горах; антенна, MLI-блоки и фермы на орбите L2) и 3D-оборудования (опоры штатива, 3 окуляра в лотке, искатель с линзой, стол с кейсом и красным фонариком, ноутбук с красной подсветкой клавиш, вольтметр 12V).<br>
+        <strong>v5.34.9</strong> — Исправлен баг с исчезновением Земли и Луны L2 на экране ноутбука (l2Group вынесен из groundGroup в scene), а также синхронизировано скрытие бликов и отображение DSO на астрофото с ноутбука.<br>
+        <strong>v5.34.8</strong> — Переработана орбитальная платформа L2: добавлена текстурированная палуба с панелями и разметкой, перила со стойками, 3-слойный тепловой экран JWST и крылья солнечных батарей.<br>
+        <strong>v5.34.7</strong> — Земля с L2 переведена на многослойный спутниковый микрорельеф (хребты гор, песчаные полосы пустынь, базальтовые плато, пассатные гряды кучевых облаков, фактурная Антарктида) и исправлен старт вращения на Африку/Европу.<br>
+        <strong>v5.34.6</strong> — Детализированы контуры континентов Земли с L2 (убраны угловатые полигоны, добавлена фрактальная береговая линия, сглажен шов Антарктиды и начальный ракурс выставлен на Африку/Европу как на снимках DSCOVR).<br>
+        <strong>v5.34.5</strong> — Исправлено зеркальное отражение континентов Земли по долготе (Африка, Мадагаскар, Европа и Аравия теперь ориентированы правильно), настроен прямой свет как на снимках NASA DSCOVR, расширена Сахара и уменьшена полярная шапка.<br>
+        <strong>v5.34.4</strong> — Земля с L2 переведена на фотореалистичную палитру NASA DSCOVR/EPIC (оливково-охристые континенты, сдержанный океан, перистые/спиральные облака и мягкая дымка атмосферы с ракурсом на Африку/Европу/Атлантику) + переведены все многострочные кнопки в «Настройках», окуляре и баннере на кастомные SVG-иконки.<br>
+        <strong>v5.34.3</strong> — Земля с L2 переведена на гладкое SDF-поле берегов + 5-октавную фрактальную детализацию в GLSL (без пикселизации и прямых углов), убраны овальные пятна пустынь, усилены тени и резкость 8K-облаков.<br>
+        <strong>v5.34.2</strong> — Добавлены кастомные SVG-иконки на все оставшиеся элементы: медали подиума (🥇/🥈/🥉), голосование в идеях (👍), погода в настройках (⛅), подменю звёзд в GoTo и кнопки закрытия модальных окон.<br>
+        <strong>v5.34.1</strong> — Обновлены «История обновлений», «Технические обновления» и окно «Что нового в v5.34» при входе; добавлены SVG-иконки для всех разделов «Об игре».<br>
+        <strong>v5.34.0</strong> — Полностью переработана Земля с орбиты L2: реальная географическая карта континентов 2048×1024 (Евразия, Африка, Америки, Австралия, Антарктида, моря и шельфы), фрактальные берега, тени от облаков, тёплый терминатор и огни городов.<br>
+        <strong>v5.33.6</strong> — Векторные SVG-иконки дочищены во всех динамических элементах (смена языка <code>applyLanguage</code>, панель окуляров, карточки «Оптики», «Атлас» и «Ночное небо»).<br>
+        <strong>v5.33.5</strong> — Единый векторный набор SVG-иконок <code>AS_SVG</code> вместо системных эмодзи по всему интерфейсу, модалкам и тостам.<br>
+        <strong>v5.33.4</strong> — Кастомные SVG-иконки в шапке, нижней навигации и быстрых кнопках.<br>
+        <strong>v5.33.3</strong> — Максимально чистый интерфейс: убраны лишние панели из окуляра и ноутбука, Таймлапс перенесён внутрь панели времени, Достижения — в Атлас.<br>
+        <strong>v5.33.0</strong> — Система 15 достижений, грелка объектива (Dew Heater) от запотевания оптики и разгрузка верхней панели.<br>
+        <strong>v5.32.0</strong> — Таймлапс неба (1×–1000×), Колесо астрофильтров (Moon ND, UHC, H-Alpha, Solar), обработка фото, Слепой поиск (Plate Solving ×2), 6 ежедневных миссий и звуки моторов GoTo/ночи.<br>
+        <strong>v5.31.28</strong> — Реальная плавная загрузка 0–100% (отслеживание модулей, текстур и первого кадра WebGL) с плавным исчезновением.<br>
         <strong>v5.30.5</strong> — Экваториальный трекинг EQ теперь продолжает вести телескоп за целью даже когда вы отошли на небо 1× (не сбивает прицел при выходе из окуляра или ноутбука).<br>
         <strong>v5.30.4</strong> — Фотореалистичная МКС (двойные полотна солнечных батарей с сине-золотым отливом, решётчатая ферма, 6 радиаторов, модули со стыковками и «Союз») + полная синхронизация кадра без тряски.<br>
         <strong>v5.30.3</strong> — Убран лишний белый шар из модели МКС, переработана детализация МКС (8 солнечных крыльев, белая ферма, модули и радиаторы как на реальном фото) и убрана тряска при сопровождении.<br>
@@ -1489,23 +1698,23 @@
         <strong>v5.30.1</strong> — Исправлена съёмка фото в режиме ноутбука (<code>performCaptureShot</code> больше не блокируется состоянием кнопки окуляра).<br>
         <strong>v5.30.0</strong> — Добавлены пролёт МКС и Комета C/2026 A1 с двойным хвостом; улучшены атмосферы Венеры/Юпитера/Нептуна, вращение облаков Юпитера и ледяные трещины Европы; в Атласе теперь показываются 2 последних фото с кнопкой «Посмотреть все»; исправлена плавная анимация меню без скругления в таблетку.<br>
         <strong>v5.29.6</strong> — Устранён z-fighting (рваные пятна) на кольцах Сатурна при взгляде с ребра на большом увеличении (<code>logarithmicDepthBuffer</code> + <code>polygonOffset</code>).<br>
-        <strong>v5.29.5</strong> — Обновлён сброс кеша скриптов (<code>?v=5.29.5</code>) и исправлен сброс стартовой локации (<code>meadow</code>) при вайпе из админки.<br>
+        <strong>v5.29.5</strong> — Обновлён сброс кеша скриптов (<code>?v=5.35.5</code>) и исправлен сброс стартовой локации (<code>meadow</code>) при вайпе из админки.<br>
         <strong>v5.29.4</strong> — Исправлена ошибка <code>Cannot access 'frag' before initialization</code> при отрисовке колец Сатурна.<br>
         <strong>v5.29.3</strong> — Аккаунты администратора скрыты из общего топа; добавлена расширенная панель управления игроками в админке (очки, выдача/изъятие оптики, Атлас, уведомления, бан, вайп и глобальные объявления).<br>
         <strong>v5.29.2</strong> — Устранена тряска и рывки при перетаскивании неба с включённым EQ-трекингом, добавлено аналитическое GLSL-сглаживание колец Сатурна без пикселизации на 6400× и плавная анимация сворачивания/открытия нижней панели управления.<br>
         <strong>v5.29.1</strong> — Обновлена 3D-модель флагманского штатива <code>EQ-360° Pro</code> (белая экваториальная голова в стиле Sky-Watcher с синхронным поворотом вместе с телескопом, стальные ноги, зелёные кольца и противовесы) + живой звёздный фон загрузки с туманностями и падающими звёздами.<br>
         <strong>v5.29.0</strong> — Добавлена система штативов <code>TRIPODS</code> (6 уровней, 3D-модели и привязка телескопов), свободное 360° вращение камеры/трубы по вертикали без gimbal lock для <code>tripod_omni360</code>, плавные spring-анимации интерфейса и возвращены полярные шапки Марса (исправлен <code>polygonOffset</code>).<br>
-        <strong>v5.28.2</strong> — Автонаводка GoTo больше не уводит телескоп в землю для объектов за горизонтом (в списке GoTo показывается значок <code>🌅 Alt°</code> и подсказка), расширен нижний порог EQ-трекинга.<br>
+        <strong>v5.28.2</strong> — Автонаводка GoTo больше не уводит телескоп в землю для объектов за горизонтом (в списке GoTo показывается значок <code><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m8 6 4-4 4 4"/></svg> Alt°</code> и подсказка), расширен нижний порог EQ-трекинга.<br>
         <strong>v5.28.1</strong> — Актуализированы разделы «История обновлений» и «Технические обновления» (перенесены крупные релизы v5.20–v5.28, добавлены пропущенные патчи).<br>
         <strong>v5.28.0</strong> — Исправлена привязка к живому времени и реальному звёздному времени (GMST + 3D-орбиты Кеплера), возвращены mipmap-уровни и анизотропия 16× на кольца Сатурна (без «резьбы»), снижен порог свайпа на 3200×/6400×, EQ-трекинг перенесён до <code>camera.lookAt()</code> и ставится на паузу при касании, обновлено окно «Что нового».<br>
         <strong>v5.27.0</strong> — Исправлены тени на кольцах Сатурна, добавлена полярная сплюснутость Сатурна и Юпитера, отключено дёрганье EQ на 6400× и внедрены IAU-полюса наклона для всех планет.<br>
         <strong>v5.26.8</strong> — Уменьшена амплитуда атмосферной турбулентности в 5 раз на большом увеличении.<br>
-        <strong>v5.26.7</strong> — Добавлен компактный квадрат быстрого входа/выхода в телескоп (<code>👁️/🔭</code>) в правом нижнем углу при скрытом меню.<br>
+        <strong>v5.26.7</strong> — Добавлен компактный квадрат быстрого входа/выхода в телескоп (<code><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>/<svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></code>) в правом нижнем углу при скрытом меню.<br>
         <strong>v5.26.6</strong> — Увеличен видимый масштаб спутников для чёткости деталей на 1600×–2160×, улучшена дымка и каёмка Титана.<br>
         <strong>v5.26.5</strong> — Добавлен <code>uHorizonFade</code> для Млечного Пути на орбите и усилено золотистое ядро Стрельца/Лебедя.<br>
         <strong>v5.26.4</strong> — Убрана рваная кайма у 3D-звёзд, добавлена мягкая корона и тонкие дифракционные лучи.<br>
         <strong>v5.26.3</strong> — Улучшена карта кратеров Луны (768×384) и трещины Европы.<br>
-        <strong>v5.26.2</strong> — В админку добавлена кнопка «⚡ Пропустить автонаводку (без рекламы)».<br>
+        <strong>v5.26.2</strong> — В админку добавлена кнопка «<svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> Пропустить автонаводку (без рекламы)».<br>
         <strong>v5.26.1</strong> — Исправлен шейдер звёзд (убраны планетарные фазы и тени на звёздах, добавлена конвективная грануляция).<br>
         <strong>v5.25.1</strong> — Скрипты перенесены в корень без папки <code>js/</code> для удобной загрузки всех 7 файлов на GitHub с телефона.<br>
         <strong>v5.24.6</strong> — Добавлен сброс кэша (<code>?v=...</code>) для всех JS-модулей в Telegram WebView.<br>
@@ -1540,15 +1749,15 @@
         <strong>v5.19.11</strong> — Найдена и исправлена настоящая причина гигантских коричневых кругов в телескопе: <code>uFov</code>, <code>starMat.size</code> и <code>mwStarMat.size</code> не обновлялись в основном цикле <code>animate3D()</code> в режиме телескопа (поэтому при <code>0.5°</code> звёзды Млечного Пути раздувало до 500+ пикселей). Добавлена точная функция <code>applyFovStarSizing(fovDeg)</code> на каждый кадр — теперь на любом увеличении (от <code>1×</code> до <code>6400×</code>) все 28 000 звёзд остаются мелкими чёткими точками.<br>
         <strong>v5.19.10</strong> — При взгляде в телескоп (<code>FOV &lt; 18°</code>) размытое шейдерное свечение Млечного Пути полностью растворяется (исчезли жёлто-коричневые волны в окуляре), а сам Млечный Путь увеличен до <strong>28 000</strong> мелких точечных 3D-звёзд, чтобы при любом увеличении он распадался на чёткие отдельные звёздочки.<br>
         <strong>v5.19.9</strong> — Переработан Млечный Путь под реальное астрофото: диагональный наклон через всё небо, яркое золотисто-кремовое ядро Стрельца, ветвистый тёмный Великий Провал, 12 000+ реальных звёзд полосы Млечного Пути (с учётом затенения пылевыми рукавами) и звёздная зернистость в облаках.<br>
-        <strong>v5.19.8</strong> — Во вкладке «Атлас» теперь всегда отображаются живые координаты <code>Az / Alt</code> для каждой планеты (даже уже открытой), добавлена кнопка «📍 В компас» для закрепления любой цели в верхней плашке наведения.<br>
+        <strong>v5.19.8</strong> — Во вкладке «Атлас» теперь всегда отображаются живые координаты <code>Az / Alt</code> для каждой планеты (даже уже открытой), добавлена кнопка «<svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> В компас» для закрепления любой цели в верхней плашке наведения.<br>
         <strong>v5.19.7</strong> — Переработан шейдер туманности Ориона (M42 + M43) под эталонный снимок Hubble: убраны резкие чёрные рваные пятна и пересвет ядра, добавлены левое бирюзово-голубое крыло, розовая чаша H-alpha внизу, медно-оранжевые облака справа, мягкая тёмная перемычка к M43 и плавное затухание краёв с дизерингом.<br>
         <strong>v5.19.6</strong> — Сбалансированы цвета Андромеды (M31): убрана излишняя золотистость, ядро сделано естественно кремово-белым, пылевые полосы — сдержанно-коричневыми, а внешние рукава — заметно более голубовато-фиолетовыми с правильным наклоном как на референсном астрофото.<br>
         <strong>v5.19.5</strong> — Переработан шейдер галактики Андромеды (M31) под реальное астрофото: компактное яркое ядро, тёплые золотисто-медные пылевые рукава с глубоким поглощением, сине-фиолетовые внешние спирали с H-II узлами, точная композиция спутников M32/M110 и естественное разноцветное звёздное поле вокруг галактики без прямоугольной рамки.<br>
         <strong>v5.19.4</strong> — Убран ступенчатый серый контур вокруг галактики Андромеды (M31) и её спутников M32/M110: рендер-буфер ноутбука <code>laptopRT</code> переведён на <code>HalfFloatType</code> (при поддержке WebGL2) против 8-битного гамма-бандинга, а внешний край шейдера M31 получил плавное кубическое затухание и дизеринг.<br>
         <strong>v5.19.3</strong> — Камера в режиме «Смотреть в ноутбук» отодвинута на комфортную дистанцию (весь ноутбук с рамкой и клавиатурой помещается в портретный экран); стартовый FOV экрана ноутбука ограничен минимум <code>0.85°</code> (чтобы при <code>1mm/6400×</code> не упираться в сплошную стену Луны/Юпитера), а диапазон зума на экране расширен до <code>0.5×–40.0×</code>.<br>
-        <strong>v5.19.2</strong> — Исправлен режим «Смотреть в ноутбук»: 1) <code>updateScopeHUD()</code> больше не сбрасывает камеру в <code>(0,0,0)</code> и <code>FOV 58°</code> при движении ползунка зума; 2) переключение <code>📹 CMOS</code> прямо из ноутбука больше не сбивает камеру анимацией окуляра; 3) диапазон зума на экране расширен до <code>0.1×–12.0×</code>, убран двойной тонемаппинг экрана ноутбука и восстановлен <code>uFov</code> неба после рендера <code>laptopRT</code>.<br>
+        <strong>v5.19.2</strong> — Исправлен режим «Смотреть в ноутбук»: 1) <code>updateScopeHUD()</code> больше не сбрасывает камеру в <code>(0,0,0)</code> и <code>FOV 58°</code> при движении ползунка зума; 2) переключение <code><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="10" x="2" y="7" rx="2"/><path d="m16 10 6-3v10l-6-3Z"/></svg> CMOS</code> прямо из ноутбука больше не сбивает камеру анимацией окуляра; 3) диапазон зума на экране расширен до <code>0.1×–12.0×</code>, убран двойной тонемаппинг экрана ноутбука и восстановлен <code>uFov</code> неба после рендера <code>laptopRT</code>.<br>
         <strong>v5.19.1</strong> — Обновлён список изменений в окне «Что нового» и в разделе «Об игре» (добавлены релизы v5.17–v5.19); окно «Что нового» теперь привязано к отдельному флагу <code>WHATS_NEW_VERSION</code> и не всплывает на обычных патчах.<br>
-        <strong>v5.19</strong> — Добавлен режим <strong>«💻 Смотреть в ноутбук»</strong>: камера подъезжает прямо к экрану 3D-ноутбука, изображение на экране по умолчанию стало ближе (<code>1.6×</code>, буфер <code>768×480</code>), а прямо под экраном доступен независимый зум сближения на экране ноутбука (<code>0.5×–12.0×</code> без смены окуляра телескопа), съёмка кадра и переключение видео-окуляра.<br>
+        <strong>v5.19</strong> — Добавлен режим <strong>«<svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="4" rx="2"/><path d="M2 20h20"/></svg> Смотреть в ноутбук»</strong>: камера подъезжает прямо к экрану 3D-ноутбука, изображение на экране по умолчанию стало ближе (<code>1.6×</code>, буфер <code>768×480</code>), а прямо под экраном доступен независимый зум сближения на экране ноутбука (<code>0.5×–12.0×</code> без смены окуляра телескопа), съёмка кадра и переключение видео-окуляра.<br>
         <strong>v5.18</strong> — 1) Полностью убран спрайтовый контур/ореол у транзитных теней на Юпитере — тень от спутников теперь проецируется прямо в шейдере планеты по реальному 3D-вектору Солнца (92% чёрная умбра с мягкой полутенью без каёмки); 2) все 17 спутников планет и карликовых планет получили детализированные процедурные карты поверхности + bump-рельеф + 20× микротекстуру и увеличенную геометрию <code>48×36</code> (Ио с вулканами, Европа с трещинами, Ганимед, Каллисто, Энцелад с тигровыми полосами, Титан, двухцветный Япет, Тритон, Харон с пятном Мордор, Фобос и Деймос); убран Z-файтинг спутников на 6400×; 3) орбиты спутников привязаны к реальным долготам J2000 и геоцентрическому углу планеты для движения в реальном времени.<br>
         <strong>v5.17.2</strong> — Улучшена транзитная тень спутников Юпитера: плотное угольно-чёрное ядро (96%) с узкой полутенью без широкого ореола, плюс увеличена детализация 3D-сфер спутников (28×24).<br>
         <strong>v5.17.1</strong> — Исправлен баг при нажатии «Смотреть в телескоп» с купленным автофокусом (<code>ReferenceError: activeEpId is not defined</code> → заменено на <code>equippedEp</code> и <code>equippedBarlow</code>).<br>
@@ -1599,11 +1808,11 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="data_astro.js?v=5.31.21" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:data_astro.js';}"></script>
-  <script src="sky_env.js?v=5.31.21" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:sky_env.js';}"></script>
-  <script src="textures_rig.js?v=5.31.21" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:textures_rig.js';}"></script>
-  <script src="celestial.js?v=5.31.21" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:celestial.js';}"></script>
-  <script src="ui.js?v=5.31.21" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:ui.js';}"></script>
-  <script src="engine.js?v=5.31.21" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:engine.js';}"></script>
+  <script src="data_astro.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(28,0)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:data_astro.js';}"></script>
+  <script src="sky_env.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(46,1)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:sky_env.js';}"></script>
+  <script src="textures_rig.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(66,2)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:textures_rig.js';}"></script>
+  <script src="celestial.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(82,3)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:celestial.js';}"></script>
+  <script src="ui.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(92,4)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:ui.js';}"></script>
+  <script src="engine.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(96,4)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:engine.js';}"></script>
 </body>
 </html>

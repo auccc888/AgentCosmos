@@ -6,9 +6,139 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.31.21';
-    const LAST_UPDATED_AT = '12.12.2026 13:12';
+    const APP_VERSION = '5.35.5';
+    const LAST_UPDATED_AT = '13.12.2026 00:12';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
+
+    const AS_SVG = {
+      spark: { c: '#fde047', p: '<path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/>' },
+      scope: { c: '#38bdf8', p: '<path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/>' },
+      target: { c: '#38bdf8', p: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>' },
+      camera: { c: '#e2e8f0', p: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>' },
+      lock: { c: '#94a3b8', p: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' },
+      unlock: { c: '#4ade80', p: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>' },
+      cmos: { c: '#7dd3fc', p: '<rect width="14" height="10" x="2" y="7" rx="2"/><path d="m16 10 6-3v10l-6-3Z"/>' },
+      laptop: { c: '#7dd3fc', p: '<rect width="18" height="12" x="3" y="4" rx="2"/><path d="M2 20h20"/>' },
+      dew: { c: '#fb923c', p: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>' },
+      bolt: { c: '#fde047', p: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>' },
+      moon: { c: '#fde68a', p: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' },
+      fullmoon: { c: '#e2e8f0', p: '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.5"/><circle cx="15" cy="14" r="1"/><circle cx="14" cy="8" r="1"/>' },
+      newmoon: { c: '#94a3b8', p: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18 7 7 0 0 1 0-18Z" fill="currentColor" opacity="0.35"/>' },
+      bloodmoon: { c: '#f87171', p: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>' },
+      sun: { c: '#fde047', p: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73-1.41 1.41"/>' },
+      dawn: { c: '#fbbf24', p: '<path d="M12 2v6M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m8 6 4-4 4 4"/>' },
+      sunset: { c: '#fb923c', p: '<path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m16 6-4 4-4-4"/>' },
+      night: { c: '#a78bfa', p: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/>' },
+      saturn: { c: '#fde68a', p: '<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/>' },
+      earth: { c: '#38bdf8', p: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>' },
+      iss: { c: '#7dd3fc', p: '<path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/>' },
+      comet: { c: '#38bdf8', p: '<circle cx="7" cy="17" r="3.5"/><path d="m9.5 14.5 9.5-9.5M11 17l9-5M7 13l5-9"/>' },
+      meteor: { c: '#fde047', p: '<path d="m14.5 9.5 6-6M10 10l8-8M11 15l9-5"/><path d="m7 12 1.5 3.5L12 17l-3.5 1.5L7 22l-1.5-3.5L2 17l3.5-1.5Z"/>' },
+      star: { c: '#fde047', p: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
+      clock: { c: '#fde68a', p: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>' },
+      timer: { c: '#fda4af', p: '<path d="M10 2h4M12 14l4-4"/><circle cx="12" cy="14" r="8"/>' },
+      hourglass: { c: '#cbd5e1', p: '<path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>' },
+      fastfwd: { c: '#7dd3fc', p: '<polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/>' },
+      joystick: { c: '#e2e8f0', p: '<path d="M12 11V4"/><circle cx="12" cy="3" r="1.5"/><path d="M5 15h14l2 5H3Z"/><path d="M8 15v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' },
+      swap: { c: '#e2e8f0', p: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>' },
+      stop: { c: '#fda4af', p: '<rect width="14" height="14" x="5" y="5" rx="2"/>' },
+      exit: { c: '#e2e8f0', p: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>' },
+      stack: { c: '#6ee7b7', p: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>' },
+      share: { c: '#e2e8f0', p: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>' },
+      save: { c: '#e2e8f0', p: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>' },
+      sliders: { c: '#7dd3fc', p: '<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>' },
+      contrast: { c: '#cbd5e1', p: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" opacity="0.45"/>' },
+      palette: { c: '#c4b5fd', p: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>' },
+      temp: { c: '#fda4af', p: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>' },
+      eye: { c: '#7dd3fc', p: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>' },
+      compass: { c: '#7dd3fc', p: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>' },
+      pin: { c: '#7dd3fc', p: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>' },
+      spy: { c: '#38bdf8', p: '<path d="M2 12h20"/><path d="m7 12 2-6h6l2 6"/><circle cx="8" cy="17" r="3"/><circle cx="16" cy="17" r="3"/><path d="M11 17h2"/>' },
+      cloud: { c: '#cbd5e1', p: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>' },
+      redmode: { c: '#f87171', p: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>' },
+      film: { c: '#fde047', p: '<rect width="18" height="14" x="3" y="5" rx="2"/><path d="m10 9 5 3-5 3Z"/>' },
+      sound: { c: '#e2e8f0', p: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>' },
+      vibrate: { c: '#e2e8f0', p: '<rect width="10" height="16" x="7" y="4" rx="2"/><path d="M3 8v8M21 8v8"/>' },
+      calendar: { c: '#e2e8f0', p: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>' },
+      trash: { c: '#fca5a5', p: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' },
+      trophy: { c: '#fde047', p: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>' },
+      medal: { c: '#f9a8d4', p: '<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2M13 12l5.88-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/>' },
+      crown: { c: '#fde047', p: '<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>' },
+      quest: { c: '#86efac', p: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>' },
+      bulb: { c: '#fde047', p: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>' },
+      bug: { c: '#fca5a5', p: '<path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/>' },
+      rocket: { c: '#7dd3fc', p: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>' },
+      wrench: { c: '#7dd3fc', p: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>' },
+      globe: { c: '#7dd3fc', p: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>' },
+      check: { c: '#4ade80', p: '<path d="M20 6 9 17l-5-5"/>' },
+      ban: { c: '#fda4af', p: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>' },
+      shield: { c: '#fda4af', p: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>' },
+      users: { c: '#7dd3fc', p: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+      mega: { c: '#86efac', p: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>' },
+      ghost: { c: '#d8b4fe', p: '<path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/>' },
+      mail: { c: '#c4b5fd', p: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>' },
+      edit: { c: '#e2e8f0', p: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>' },
+      ruler: { c: '#7dd3fc', p: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>' },
+      chart: { c: '#7dd3fc', p: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>' },
+      tripod: { c: '#7dd3fc', p: '<circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M12 10l-6 11M12 10l6 11"/>' },
+      eyepiece: { c: '#7dd3fc', p: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>' },
+      gift: { c: '#fde047', p: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>' },
+      dice: { c: '#7dd3fc', p: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M16 8h.01M8 8h.01M8 16h.01M16 16h.01M12 12h.01"/>' },
+      broom: { c: '#fca5a5', p: '<path d="m13 11 9-9M14.6 12.6c.8.8.9 2.1.2 3L10 22l-8-8 6.4-4.8c.9-.7 2.2-.6 3 .2Z"/>' },
+      boom: { c: '#fca5a5', p: '<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>' },
+      info: { c: '#7dd3fc', p: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>' },
+      nebula: { c: '#c084fc', p: '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>' },
+      halpha: { c: '#f43f5e', p: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.35"/>' },
+      filter: { c: '#94a3b8', p: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>' },
+      frame: { c: '#7dd3fc', p: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>' },
+      fire: { c: '#fb923c', p: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>' },
+      spark_new: { c: '#38bdf8', p: '<path d="M12 3v18M3 12h18m-2.5-6.5-13 13m0-13 13 13"/>' },
+      run: { c: '#7dd3fc', p: '<path d="M13 4v6l5 3"/><circle cx="13" cy="4" r="2"/><path d="m6 20 4-5 3 2 3-4"/>' },
+      plus: { c: '#86efac', p: '<path d="M12 5v14M5 12h14"/>' },
+      minus: { c: '#fca5a5', p: '<path d="M5 12h14"/>' },
+      book: { c: '#38bdf8', p: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+      galaxy: { c: '#7dd3fc', p: '<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 12c4-4 8-2 8 2 0 5-5 8-10 6-6-2-8-9-4-14 3-4 10-4 14 0"/>' },
+      partly_cloudy: { c: '#fde68a', p: '<path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.5a4 4 0 0 0-7.45-2"/><path d="M13 22H7a5 5 0 1 1 .5-9.98 6 6 0 0 1 11.45 1.98A4 4 0 0 1 17 22Z" stroke="#cbd5e1"/>' },
+      thumb: { c: '#7dd3fc', p: '<path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>' },
+      gold: { c: '#facc15', p: '<circle cx="12" cy="14" r="6"/><path d="M9 9 6 2h12l-3 7"/><path d="M12 11v6"/>' },
+      silver: { c: '#e2e8f0', p: '<circle cx="12" cy="14" r="6"/><path d="M9 9 6 2h12l-3 7"/><path d="M10.5 12.5h3v3h-3z"/>' },
+      bronze: { c: '#fb923c', p: '<circle cx="12" cy="14" r="6"/><path d="M9 9 6 2h12l-3 7"/><path d="M10.5 14h3"/>' }
+    };
+    const AS_EMOJI_MAP = {
+      '✨':'spark','🔭':'scope','🎯':'target','📸':'camera','🔒':'lock','🔓':'unlock',
+      '📹':'cmos','💻':'laptop','🔥':'dew','⚡':'bolt','🌙':'moon','🌓':'moon','🌒':'moon','🌔':'moon','🌖':'moon','🌗':'moon','🌘':'moon',
+      '🌕':'fullmoon','🌑':'newmoon','🩸':'bloodmoon','☀️':'sun','☀':'sun','🌅':'dawn','🌇':'sunset','🌌':'night',
+      '🪐':'saturn','🌍':'earth','🛰️':'iss','🛰':'iss','☄️':'comet','☄':'comet','🌠':'meteor','🌟':'star','⭐':'star',
+      '🕒':'clock','⏱️':'timer','⏱':'timer','⏳':'hourglass','⏩':'fastfwd','🕹️':'joystick','🕹':'joystick',
+      '🔄':'swap','⏹️':'stop','⏹':'stop','🚪':'exit','🧬':'stack','📤':'share','💾':'save','🎛️':'sliders','🎛':'sliders',
+      '🌗':'contrast','🎨':'palette','🌡️':'temp','🌡':'temp','👁️':'eye','👁':'eye','🧭':'compass','📍':'pin',
+      '🕵️':'spy','🕵':'spy','☁️':'cloud','☁':'cloud','🔴':'halpha','🎬':'film','🔊':'sound','📳':'vibrate',
+      '📅':'calendar','🗑️':'trash','🗑':'trash','🏆':'trophy','🏅':'medal','👑':'crown','📋':'quest','💡':'bulb',
+      '🐞':'bug','🚀':'rocket','🔧':'wrench','🛠️':'wrench','🛠':'wrench','🌐':'globe','✅':'check','🚫':'ban',
+      '🛡️':'shield','🛡':'shield','👥':'users','📢':'mega','👻':'ghost','📩':'mail','✏️':'edit','✏':'edit',
+      '📏':'ruler','📉':'chart','🦾':'tripod','🔍':'eyepiece','🎁':'gift','🎲':'dice','🧹':'broom','💥':'boom',
+      'ℹ️':'info','ℹ':'info','🌫️':'nebula','🌫':'nebula','🖼️':'frame','🖼':'frame','🆕':'spark_new','🏃':'run',
+      '➕':'plus','➖':'minus','📖':'book','🌀':'galaxy','⛅':'partly_cloudy','👍':'thumb','🥇':'gold','🥈':'silver','🥉':'bronze'
+    };
+    const AS_EMOJI_RE = new RegExp(Object.keys(AS_EMOJI_MAP).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'), 'g');
+    function asIco(key, size = 14, color = '') {
+      if (key === 'flag_ru') return `<svg class="as-ico" width="${Math.round(size*1.35)}" height="${size}" viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#f8fafc"/><rect y="5.3" width="24" height="5.4" fill="#2563eb"/><rect y="10.6" width="24" height="5.4" fill="#dc2626"/></svg>`;
+      if (key === 'flag_ua') return `<svg class="as-ico" width="${Math.round(size*1.35)}" height="${size}" viewBox="0 0 24 16"><rect width="24" height="8" fill="#0ea5e9"/><rect y="8" width="24" height="8" fill="#facc15"/></svg>`;
+      if (key === 'flag_en') return `<svg class="as-ico" width="${Math.round(size*1.35)}" height="${size}" viewBox="0 0 24 16"><rect width="24" height="16" fill="#1e3a8a"/><path d="M0 0l24 16M24 0L0 16" stroke="#f8fafc" stroke-width="3"/><path d="M0 0l24 16M24 0L0 16" stroke="#dc2626" stroke-width="1.4"/><path d="M12 0v16M0 8h24" stroke="#f8fafc" stroke-width="4.5"/><path d="M12 0v16M0 8h24" stroke="#dc2626" stroke-width="2.5"/></svg>`;
+      const def = AS_SVG[key] || AS_SVG.spark;
+      const col = color || def.c || 'currentColor';
+      return `<svg class="as-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${def.p}</svg>`;
+    }
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function formatAsIcons(str, size = 14) {
+      if (!str) return '';
+      let out = String(str).replace(/\[ico:([a-z0-9_]+)\]/g, (_, k) => asIco(k, size));
+      out = out.replace(/🇷🇺/g, () => asIco('flag_ru', size)).replace(/🇺🇦/g, () => asIco('flag_ua', size)).replace(/🇬🇧/g, () => asIco('flag_en', size));
+      return out.replace(AS_EMOJI_RE, m => asIco(AS_EMOJI_MAP[m] || 'spark', size));
+    }
+
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:
     const ADSGRAM_BLOCK_ID = '64685';
@@ -47,11 +177,11 @@
       if (_adBusy) return;
       const st = getAdLimitState();
       if (st.remaining <= 0) {
-        showToast('📅 Лимит: 5 реклам в день исчерпано (приходи завтра)');
+        showToast(currentLang === 'en' ? '📅 Daily limit: 5/5 ads watched (come back tomorrow)' : '📅 Лимит: 5 реклам в день исчерпано (приходи завтра)');
         return;
       }
       if (st.cdLeft > 0) {
-        showToast(`⏳ Перезарядка рекламы: ${fmtAdCd(st.cdLeft)}`);
+        showToast(currentLang === 'en' ? `⏳ Ad cooldown: ${fmtAdCd(st.cdLeft)}` : `⏳ Перезарядка рекламы: ${fmtAdCd(st.cdLeft)}`);
         return;
       }
       const finishSuccess = () => {
@@ -65,14 +195,14 @@
           AdController.show().then((result) => {
             _adBusy = false;
             if (result && result.done) finishSuccess();
-            else showToast('ℹ️ Досмотри ролик до конца, чтобы получить награду');
+            else showToast(currentLang === 'en' ? 'ℹ️ Watch the full video to claim reward' : 'ℹ️ Досмотри ролик до конца, чтобы получить награду');
           }).catch(() => {
             _adBusy = false;
-            showToast('⏳ Реклама сейчас недоступна, попробуй чуть позже');
+            showToast(currentLang === 'en' ? '⏳ Ads unavailable right now, try again later' : '⏳ Реклама сейчас недоступна, попробуй чуть позже');
           });
         } catch {
           _adBusy = false;
-          showToast('⏳ Реклама сейчас недоступна');
+          showToast(currentLang === 'en' ? '⏳ Ads unavailable right now' : '⏳ Реклама сейчас недоступна');
         }
         return;
       }
@@ -85,7 +215,7 @@
         }, 1500);
         return;
       }
-      showToast('⏳ Реклама скоро будет доступна');
+      showToast(currentLang === 'en' ? '⏳ Ads coming soon' : '⏳ Реклама скоро будет доступна');
     }
     function isOwnerAdmin() {
       const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -190,10 +320,29 @@
       { id: 'barlow7', isBarlow: true, factor: 7, cost: 24000, label: '7x Barlow' },
       { id: 'barlow10', isBarlow: true, factor: 10, cost: 55000, label: '10x Barlow' },
       { id: 'uhc', isFilter: true, cost: 2400, label: 'UHC Filter' },
-      { id: 'videocam', isGear: true, cost: 5800, label: '📹 Видео-окуляр (CMOS)', desc: 'Камера вместо окуляра + провод к ноутбуку, +45% ✨ за кадр' },
-      { id: 'laptop', isGear: true, cost: 3600, label: '💻 Полевой ноутбук + 12V АКБ', desc: 'Столик с ноутбуком, провода питания и автотрекинг неба' },
-      { id: 'goto_mount', isGear: true, cost: 7200, label: '🎯 Автонаводка GoTo (моторы)', desc: 'Моторизованная наводка на любой объект + пульт и кабели' },
-      { id: 'autofocus', isGear: true, cost: 9800, label: '⚡ Автофокус (EAF-мотор)', desc: 'Автоматически настраивает 100% резкость при наведении на объект и смене окуляра без лишних нажатий' }
+      { id: 'videocam', isGear: true, icon: 'cmos', cost: 5800, label: 'CMOS AstroCam', labelI18n: { ru: 'Видео-окуляр (CMOS)', ua: 'Відео-окуляр (CMOS)', en: 'CMOS AstroCam' }, desc: { ru: 'Камера вместо окуляра + провод к ноутбуку, +45% ✨ за кадр', ua: 'Камера замість окуляра + кабель до ноутбука, +45% ✨ за кадр', en: 'CMOS camera instead of eyepiece + laptop cable, +45% ✨ per shot' } },
+      { id: 'laptop', isGear: true, icon: 'laptop', cost: 3600, label: 'Field Laptop + 12V', labelI18n: { ru: 'Полевой ноутбук + 12V АКБ', ua: 'Польовий ноутбук + 12V АКБ', en: 'Field Laptop + 12V Battery' }, desc: { ru: 'Столик с ноутбуком, провода питания и автотрекинг неба', ua: 'Столик з ноутбуком, живлення і автотрекінг неба', en: 'Field table with laptop, power cables & live sky view' } },
+      { id: 'goto_mount', isGear: true, icon: 'target', cost: 7200, label: 'GoTo Motorized Mount', labelI18n: { ru: 'Автонаводка GoTo (моторы)', ua: 'Автонаведення GoTo (мотори)', en: 'GoTo Motorized Mount' }, desc: { ru: 'Моторизованная наводка на любой объект + пульт и кабели', ua: 'Моторизоване наведення на будь-який об’єкт + пульт і кабелі', en: 'Motorized slewing to any target + hand controller & cables' } },
+      { id: 'autofocus', isGear: true, icon: 'bolt', cost: 9800, label: 'EAF Autofocus Motor', labelI18n: { ru: 'Автофокус (EAF-мотор)', ua: 'Автофокус (EAF-мотор)', en: 'EAF Autofocus Motor' }, desc: { ru: 'Автоматически настраивает 100% резкость при наведении на объект и смене окуляра без лишних нажатий', ua: 'Автоматично налаштовує 100% різкість при наведенні та зміні окуляра без зайвих натискань', en: 'Automatically sets 100% sharp focus on target & eyepiece swap' } },
+      { id: 'dew_heater', isGear: true, icon: 'dew', cost: 2800, label: 'Dew Heater', labelI18n: { ru: 'Грелка объектива (Dew Heater)', ua: 'Грілка об’єктива (Dew Heater)', en: 'Dew Heater Band' }, desc: { ru: 'Не даёт оптике запотевать от ночной росы на поляне и в горах', ua: 'Захищає оптику від роси вночі на галявині та в горах', en: 'Prevents eyepiece dew & frost fogging on humid nights' } }
+    ];
+
+    const ASTRO_FILTERS = [
+      { id: 'none', icon: 'filter', cost: 0, tint: 'transparent', contrast: 1.0,
+        label: { ru: 'Без фильтра', ua: 'Без фільтра', en: 'No Filter' },
+        desc: { ru: 'Чистая оптика без светофильтра', ua: 'Чиста оптика без світлофільтра', en: 'Pure unfiltered optics' } },
+      { id: 'moon_nd', icon: 'moon', cost: 650, tint: 'rgba(148, 163, 184, 0.14)', contrast: 1.16,
+        label: { ru: 'Лунный ND 25%', ua: 'Місячний ND 25%', en: 'Moon ND 25%' },
+        desc: { ru: 'Убирает засвет Луны, +25% ✨ за Луну и кратеры', ua: 'Прибирає засвіт Місяця, +25% ✨ за Місяць', en: 'Cuts lunar glare, +25% ✨ for Moon shots' } },
+      { id: 'uhc', icon: 'nebula', cost: 2400, tint: 'rgba(20, 184, 166, 0.11)', contrast: 1.12,
+        label: { ru: 'UHC-E Туманный', ua: 'UHC-E Туманний', en: 'UHC-E Nebula' },
+        desc: { ru: 'Проявляет туманности и галактики, +35% ✨ за DSO', ua: 'Проявляє туманності й галактики, +35% ✨ за DSO', en: 'Boosts nebulae & galaxies, +35% ✨ for DSO' } },
+      { id: 'halpha', icon: 'halpha', cost: 4200, tint: 'rgba(225, 29, 72, 0.15)', contrast: 1.22,
+        label: { ru: 'H-Alpha 7nm', ua: 'H-Alpha 7nm', en: 'H-Alpha 7nm' },
+        desc: { ru: 'Научный водородный фильтр, +50% ✨ за туманности и галактики', ua: 'Науковий водневий фільтр, +50% ✨ за туманності й галактики', en: 'Deep hydrogen filter, +50% ✨ for nebulae & galaxies' } },
+      { id: 'solar', icon: 'sun', cost: 3200, tint: 'rgba(245, 158, 11, 0.17)', contrast: 1.15,
+        label: { ru: 'Солнечный ND5', ua: 'Сонячний ND5', en: 'Solar Baader ND5' },
+        desc: { ru: 'Безопасный фильтр для Солнца и затмений (+45% ✨)', ua: 'Безпечний фільтр для Сонця та затемнень (+45% ✨)', en: 'Safe solar filter for Sun & eclipses (+45% ✨)' } }
     ];
 
     const LOCATIONS = [
@@ -251,7 +400,7 @@
         name: { ru: 'Нептун', ua: 'Нептун', en: 'Neptune' },
         fact: { ru: 'Самая далёкая крупная планета с глубоким синим цветом и штормами.', ua: 'Найдальша велика планета з глибоким синім кольором і штормами.', en: 'Deep-blue ice giant with supersonic winds.' } },
       { id: 'earth_l2', isL2Only: true, az: 0, alt: 0, reqTier: 1, idealFocus: 72, reward: 400, color: 0x38bdf8, radius: 0.04,
-        name: { ru: '🌍 Земля (вид с L2)', ua: '🌍 Земля (вид з L2)', en: '🌍 Earth (from L2)' },
+        name: { ru: 'Земля (вид с L2)', ua: 'Земля (вид з L2)', en: 'Earth (from L2)' },
         fact: { ru: 'Родная планета в 1.5 млн км от телескопа «Джеймс Уэбб» в точке Лагранжа L2.', ua: 'Рідна планета за 1.5 млн км від телескопа «Джеймс Вебб» у точці L2.', en: 'Home planet seen from JWST 1.5 million km away at Lagrange point L2.' } },
       { id: 'iss', isISS: true, ra: 45.0, dec: 28.0, az: 20, alt: 42, reqTier: 2, idealFocus: 62, reward: 350, color: 0xfef08a, radius: 0.015,
         name: { ru: 'МКС (ISS)', ua: 'МКС (ISS)', en: 'ISS Space Station' },
@@ -378,6 +527,58 @@
       return (b && ownedOptics.includes(b.id)) ? b.factor : 1;
     }
     let uhcActive = localStorage.getItem('ss_uhc') === '1';
+    let equippedFilter = localStorage.getItem('ss_eq_filter') || (uhcActive ? 'uhc' : 'none');
+    function isFilterOwned(fid) {
+      if (fid === 'none') return true;
+      return ownedOptics.includes(fid) || ownedOptics.includes('filter_' + fid);
+    }
+    function getFilter() {
+      const f = ASTRO_FILTERS.find(x => x.id === equippedFilter);
+      return (f && isFilterOwned(f.id)) ? f : ASTRO_FILTERS[0];
+    }
+    uhcActive = (equippedFilter === 'uhc' || equippedFilter === 'halpha');
+    let timeWarpSpeed = 1;
+    let timeWarpOffsetMs = 0;
+    let _lastWarpTickMs = Date.now();
+    let blindSearchMode = localStorage.getItem('ss_blind_mode') === '1';
+    let dewLevel = 0;
+    let dewHeaterOn = localStorage.getItem('ss_dew_on') !== '0';
+    let scaleCompareMode = 0; // 0: off, 1: Earth, 2: Moon
+    let phdGuidingOn = localStorage.getItem('ss_phd_guide') !== '0';
+    const PLANET_DIAM_KM = {
+      mercury: 4879, venus: 12104, earth_l2: 12742, moon: 3474, mars: 6779,
+      jupiter: 139820, saturn: 116460, uranus: 50724, neptune: 49244, pluto: 2376,
+      ceres: 939, haumea: 1560, makemake: 1430, eris: 2326, sun: 1392700
+    };
+    const ACHIEVEMENTS = [
+      { id: 'ach_first', icon: 'camera', reward: 100, title: { ru: 'Первый свет', ua: 'Перше світло', en: 'First Light' }, desc: { ru: 'Сделать первый снимок в телескоп', ua: 'Зробити перший знімок у телескоп', en: 'Capture your first telescope shot' } },
+      { id: 'ach_moon', icon: 'fullmoon', reward: 120, title: { ru: 'Селенолог', ua: 'Селенолог', en: 'Lunar Explorer' }, desc: { ru: 'Снять Луну с резкостью 85%+', ua: 'Зняти Місяць із різкістю 85%+', en: 'Capture the Moon at 85%+ focus' } },
+      { id: 'ach_saturn', icon: 'saturn', reward: 180, title: { ru: 'Властелин колец', ua: 'Володар кілець', en: 'Lord of the Rings' }, desc: { ru: 'Снять Сатурн на 60×+ зуме', ua: 'Зняти Сатурн на 60×+ зумі', en: 'Capture Saturn at 60x+ zoom' } },
+      { id: 'ach_jupiter', icon: 'newmoon', reward: 200, title: { ru: 'Охотник за тенями', ua: 'Мисливець за тінями', en: 'Transit Hunter' }, desc: { ru: 'Снять Юпитер в высоком качестве', ua: 'Зняти Юпітер у високій якості', en: 'Capture Jupiter in sharp focus' } },
+      { id: 'ach_iss', icon: 'iss', reward: 300, title: { ru: 'Поймал МКС!', ua: 'Спіймав МКС!', en: 'ISS Catcher' }, desc: { ru: 'Снять Международную космическую станцию', ua: 'Зняти Міжнародну космічну станцію', en: 'Capture the International Space Station' } },
+      { id: 'ach_comet', icon: 'comet', reward: 280, title: { ru: 'Гостья из глубины', ua: 'Гостя з глибин', en: 'Comet Chaser' }, desc: { ru: 'Снять комету C/2026 A1', ua: 'Зняти комету C/2026 A1', en: 'Capture Comet C/2026 A1' } },
+      { id: 'ach_eclipse', icon: 'bloodmoon', reward: 250, title: { ru: 'Затмение', ua: 'Затемнення', en: 'Eclipse Witness' }, desc: { ru: 'Снять объект во время затмения', ua: 'Зняти об’єкт під час затемнення', en: 'Capture an eclipse event' } },
+      { id: 'ach_l2', icon: 'night', reward: 350, title: { ru: 'Точка Лагранжа L2', ua: 'Точка Лагранжа L2', en: 'L2 Deep Space' }, desc: { ru: 'Выйти на орбиту «Джеймс Уэбб»', ua: 'Вийти на орбіту «Джеймс Вебб»', en: 'Travel to JWST L2 Orbit' } },
+      { id: 'ach_blind', icon: 'spy', reward: 300, title: { ru: 'Слепой астроном', ua: 'Сліпий астроном', en: 'Blind Navigator' }, desc: { ru: 'Распознать объект в «Слепом поиске»', ua: 'Розпізнати об’єкт у «Сліпому пошуку»', en: 'Plate-solve a target in Blind Search' } },
+      { id: 'ach_timelapse', icon: 'fastfwd', reward: 150, title: { ru: 'Повелитель времени', ua: 'Володар часу', en: 'Time Lord' }, desc: { ru: 'Использовать Таймлапс неба 100×+', ua: 'Використати Таймлапс неба 100×+', en: 'Use 100x+ Sky Timelapse' } },
+      { id: 'ach_filter', icon: 'palette', reward: 160, title: { ru: 'Мастер фильтров', ua: 'Майстер фільтрів', en: 'Filter Pro' }, desc: { ru: 'Сделать снимок с астрофильтром', ua: 'Зробити знімок з астрофільтром', en: 'Capture a shot using an astro filter' } },
+      { id: 'ach_stack', icon: 'stack', reward: 250, title: { ru: 'Глубокий стек', ua: 'Глибокий стек', en: 'Deep Stacker' }, desc: { ru: 'Сделать стекинг кадров на ноутбуке', ua: 'Зробити стекінг кадрів на ноутбуці', en: 'Stack frames in Laptop mode' } },
+      { id: 'ach_meteor', icon: 'meteor', reward: 400, title: { ru: 'Звездопад в кадре', ua: 'Зорепад у кадрі', en: 'Meteor Streak' }, desc: { ru: 'Поймать метеор на длинной выдержке Bulb', ua: 'Спіймати метеор на довгій витримці Bulb', en: 'Catch a meteor on Bulb exposure' } },
+      { id: 'ach_tier5', icon: 'scope', reward: 400, title: { ru: 'Обсерватория', ua: 'Обсерваторія', en: 'Observatory Class' }, desc: { ru: 'Открыть телескоп Tier 5+', ua: 'Відкрити телескоп Tier 5+', en: 'Unlock a Tier 5+ telescope' } },
+      { id: 'ach_atlas15', icon: 'crown', reward: 500, title: { ru: 'Хранитель Атласа', ua: 'Охоронець Атласу', en: 'Atlas Master' }, desc: { ru: 'Открыть 15 объектов в Атласе', ua: 'Відкрити 15 об’єктів в Атласі', en: 'Discover 15 objects in Atlas' } }
+    ];
+    let unlockedAch = JSON.parse(localStorage.getItem('ss_ach_v1') || '{}');
+    function unlockAchievement(aid) {
+      if (unlockedAch[aid]) return false;
+      const a = ACHIEVEMENTS.find(x => x.id === aid);
+      if (!a) return false;
+      unlockedAch[aid] = Date.now();
+      points += a.reward;
+      saveState();
+      if (typeof playChimeSound === 'function') playChimeSound();
+      showToast(`[ico:${a.icon}] ${currentLang === 'en' ? 'Achievement' : 'Достижение'}: ${a.title[currentLang]} (+${a.reward} ✨)`);
+      return true;
+    }
     let videoCamActive = localStorage.getItem('ss_vcam') === '1';
     let showReticle = localStorage.getItem('ss_reticle') !== '0';
     let showConstellations = localStorage.getItem('ss_constellations') !== '0';
@@ -400,19 +601,28 @@
     let _timeAnim = null;
     let _lastAtmoHours = -999;
     const DAILY_QUEST_POOL = [
-      { id: 'q_cluster', reward: 200, target: 1, title: { ru: 'Снять звёздное скопление (M45, NGC 869, M37, M15)', ua: 'Зняти зоряне скупчення', en: 'Capture any star cluster' } },
-      { id: 'q_stack',   reward: 250, target: 1, title: { ru: 'Сделать стекинг 20 кадров на ноутбуке', ua: 'Зробити стекінг 20 кадрів на ноутбуці', en: 'Stack 20 frames in Laptop mode' } },
-      { id: 'q_twilight',reward: 220, target: 1, title: { ru: 'Сделать кадр на рассвете или закате', ua: 'Зробити кадр на світанку або заході', en: 'Capture a shot at dawn or sunset' } },
-      { id: 'q_planet60',reward: 180, target: 1, title: { ru: 'Снять любую планету с увеличением 60×+', ua: 'Зняти планету зі збільшенням 60×+', en: 'Capture any planet at 60x+ zoom' } }
+      { id: 'q_cluster',   reward: 200, target: 1, title: { ru: 'Снять звёздное скопление (M45, NGC 869, M37, M15)', ua: 'Зняти зоряне скупчення (M45, NGC 869, M37, M15)', en: 'Capture any star cluster' } },
+      { id: 'q_stack',     reward: 250, target: 1, title: { ru: 'Сделать стекинг 20 кадров на ноутбуке', ua: 'Зробити стекінг 20 кадрів на ноутбуці', en: 'Stack 20 frames in Laptop mode' } },
+      { id: 'q_twilight',  reward: 220, target: 1, title: { ru: 'Сделать кадр на рассвете или закате', ua: 'Зробити кадр на світанку або заході', en: 'Capture a shot at dawn or sunset' } },
+      { id: 'q_planet60',  reward: 180, target: 1, title: { ru: 'Снять любую планету с увеличением 60×+', ua: 'Зняти планету зі збільшенням 60×+', en: 'Capture any planet at 60x+ zoom' } },
+      { id: 'q_timelapse', reward: 150, target: 1, title: { ru: 'Включить Таймлапс неба (100× или 1000×)', ua: 'Увімкнути Таймлапс неба (100× або 1000×)', en: 'Use Sky Timelapse at 100x or 1000x' } },
+      { id: 'q_blind',     reward: 300, target: 1, title: { ru: 'Найти и распознать объект в «Слепом поиске»', ua: 'Знайти й розпізнати об’єкт у «Сліпому пошуку»', en: 'Plate-solve a target in Blind Search mode' } }
     ];
+    let questDayKey = localStorage.getItem('ss_quests_day') || '';
     let questProgress = JSON.parse(localStorage.getItem('ss_quests_v1') || '{}');
+    if (questDayKey !== getAdDayKey()) {
+      questDayKey = getAdDayKey();
+      questProgress = {};
+      localStorage.setItem('ss_quests_day', questDayKey);
+      localStorage.setItem('ss_quests_v1', '{}');
+    }
     function markQuestDone(qid) {
       if (!questProgress[qid]) questProgress[qid] = { done: false, claimed: false };
       if (!questProgress[qid].done) {
         questProgress[qid].done = true;
         saveState();
         const q = DAILY_QUEST_POOL.find(x => x.id === qid);
-        if (q) showToast(`🎯 Задание выполнено: ${q.title[currentLang]}!`);
+        if (q) showToast(currentLang === 'en' ? `🎯 Quest completed: ${q.title[currentLang]}!` : `🎯 Задание выполнено: ${q.title[currentLang]}!`);
       }
     }
     let nightVision = localStorage.getItem('ss_nightvision') === '1';
@@ -470,18 +680,22 @@
       const nowMs = Date.now();
       const dt = new Date(nowMs);
       const realHrs = dt.getHours() + dt.getMinutes() / 60.0 + dt.getSeconds() / 3600.0 + dt.getMilliseconds() / 3600000.0;
-      let deltaHrs = getCurrentSkyTimeHours() - realHrs;
+      const baseH = ((skyTimeHours + (nowMs - SKY_EPOCH_MS) / 3600000.0) % 24.0 + 24.0) % 24.0;
+      let deltaHrs = baseH - realHrs;
       if (deltaHrs > 12) deltaHrs -= 24;
       if (deltaHrs < -12) deltaHrs += 24;
-      return nowMs + deltaHrs * 3600000.0;
+      return nowMs + deltaHrs * 3600000.0 + timeWarpOffsetMs;
     }
     function getCurrentSkyTimeHours() {
-      const elapsedHrs = (Date.now() - SKY_EPOCH_MS) / 3600000.0;
-      const targetH = ((skyTimeHours + elapsedHrs) % 24.0 + 24.0) % 24.0;
       return visualSkyTimeHours;
     }
     function stepSmoothSkyTime() {
       const now = Date.now();
+      const dtMs = Math.min(100, Math.max(0, now - _lastWarpTickMs));
+      _lastWarpTickMs = now;
+      if (timeWarpSpeed > 1) {
+        timeWarpOffsetMs += dtMs * (timeWarpSpeed - 1);
+      }
       if (_timeAnim) {
         const p = Math.min(1, (now - _timeAnim.startMs) / _timeAnim.dur);
         const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -489,17 +703,24 @@
         if (p >= 1) {
           skyTimeHours = _timeAnim.to;
           SKY_EPOCH_MS = now;
+          timeWarpOffsetMs = 0;
           visualSkyTimeHours = skyTimeHours;
           _timeAnim = null;
         }
         updateTimeUI();
       } else {
-        const elapsedHrs = (now - SKY_EPOCH_MS) / 3600000.0;
+        const elapsedHrs = (now - SKY_EPOCH_MS + timeWarpOffsetMs) / 3600000.0;
         const targetH = ((skyTimeHours + elapsedHrs) % 24.0 + 24.0) % 24.0;
         let diff = targetH - visualSkyTimeHours;
         if (diff > 12) diff -= 24;
         if (diff < -12) diff += 24;
-        if (Math.abs(diff) > 0.0005) {
+        if (timeWarpSpeed > 1) {
+          visualSkyTimeHours = targetH;
+          if (!window._lastWarpUiMs || now - window._lastWarpUiMs > 250) {
+            window._lastWarpUiMs = now;
+            if (typeof updateTimeUI === 'function') updateTimeUI();
+          }
+        } else if (Math.abs(diff) > 0.0005) {
           visualSkyTimeHours = ((visualSkyTimeHours + diff * 0.16) % 24.0 + 24.0) % 24.0;
         } else {
           visualSkyTimeHours = targetH;
@@ -979,9 +1200,19 @@
 
     function detectLang() {
       const saved = localStorage.getItem('ss_lang');
-      if (saved) return saved;
-      const c = ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || 'ru').toLowerCase();
-      return c.startsWith('uk') ? 'ua' : c.startsWith('ru') ? 'ru' : 'en';
+      if (saved === 'ru' || saved === 'ua' || saved === 'en') return saved;
+      const tgL = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || '';
+      const navL = navigator.language || (navigator.languages && navigator.languages[0]) || '';
+      const c = (tgL || navL).toLowerCase();
+      if (c.startsWith('uk')) return 'ua';
+      if (c.startsWith('ru') || c.startsWith('be') || c.startsWith('kk')) return 'ru';
+      if (c) return 'en';
+      try {
+        const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+        if (tz.includes('kiev') || tz.includes('kyiv')) return 'ua';
+        if (tz.includes('moscow') || tz.includes('minsk')) return 'ru';
+      } catch(e) {}
+      return 'en';
     }
     let currentLang = detectLang();
 
@@ -997,6 +1228,13 @@
       localStorage.setItem('ss_eq_ep', equippedEp);
       localStorage.setItem('ss_eq_barlow', equippedBarlow);
       localStorage.setItem('ss_barlow', getBarlowFactor() > 1 ? '1' : '0');
+      uhcActive = (equippedFilter === 'uhc' || equippedFilter === 'halpha');
+      localStorage.setItem('ss_eq_filter', equippedFilter);
+      localStorage.setItem('ss_blind_mode', blindSearchMode ? '1' : '0');
+      localStorage.setItem('ss_dew_on', dewHeaterOn ? '1' : '0');
+      localStorage.setItem('ss_phd_guide', phdGuidingOn ? '1' : '0');
+      localStorage.setItem('ss_ach_v1', JSON.stringify(unlockedAch));
+      localStorage.setItem('ss_quests_day', questDayKey);
       localStorage.setItem('ss_uhc', uhcActive ? '1' : '0');
       localStorage.setItem('ss_vcam', videoCamActive ? '1' : '0');
       localStorage.setItem('ss_reticle', showReticle ? '1' : '0');
@@ -1013,12 +1251,12 @@
       localStorage.setItem('ss_lang', currentLang);
     }
 
-    function showToast(msg) {
+    function showToast(msg, dur = 2200) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      el.innerHTML = formatAsIcons(escHtml(msg), 15);
       el.classList.add('show');
       clearTimeout(window._tt);
-      window._tt = setTimeout(() => el.classList.remove('show'), 2200);
+      window._tt = setTimeout(() => el.classList.remove('show'), dur);
     }
 
 

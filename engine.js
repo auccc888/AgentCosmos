@@ -10,11 +10,11 @@
       skyDomeMat.uniforms.uHorToEq.value.copy(skyMats.horToEq3);
       const draggingScope = window._userDragging && (!nakedEyeMode || laptopViewMode || manualSteerMode);
       if (eqTracking && !isGoToSlewing && !draggingScope) {
-        if (window._eqLockedObjId === 'iss') {
-          const issObj = CELESTIAL_OBJECTS.find(x => x.id === 'iss');
-          if (issObj) {
-            const issPos = getObjectCoords(issObj);
-            scopeAz = issPos.az; scopeAlt = issPos.alt;
+        if (window._eqLockedObjId === 'iss' || (getLocation().id === 'orbit' && (window._eqLockedObjId === 'moon' || window._eqLockedObjId === 'earth_l2'))) {
+          const lockObj = CELESTIAL_OBJECTS.find(x => x.id === window._eqLockedObjId);
+          if (lockObj) {
+            const lockPos = getObjectCoords(lockObj);
+            scopeAz = lockPos.az; scopeAlt = lockPos.alt;
             visualScopeAz = scopeAz; visualScopeAlt = scopeAlt;
             if (!nakedEyeMode) {
               camAz = scopeAz; camAlt = scopeAlt;
@@ -24,8 +24,8 @@
         } else {
           if (!window._eqLockedRaDec) {
             const nearNow = getNearestObjectInView();
-            if (nearNow && nearNow.obj && nearNow.obj.id === 'iss') {
-              window._eqLockedObjId = 'iss';
+            if (nearNow && nearNow.obj && (nearNow.obj.id === 'iss' || (getLocation().id === 'orbit' && (nearNow.obj.id === 'moon' || nearNow.obj.id === 'earth_l2')))) {
+              window._eqLockedObjId = nearNow.obj.id;
             } else {
               window._eqLockedRaDec = azAltToRaDec(scopeAz, scopeAlt);
             }

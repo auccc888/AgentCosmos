@@ -1044,22 +1044,51 @@
         }
         mg.putImageData(mImg, 0, 0);
         bg.putImageData(bImg, 0, 0);
-        // Multi-scale craters on both albedo and bumpMap
-        for (let i = 0; i < 420; i++) {
-          const cx = Math.random() * mW, cy = 20 + Math.random() * (mH - 40);
-          const r = 1.5 + Math.pow(Math.random(), 2.2) * 14.0;
-          const cr = mg.createRadialGradient(cx, cy, 0, cx, cy, r);
-          cr.addColorStop(0, 'rgba(65,65,62,0.34)');
-          cr.addColorStop(0.75, 'rgba(90,90,86,0.18)');
-          cr.addColorStop(0.92, 'rgba(225,225,220,0.32)');
-          cr.addColorStop(1, 'rgba(225,225,220,0)');
-          mg.fillStyle = cr; mg.beginPath(); mg.arc(cx, cy, r, 0, Math.PI * 2); mg.fill();
-          const br = bg.createRadialGradient(cx, cy, 0, cx, cy, r);
-          br.addColorStop(0, 'rgba(30,30,30,0.65)');
-          br.addColorStop(0.82, 'rgba(110,110,110,0.30)');
-          br.addColorStop(0.94, 'rgba(245,245,245,0.65)');
+        // Realistic 1,100+ multi-scale lunar craters (cosine-corrected ovals, directional shadow/highlight, zero cartoon rings)
+        for (let i = 0; i < 1150; i++) {
+          const cx = Math.random() * mW;
+          const cy = 18 + Math.random() * (mH - 36);
+          const lat = (0.5 - cy / mH) * Math.PI;
+          const cosC = Math.max(0.28, Math.cos(lat));
+          const r = 1.0 + Math.pow(Math.random(), 2.8) * 16.0;
+          const rx = r / cosC;
+          // Subtle albedo brightening on fresh small impact ejecta, no dark outline ring
+          if (r < 4.5 && Math.random() > 0.65) {
+            const ej = mg.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
+            ej.addColorStop(0, 'rgba(235,235,232,0.22)');
+            ej.addColorStop(1, 'rgba(235,235,232,0)');
+            mg.save(); mg.translate(cx, cy); mg.scale(1 / cosC, 1);
+            mg.fillStyle = ej; mg.beginPath(); mg.arc(0, 0, r * 2.2, 0, Math.PI * 2); mg.fill();
+            mg.restore();
+          }
+          // Strong 3D bowl depression + raised sharp rim in bumpMap so directional light shades it naturally
+          bg.save(); bg.translate(cx, cy); bg.scale(1 / cosC, 1);
+          const br = bg.createRadialGradient(0, 0, 0, 0, 0, r);
+          br.addColorStop(0, 'rgba(25,25,25,0.62)');
+          br.addColorStop(0.74, 'rgba(72,72,72,0.42)');
+          br.addColorStop(0.92, 'rgba(242,242,242,0.72)');
           br.addColorStop(1, 'rgba(128,128,128,0)');
-          bg.fillStyle = br; bg.beginPath(); bg.arc(cx, cy, r, 0, Math.PI * 2); bg.fill();
+          bg.fillStyle = br; bg.beginPath(); bg.arc(0, 0, r, 0, Math.PI * 2); bg.fill();
+          bg.restore();
+          // Subtle directional shading baked lightly into albedo so craters read clearly at all angles
+          mg.save(); mg.translate(cx, cy); mg.scale(1 / cosC, 1);
+          const sh = mg.createLinearGradient(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
+          sh.addColorStop(0, 'rgba(245,245,242,0.18)');
+          sh.addColorStop(0.5, 'rgba(140,140,136,0.06)');
+          sh.addColorStop(1, 'rgba(42,42,40,0.22)');
+          mg.fillStyle = sh; mg.beginPath(); mg.arc(0, 0, r * 0.92, 0, Math.PI * 2); mg.fill();
+          mg.restore();
+        }
+        // Bright rayed young craters (Giordano Bruno / Tycho style)
+        for (let k = 0; k < 4; k++) {
+          const rx0 = (0.15 + Math.random() * 0.7) * mW, ry0 = (0.2 + Math.random() * 0.6) * mH;
+          for (let ray = 0; ray < 9; ray++) {
+            const ang = Math.random() * Math.PI * 2;
+            const len = 18 + Math.random() * 44;
+            mg.strokeStyle = 'rgba(245,245,242,0.14)';
+            mg.lineWidth = 0.8 + Math.random() * 1.4;
+            mg.beginPath(); mg.moveTo(rx0, ry0); mg.lineTo(rx0 + Math.cos(ang) * len, ry0 + Math.sin(ang) * len); mg.stroke();
+          }
         }
         const l2MoonTex = new THREE.CanvasTexture(mCan);
         l2MoonTex.colorSpace = THREE.SRGBColorSpace;
@@ -1069,10 +1098,10 @@
           new THREE.MeshStandardMaterial({
             map: l2MoonTex,
             bumpMap: l2MoonBump,
-            bumpScale: 0.045,
+            bumpScale: 0.14,
             emissiveMap: l2MoonTex,
             emissive: 0xd6d3d1,
-            emissiveIntensity: 0.42,
+            emissiveIntensity: 0.28,
             roughness: 0.92,
             metalness: 0.02
           })

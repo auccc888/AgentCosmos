@@ -21,7 +21,8 @@
         dob600: 0xf1f5f9,
         astro350: 0x1e293b,
         rc500: 0x27272a,
-        rc800: 0x18181b
+        rc800: 0x18181b,
+        admin_hyper: 0x0f172a
       };
       const tubeMat = new THREE.MeshStandardMaterial({
         color: tubeColors[sc.id] || 0x94a3b8,
@@ -193,7 +194,7 @@
       frontRing.position.z = -tLen * 0.5;
       scopeTubePivot.add(frontRing);
 
-      const isReflector = (sc.id === 'newt130' || sc.id === 'newt150' || isDob || sc.id === 'rc500' || sc.id === 'rc800');
+      const isReflector = (sc.id === 'newt130' || sc.id === 'newt150' || isDob || sc.id === 'rc500' || sc.id === 'rc800' || sc.id === 'admin_hyper');
       const lensMat = new THREE.MeshStandardMaterial({
         color: isReflector ? 0x0f172a : 0x064e3b,
         emissive: isReflector ? 0x1e293b : 0x047857,
@@ -489,7 +490,12 @@
     }
 
     function spawnRareEvent(forceIdx) {
-      const tpl = RARE_EVENTS_TEMPLATES[typeof forceIdx === 'number' ? forceIdx % RARE_EVENTS_TEMPLATES.length : Math.floor(Math.random() * RARE_EVENTS_TEMPLATES.length)];
+      const pool = (typeof getLocation === 'function' && getLocation().id === 'orbit')
+        ? RARE_EVENTS_TEMPLATES.filter(t => t.id !== 'iss')
+        : RARE_EVENTS_TEMPLATES;
+      const tpl = (typeof forceIdx === 'number')
+        ? RARE_EVENTS_TEMPLATES[forceIdx % RARE_EVENTS_TEMPLATES.length]
+        : pool[Math.floor(Math.random() * pool.length)];
       activeRareEvent = {
         ...tpl,
         isRareEvent: true,
@@ -548,12 +554,13 @@
       const isMoonRim = !!opts.isMoonRim;
       const isRocky = !!opts.isRocky;
       const isDwarfRim = !!opts.isDwarfRim;
+      const isUltraRes = !!opts.isUltraRes;
       const moonShadowsUniform = opts.moonShadowsUniform || null;
       const planetWorldPosUniform = opts.planetWorldPosUniform || null;
       const hasMoonShadows = !!(moonShadowsUniform && planetWorldPosUniform);
       const hasSaturnRingShadows = !!(isSaturn && ringNormalUniform && planetWorldPosUniform && ringPlanetR > 0);
       const hasRingPlanetShadow = !!(isRing && ringNormalUniform && planetWorldPosUniform && ringPlanetR > 0);
-      mat.customProgramCacheKey = () => `cosmic_${isRing?1:0}_${isSaturn?1:0}_${ringBUniform?1:0}_${isMoonRim?1:0}_${isRocky?1:0}_${isDwarfRim?1:0}_${hasMoonShadows?1:0}`;
+      mat.customProgramCacheKey = () => `cosmic_${isRing?1:0}_${isSaturn?1:0}_${ringBUniform?1:0}_${isMoonRim?1:0}_${isRocky?1:0}_${isDwarfRim?1:0}_${isUltraRes?1:0}_${hasMoonShadows?1:0}`;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uCosmicSunDir = sunDirUniform;
         if (isRing) {
@@ -593,6 +600,10 @@
           vHeader += 'varying vec2 vDetUv;\n';
           vBegin += '  vDetUv = uv * 20.0;\n';
         }
+        if (isUltraRes) {
+          vHeader += 'varying vec3 vUltraObjPos;\n';
+          vBegin += '  vUltraObjPos = normalize(position);\n';
+        }
         if (hasMoonShadows || hasSaturnRingShadows) {
           vHeader += 'uniform vec3 uPlanetWorldPos;\nvarying vec3 vPosRelPlanet;\n';
           vBegin += '  vPosRelPlanet = (modelMatrix * vec4(transformed, 1.0)).xyz - uPlanetWorldPos;\n';
@@ -604,6 +615,40 @@
         if (isRing) fHeader += 'uniform float uRingInner;\nuniform float uRingOuter;\nvarying vec2 vRingLocal;\n' + (ringBUniform ? 'uniform float uRingB;\nuniform float uRingPlanetR;\n' : '');
         if (hasRingPlanetShadow) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec3 uRingNormalWorld;\nuniform vec3 uPlanetWorldPos;\nvarying vec3 vRingWorldPos;\n';
         if (isRocky) fHeader += 'uniform sampler2D uDetMap;\nvarying vec2 vDetUv;\n';
+        if (isUltraRes) fHeader += `varying vec3 vUltraObjPos;
+float uHash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float uNoise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(uHash31(i), uHash31(i + vec3(1.0,0.0,0.0)), f.x),
+        mix(uHash31(i + vec3(0.0,1.0,0.0)), uHash31(i + vec3(1.0,1.0,0.0)), f.x), f.y),
+    mix(mix(uHash31(i + vec3(0.0,0.0,1.0)), uHash31(i + vec3(1.0,0.0,1.0)), f.x),
+        mix(uHash31(i + vec3(0.0,1.0,1.0)), uHash31(i + vec3(1.0,1.0,1.0)), f.x), f.y),
+    f.z
+  );
+}
+float uCrater(vec3 p, float sc) {
+  vec3 sp = p * sc;
+  vec3 ip = floor(sp);
+  vec3 fp = fract(sp) - 0.5;
+  float r = uHash31(ip);
+  float d = length(fp - (vec3(r, fract(r * 17.3), fract(r * 41.7)) - 0.5) * 0.36);
+  float rad = 0.21 + 0.17 * fract(r * 7.1);
+  float u = clamp(d / rad, 0.0, 1.35);
+  float bowl = (u < 1.0) ? (u * u - 1.0) * 0.65 : 0.0;
+  float rim = exp(-pow((u - 1.0) * 6.0, 2.0)) * 0.32;
+  return (bowl + rim) * step(0.32, r);
+}
+float uMicroRelief(vec3 p) {
+  return uCrater(p, 18.0) * 0.45 + uNoise3(p * 72.0) * 0.18 + uNoise3(p * 210.0) * 0.10;
+}
+`;
         if (hasMoonShadows) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec4 uMoonShadows[4];\nvarying vec3 vPosRelPlanet;\n';
         if (hasSaturnRingShadows) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec3 uRingNormalWorld;\nuniform float uRingPlanetR;\nvarying vec3 vPosRelPlanet;\n';
         let frag = fHeader + shader.fragmentShader;
@@ -649,12 +694,12 @@
              diffuseColor.a = clamp(rAlpha, 0.0, 1.0);`
           );
         }
-        if (isRocky) {
+        if (isRocky || isUltraRes) {
           frag = frag.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
-             float det = texture2D(uDetMap, vDetUv).r;
-             diffuseColor.rgb *= (0.72 + 0.56 * det);`
+             ${isRocky ? 'float det = texture2D(uDetMap, vDetUv).r; diffuseColor.rgb *= (0.76 + 0.48 * det);' : ''}
+             ${isUltraRes ? 'float uRelVal = uMicroRelief(normalize(vUltraObjPos)); diffuseColor.rgb *= clamp(0.88 + uRelVal * 0.34, 0.68, 1.24);' : ''}`
           );
         }
 
@@ -702,6 +747,7 @@
              totalEmissiveRadiance *= ringLit;`
           : `#include <lights_fragment_end>
              float cNdotL = dot(normal, normalize(vCosmicSunView));
+             ${isUltraRes ? 'cNdotL += (uRelVal - 0.12) * 0.14;' : ''}
              float cDiff = max(0.0, cNdotL) * 0.82 + smoothstep(-0.04, 0.24, cNdotL) * 0.10;
              ${hasMoonShadows ? `
              float mShadow = 1.0;
@@ -805,13 +851,14 @@
         let x = Math.sin(s * 12.9898 + 78.233) * 43758.5453;
         return x - Math.floor(x);
       };
-      for (let i = 0; i < 520; i++) {
+      for (let i = 0; i < 360; i++) {
         const px = seedRng(i * 3 + 1) * W;
-        const py = seedRng(i * 3 + 2) * H;
-        const pr = (0.012 + seedRng(i * 3 + 3) * 0.06) * H;
-        const dark = seedRng(i * 5 + 7) > 0.42;
+        const py = (0.12 + seedRng(i * 3 + 2) * 0.76) * H;
+        const pr = (0.028 + seedRng(i * 3 + 3) * 0.085) * H;
+        const dark = seedRng(i * 5 + 7) > 0.45;
         const rg = g.createRadialGradient(px, py, 0, px, py, pr);
-        rg.addColorStop(0, dark ? 'rgba(72, 44, 24, 0.28)' : 'rgba(238, 214, 186, 0.24)');
+        rg.addColorStop(0, dark ? 'rgba(84, 52, 30, 0.11)' : 'rgba(238, 216, 190, 0.10)');
+        rg.addColorStop(0.55, dark ? 'rgba(84, 52, 30, 0.05)' : 'rgba(238, 216, 190, 0.04)');
         rg.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = rg;
         g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
@@ -929,7 +976,7 @@
       const g = c.getContext('2d');
 
       // Deep cyan-teal base
-      const base = g.createLinearGradient(0, 0, W, H);
+      const base = g.createLinearGradient(0, 0, 0, H);
       base.addColorStop(0, '#0284c7');
       base.addColorStop(0.45, '#06b6d4');
       base.addColorStop(0.75, '#0ea5e9');

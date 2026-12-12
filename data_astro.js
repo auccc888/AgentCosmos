@@ -6,8 +6,8 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.31.19';
-    const LAST_UPDATED_AT = '12.12.2026 13:02';
+    const APP_VERSION = '5.31.20';
+    const LAST_UPDATED_AT = '12.12.2026 13:08';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:
@@ -158,6 +158,9 @@
         desc: { ru: 'D=4000мм • F=30000мм • Экстремальный зум >50 000x (только для владельца)', ua: 'D=4000мм • F=30000мм • Екстремальний зум >50 000x (тільки для власника)', en: 'D=4000mm • F=30000mm • Extreme >50,000x zoom (Owner only)' } }
     ];
     const EYEPIECES = [
+      { id: 'ep500', focal: 500, cost: 0, label: '500mm', fovMult: 17.5, minTier: 6, adminOnly: true },
+      { id: 'ep450', focal: 450, cost: 0, label: '450mm', fovMult: 15.8, minTier: 6, adminOnly: true },
+      { id: 'ep400', focal: 400, cost: 0, label: '400mm', fovMult: 14.0, minTier: 6, adminOnly: true },
       { id: 'ep300', focal: 300, cost: 0, label: '300mm', fovMult: 10.5, minTier: 6, adminOnly: true },
       { id: 'ep250', focal: 250, cost: 0, label: '250mm', fovMult: 8.8, minTier: 6, adminOnly: true },
       { id: 'ep200', focal: 200, cost: 0, label: '200mm', fovMult: 7.2, minTier: 6, adminOnly: true },

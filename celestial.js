@@ -2157,8 +2157,8 @@
           scopeAlt = camAlt = visualCamAlt;
         }
         const nearAfter = getNearestObjectInView();
-        if (nearAfter && nearAfter.obj && nearAfter.obj.id === 'iss') {
-          window._eqLockedObjId = 'iss';
+        if (nearAfter && nearAfter.obj && (nearAfter.obj.id === 'iss' || (typeof getLocation === 'function' && getLocation().id === 'orbit' && (nearAfter.obj.id === 'moon' || nearAfter.obj.id === 'earth_l2')))) {
+          window._eqLockedObjId = nearAfter.obj.id;
           window._eqLockedRaDec = null;
         } else {
           window._eqLockedObjId = null;

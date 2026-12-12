@@ -1283,7 +1283,7 @@
           scopeAz = liveOc.az;
           scopeAlt = liveOc.alt;
           window._eqLockedRaDec = null;
-          window._eqLockedObjId = (targetObj.id === 'iss') ? 'iss' : null;
+          window._eqLockedObjId = (targetObj.id === 'iss' || (getLocation().id === 'orbit' && (targetObj.id === 'moon' || targetObj.id === 'earth_l2'))) ? targetObj.id : null;
           if (ownedOptics.includes('autofocus')) {
             window._eafLastKey = '';
             const autoF = getIdealFocusForObj(targetObj);

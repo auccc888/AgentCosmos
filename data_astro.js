@@ -6,8 +6,8 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.31.20';
-    const LAST_UPDATED_AT = '12.12.2026 13:08';
+    const APP_VERSION = '5.31.21';
+    const LAST_UPDATED_AT = '12.12.2026 13:12';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:

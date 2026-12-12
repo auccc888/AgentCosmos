@@ -1016,7 +1016,7 @@
         l2Group.add(atmo);
 
         // Rock-solid 1024x512 Far-Side Moon with relief bumpMap (guaranteed 100% mobile GPU compatibility)
-        const mW = 1024, mH = 512;
+        const mW = 2048, mH = 1024;
         const mCan = document.createElement('canvas'); mCan.width = mW; mCan.height = mH;
         const mg = mCan.getContext('2d');
         const bCan = document.createElement('canvas'); bCan.width = mW; bCan.height = mH;
@@ -1030,7 +1030,7 @@
             const lon = (px / mW) * Math.PI * 2;
             const nx = cosLat * Math.cos(lon), ny = sinLat, nz = cosLat * Math.sin(lon);
             const reg = _fbm3(nx * 6.5 + 1.3, ny * 6.5 - 2.1, nz * 6.5 + 0.7, 4);
-            const fine = _vnoise3(nx * 26.0, ny * 26.0, nz * 26.0);
+            const fine = _vnoise3(nx * 36.0, ny * 36.0, nz * 36.0) * 0.65 + _hash3(px, py, 7) * 0.35;
             // Mare Moscoviense & South Pole-Aitken basin darkening
             const dMosc = Math.hypot(nx - 0.35, ny - 0.42, nz - 0.84);
             const dSpa = Math.hypot(nx + 0.15, ny + 0.65, nz - 0.74);
@@ -1050,7 +1050,7 @@
           const cy = 18 + Math.random() * (mH - 36);
           const lat = (0.5 - cy / mH) * Math.PI;
           const cosC = Math.max(0.28, Math.cos(lat));
-          const r = 1.0 + Math.pow(Math.random(), 2.8) * 16.0;
+          const r = 1.5 + Math.pow(Math.random(), 2.8) * 28.0;
           const rx = r / cosC;
           // Subtle albedo brightening on fresh small impact ejecta, no dark outline ring
           if (r < 4.5 && Math.random() > 0.65) {
@@ -1093,18 +1093,32 @@
         const l2MoonTex = new THREE.CanvasTexture(mCan);
         l2MoonTex.colorSpace = THREE.SRGBColorSpace;
         const l2MoonBump = new THREE.CanvasTexture(bCan);
+        if (renderer && renderer.capabilities) {
+          const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          l2MoonTex.anisotropy = aniso;
+          l2MoonBump.anisotropy = aniso;
+        }
+        const l2MoonMat = new THREE.MeshStandardMaterial({
+          map: l2MoonTex,
+          bumpMap: l2MoonBump,
+          bumpScale: 0.16,
+          emissiveMap: l2MoonTex,
+          emissive: 0xd6d3d1,
+          emissiveIntensity: 0.18,
+          roughness: 0.94,
+          metalness: 0.02,
+          fog: false
+        });
+        if (typeof applyCosmicLightingShader === 'function') {
+          applyCosmicLightingShader(l2MoonMat, { value: new THREE.Vector3(-0.38, 0.24, 0.89).normalize() }, {
+            isRocky: true,
+            isMoonRim: true,
+            isUltraRes: true
+          });
+        }
         const l2Moon = new THREE.Mesh(
-          new THREE.SphereGeometry(0.52, 48, 36),
-          new THREE.MeshStandardMaterial({
-            map: l2MoonTex,
-            bumpMap: l2MoonBump,
-            bumpScale: 0.14,
-            emissiveMap: l2MoonTex,
-            emissive: 0xd6d3d1,
-            emissiveIntensity: 0.28,
-            roughness: 0.92,
-            metalness: 0.02
-          })
+          new THREE.SphereGeometry(0.52, 64, 48),
+          l2MoonMat
         );
         l2Moon.frustumCulled = false;
         l2Moon.position.set(11.5, 0.0, 0);

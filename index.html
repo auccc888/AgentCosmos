@@ -2,1600 +2,190 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
-  <title>AgentScope 3D — Симулятор телескопа</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>AgentScope 3D — Технические работы</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800;900&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #03060f;
-      --card: rgba(11, 18, 36, 0.9);
-      --border: rgba(56, 189, 248, 0.25);
-      --accent: #38bdf8;
-      --gold: #facc15;
-      --green: #4ade80;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      margin: 0;
-      padding: 0;
+      width: 100%;
       height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
       overflow: hidden;
-    }
-
-    .app {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      max-width: 480px;
-      margin: 0 auto;
-      position: relative;
-    }
-
-    /* Topbar */
-    .topbar {
+      background: #030712;
+      color: #f8fafc;
+      font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 8px 11px;
-      background: rgba(5, 9, 20, 0.94);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      z-index: 10;
-      flex-shrink: 0;
+      justify-content: center;
+      text-align: center;
+    }
+
+    /* Звёздный фон и мягкое свечение туманности */
+    .nebula-bg {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 22% 24%, rgba(56, 189, 248, 0.16), transparent 45%),
+        radial-gradient(circle at 78% 76%, rgba(168, 85, 247, 0.14), transparent 48%),
+        radial-gradient(circle at 50% 50%, #091326 0%, #030712 75%);
+      z-index: 0;
+    }
+
+    canvas#stars {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      width: min(90vw, 400px);
+      padding: 34px 24px 30px;
+      border-radius: 24px;
+      background: rgba(11, 19, 36, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .icon-wrap {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 18px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.18));
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.2);
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(56, 189, 248, 0.2); }
+      50% { transform: scale(1.04); box-shadow: 0 0 36px rgba(56, 189, 248, 0.38); }
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-weight: 900;
-      font-size: 14.5px;
-    }
-
-    .brand-icon {
-      width: 27px;
-      height: 27px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #0284c7, #6366f1);
-      display: grid;
-      place-items: center;
-      font-size: 15px;
-      flex-shrink: 0;
-    }
-
-    .ver-pill {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      font-weight: 800;
-    }
-
-    .wallet-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pill-stat {
-      padding: 5px 9px;
-      border-radius: 9px;
-      background: rgba(250, 204, 21, 0.12);
-      border: 1px solid rgba(250, 204, 21, 0.35);
-      color: #fef08a;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 11.5px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    /* Main panes */
-    .main {
-      flex: 1;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .tab-pane {
-      display: none;
-      height: 100%;
-      overflow-y: auto;
-    }
-    @keyframes tabFadeIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.992); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @keyframes modalFadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    @keyframes modalPopIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .tab-pane.active {
-      display: block;
-      animation: tabFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    /* Scope Viewport */
-    #tab-scope {
-      overflow: hidden;
-      position: relative;
-    }
-
-    #skyCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      touch-action: none;
-    }
-
-    /* Circular Eyepiece Vignette Overlay */
-    .eyepiece-mask {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(circle at 50% 42%, transparent 33%, rgba(30, 41, 59, 0.42) 37%, rgba(15, 23, 42, 0.92) 44%, #02040a 56%);
-      transition: background 0.25s ease;
-    }
-
-    .eyepiece-mask.ca-strong {
-      box-shadow:
-        inset 3px 0 22px 4px rgba(168, 85, 247, 0.42),
-        inset -3px 0 22px 4px rgba(56, 189, 248, 0.24),
-        inset 0 0 42px 10px rgba(250, 204, 21, 0.10);
-    }
-    .eyepiece-mask.ca-mild {
-      box-shadow:
-        inset 2px 0 16px 2px rgba(168, 85, 247, 0.20),
-        inset -2px 0 16px 2px rgba(56, 189, 248, 0.12);
-    }
-    .eyepiece-mask.wide {
-      background: radial-gradient(circle at 50% 42%, transparent 43%, rgba(30, 41, 59, 0.38) 47%, rgba(15, 23, 42, 0.92) 55%, #02040a 66%);
-    }
-
-    .reticle {
-      position: absolute;
-      left: 50%;
-      top: 42%;
-      width: 34px;
-      height: 34px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      opacity: 0.7;
-    }
-    .reticle::before, .reticle::after {
-      content: '';
-      position: absolute;
-      background: rgba(248, 113, 113, 0.65);
-    }
-    .reticle::before { left: 50%; top: 0; bottom: 0; width: 1px; }
-    .reticle::after { top: 50%; left: 0; right: 0; height: 1px; }
-
-    /* HUD over Sky */
-    .scope-hud-top {
-      position: absolute;
-      top: 8px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      pointer-events: none;
-      gap: 6px;
-    }
-
-    .hud-box {
-      background: rgba(5, 9, 20, 0.8);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 10px;
-      padding: 5px 8px;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 10px;
-      line-height: 1.35;
-      color: #cbd5e1;
-      pointer-events: auto;
-    }
-
-    .target-banner {
-      position: absolute;
-      top: 54px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(74, 222, 128, 0.45);
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 11px;
-      font-weight: 800;
-      color: #86efac;
-      white-space: nowrap;
-      pointer-events: none;
-      display: none;
-    }
-
-    /* Bottom Scope Controls */
-    .scope-controls {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
-      background: rgba(7, 12, 26, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 14px;
-      padding: 6px 10px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      overflow: hidden;
-      transition: padding 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                  gap 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                  background 0.36s ease,
-                  border-color 0.36s ease;
-    }
-    .scope-controls-body {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      max-height: 460px;
-      opacity: 1;
-      transform: translateY(0);
-      transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.28s ease,
-                  transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .scope-controls.collapsed {
-      padding: 5px 10px;
-      gap: 0;
-      border-radius: 14px;
-      background: rgba(7, 12, 26, 0.78);
-      backdrop-filter: blur(8px);
-    }
-    .scope-controls.collapsed .scope-controls-body {
-      max-height: 0;
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-    }
-    .quick-view-square {
-      position: absolute;
-      right: 12px;
-      bottom: 14px;
-      z-index: 25;
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: rgba(7, 12, 26, 0.80);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #e0f2fe;
-      font-size: 19px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-      transition: transform 0.12s, border-color 0.2s;
-      padding: 0;
-    }
-    .quick-view-square:active { transform: scale(0.92); }
-    .controls-collapse-btn {
-      align-self: center;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      color: #cbd5e1;
-      border-radius: 999px;
-      padding: 2px 14px;
-      font-size: 10.5px;
-      font-weight: 700;
-      cursor: pointer;
-      line-height: 1.4;
-    }
-    .scope-controls.collapsed .controls-collapse-btn {
-      background: transparent;
-      border: none;
-      padding: 2px 4px;
-      font-size: 11.5px;
-      color: #7dd3fc;
-    }
-
-    .eyepiece-row {
-      display: flex;
-      gap: 5px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .eyepiece-row::-webkit-scrollbar { display: none; }
-
-    .ep-btn {
-      flex: 1;
-      min-width: 64px;
-      padding: 6px 5px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.05);
-      color: #cbd5e1;
-      font-size: 10.5px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .ep-btn.active {
-      background: rgba(56, 189, 248, 0.24);
-      border-color: #38bdf8;
-      color: #fff;
-    }
-    .ep-btn.locked {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
-
-    .focuser-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .focuser-lbl {
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: #94a3b8;
-      white-space: nowrap;
-      min-width: 78px;
-    }
-
-    input[type="range"].focus-slider {
-      flex: 1;
-      accent-color: #38bdf8;
-      height: 6px;
-    }
-
-    .shoot-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 6px;
-    }
-
-    .primary-btn {
-      padding: 10px 12px;
-      border: none;
-      border-radius: 11px;
       font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 24px;
       font-weight: 900;
-      color: #fff;
-      cursor: pointer;
-      background: linear-gradient(135deg, #0284c7, #4f46e5);
-    }
-    .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .sec-btn {
-      padding: 10px 11px;
-      border-radius: 11px;
-      border: 1px solid rgba(250, 204, 21, 0.4);
-      background: rgba(250, 204, 21, 0.14);
-      color: #fde047;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .sec-btn.active {
-      background: rgba(74, 222, 128, 0.22);
-      border-color: #4ade80;
-      color: #86efac;
-    }
-
-    /* Cards for Shop / Atlas / Settings / About */
-    .pad-scroll {
-      padding: 10px 12px 16px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 11px;
-      margin-bottom: 9px;
-    }
-
-    .item-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .buy-btn {
-      padding: 7px 11px;
-      border-radius: 9px;
-      border: none;
-      background: linear-gradient(135deg, #0ea5e9, #4f46e5);
-      color: #fff;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .buy-btn.equipped {
-      background: rgba(74, 222, 128, 0.2);
-      border: 1px solid #4ade80;
-      color: #86efac;
-    }
-    .buy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .q-btn {
-      padding: 7px 6px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.05);
-      color: #e2e8f0;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    /* Bottom nav */
-    .nav {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      padding: 6px 8px 8px;
-      background: rgba(5, 9, 20, 0.96);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      flex-shrink: 0;
-      z-index: 10;
-    }
-
-    .nav-btn {
-      padding: 6px 2px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--muted);
-      font-size: 10px;
-      font-weight: 800;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      cursor: pointer;
-    }
-    .nav-btn.active {
-      color: #fff;
-      background: rgba(56, 189, 248, 0.18);
-      border-color: rgba(56, 189, 248, 0.45);
-    }
-
-    .toast {
-      position: fixed;
-      top: 52px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-12px) scale(0.96);
-      background: rgba(15, 23, 42, 0.96);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      color: #fff;
-      padding: 8px 14px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 100;
-      white-space: nowrap;
-      box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.88);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      z-index: 90;
-    }
-    .modal-bg.open { display: flex; animation: modalFadeIn 0.18s ease-out both; }
-    .modal-bg.open .modal-card { animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    button, .primary-btn, .sec-btn, .buy-btn, .q-btn, .nav-btn, .ep-btn,
-    .controls-collapse-btn, .quick-view-square, .view-mode-btn, .fb-tab, .fb-vote-btn, .splash-skip {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  background 0.24s ease,
-                  border-color 0.24s ease,
-                  box-shadow 0.24s ease,
-                  opacity 0.22s ease,
-                  color 0.22s ease;
-      will-change: transform;
-    }
-    button:active:not(:disabled), .primary-btn:active:not(:disabled), .sec-btn:active:not(:disabled),
-    .buy-btn:active:not(:disabled), .q-btn:active:not(:disabled), .nav-btn:active:not(:disabled),
-    .ep-btn:active:not(:disabled), .controls-collapse-btn:active:not(:disabled),
-    .view-mode-btn:active:not(:disabled), .fb-tab:active:not(:disabled), .fb-vote-btn:active:not(:disabled),
-    .splash-skip:active:not(:disabled) {
-      transform: scale(0.94);
-    }
-    .quick-view-square:active { transform: scale(0.89); }
-    @media (hover: hover) {
-      .primary-btn:hover:not(:disabled), .buy-btn:hover:not(:disabled), .view-mode-btn:hover:not(:disabled) {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 18px rgba(14, 165, 233, 0.28);
-      }
-      .q-btn:hover:not(:disabled), .ep-btn:hover:not(:disabled), .nav-btn:hover:not(:disabled),
-      .sec-btn:hover:not(:disabled), .fb-tab:hover:not(:disabled), .controls-collapse-btn:hover:not(:disabled) {
-        border-color: rgba(56, 189, 248, 0.45);
-      }
-    }
-    .card {
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
-    }
-    .hud-box, .pill-stat, .ver-pill {
-      transition: background 0.24s ease, border-color 0.24s ease, opacity 0.24s ease;
-    }
-    @keyframes bannerPopIn {
-      from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.96); }
-      to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-    }
-    .target-banner {
-      animation: bannerPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .modal-card {
-      width: 100%;
-      max-width: 400px;
-      max-height: 85dvh;
-      overflow-y: auto;
-      background: #0f172a;
-      border: 1px solid rgba(250, 204, 21, 0.5);
-      border-radius: 16px;
-      padding: 14px;
-    }
-    /* Realistic Eyepiece & Barlow Swap Overlay */
-    .optic-swap-overlay {
-      position: absolute;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      background: rgba(2, 4, 10, 0.68);
-      pointer-events: none;
-      z-index: 25;
-    }
-    .optic-swap-overlay.active { display: flex; }
-
-    .focuser-rig {
-      position: relative;
-      width: 140px;
-      height: 170px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-    }
-
-    .focuser-collar {
-      width: 86px;
-      height: 46px;
-      border-radius: 8px 8px 12px 12px;
-      background: linear-gradient(90deg, #1e293b, #475569, #0f172a);
-      border: 2px solid #64748b;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.7);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 9px;
-      font-weight: 800;
-      color: #94a3b8;
-      z-index: 3;
-    }
-
-    .eyepiece-prop {
-      position: absolute;
-      bottom: 40px;
-      width: 54px;
-      height: 62px;
-      border-radius: 10px 10px 4px 4px;
-      background: linear-gradient(90deg, #0f172a, #334155, #020617);
-      border: 2px solid #38bdf8;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 11px;
-      font-weight: 900;
-      color: #fff;
-      z-index: 2;
-    }
-    .eyepiece-prop::before {
-      content: '';
-      width: 34px;
-      height: 8px;
-      border-radius: 4px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8);
-      margin-bottom: 4px;
-    }
-
-    .barlow-prop {
-      position: absolute;
-      bottom: 36px;
-      width: 44px;
-      height: 76px;
-      border-radius: 6px;
-      background: linear-gradient(90deg, #1e293b, #94a3b8, #1e293b);
-      border: 2px solid #facc15;
-      box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 9.5px;
-      font-weight: 900;
-      color: #fef08a;
-      z-index: 1;
-    }
-    .barlow-prop.show { display: flex; }
-
-    @keyframes epPullOut {
-      0% { opacity: 1; transform: translateY(0) scale(1); }
-      100% { opacity: 0; transform: translateY(-78px) scale(0.92); }
-    }
-    @keyframes epPushIn {
-      0% { opacity: 0; transform: translateY(-82px) scale(0.95); }
-      75% { opacity: 1; transform: translateY(4px) scale(1); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .anim-pull { animation: epPullOut 0.36s ease-in forwards; }
-    .anim-push { animation: epPushIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-
-    .eyepiece-mask {
-      transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-origin: 50% 42%;
-    }
-    .eyepiece-mask.naked-eye {
-      opacity: 0 !important;
-      visibility: hidden !important;
-      transform: scale(0.22);
-      pointer-events: none;
-    }
-    .cmos-hud {
-      position: absolute;
-      top: 98px;
-      left: 12px;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(244, 63, 94, 0.65);
-      color: #fda4af;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      display: none;
-      pointer-events: none;
-      z-index: 6;
-    }
-    .cmos-hud.active { display: block; }
-    .eyepiece-mask.tunnel-in {
-      transform: scale(0.28);
-      opacity: 0.98;
-    }
-    .reticle { transition: opacity 0.25s ease; }
-    .reticle.hidden-reticle { opacity: 0 !important; }
-    .view-mode-btn {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(99, 102, 241, 0.35));
       color: #f8fafc;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.22);
-    }
-    .view-mode-btn.in-scope {
-      padding: 6px 10px;
-      font-size: 11.5px;
-      background: rgba(15, 23, 42, 0.78);
-      border-color: rgba(255, 255, 255, 0.16);
-      color: #cbd5e1;
-      box-shadow: none;
-    }
-    .swap-caption {
-      margin-top: 10px;
-      font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #e2e8f0;
-      background: rgba(15, 23, 42, 0.9);
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    /* Astronomical Night Vision UI theme (preserves 3D sky & photo true colors) */
-    body.night-vision { color: #fca5a5; }
-    body.night-vision .hdr,
-    body.night-vision .tabs,
-    body.night-vision .card,
-    body.night-vision .modal-box,
-    body.night-vision .hud-pill {
-      background: rgba(24, 6, 8, 0.92) !important;
-      border-color: rgba(239, 68, 68, 0.36) !important;
-      color: #fecaca !important;
-    }
-    body.night-vision .q-btn,
-    body.night-vision .ep-btn,
-    body.night-vision .tab-btn {
-      border-color: rgba(239, 68, 68, 0.35) !important;
-      color: #fca5a5 !important;
-    }
-    body.night-vision .tab-btn.active,
-    body.night-vision .ep-btn.active {
-      background: rgba(185, 28, 28, 0.35) !important;
-      border-color: #ef4444 !important;
-      color: #fee2e2 !important;
-    }
-    body.night-vision .primary-btn {
-      background: linear-gradient(135deg, #991b1b, #dc2626) !important;
-      color: #fef2f2 !important;
-      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.28) !important;
-    }
-    body.night-vision .ver-pill {
-      background: rgba(153, 27, 27, 0.35) !important;
-      border-color: rgba(239, 68, 68, 0.5) !important;
-      color: #fca5a5 !important;
-    }
-    body.night-vision .toast {
-      background: rgba(36, 7, 10, 0.96) !important;
-      border-color: rgba(239, 68, 68, 0.55) !important;
-      color: #fecaca !important;
-    }
-
-    .fb-tabs { display: flex; gap: 6px; margin: 10px 0; }
-    .fb-tab { flex: 1; padding: 7px 6px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.75); color: #cbd5e1; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; transition: all .15s; }
-    .fb-tab.active { border-color: #f43f5e; background: rgba(244,63,94,0.16); color: #fff; }
-    .fb-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
-    .fb-item { background: rgba(15,23,42,0.72); border: 1px solid rgba(148,163,184,0.18); border-radius: 10px; padding: 9px 10px; text-align: left; }
-    .fb-item-txt { font-size: 12px; color: #f1f5f9; line-height: 1.4; word-break: break-word; }
-    .fb-item-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10.5px; color: #94a3b8; }
-    .fb-vote-btn { padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.35); background: rgba(56,189,248,0.12); color: #7dd3fc; font-size: 11px; font-weight: 800; cursor: pointer; }
-    .fb-vote-btn.voted { border-color: #38bdf8; background: rgba(56,189,248,0.32); color: #fff; }
-
-    .lb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(15,23,42,0.74); border: 1px solid rgba(148,163,184,0.16); }
-    .lb-row.me { border-color: rgba(56,189,248,0.65); background: rgba(56,189,248,0.14); }
-    .lb-rank { font-weight: 900; font-size: 13px; min-width: 26px; text-align: center; }
-    .lb-info { flex: 1; min-width: 0; }
-    .lb-name { font-weight: 800; font-size: 12.5px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .lb-sub { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .lb-pts { font-weight: 900; font-size: 12.5px; color: #fde047; white-space: nowrap; }
-    /* Boot Splash Screen */
-    #bootSplash {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse 85% 60% at 22% 18%, rgba(56, 189, 248, 0.18) 0%, transparent 62%),
-        radial-gradient(ellipse 75% 55% at 82% 76%, rgba(168, 85, 247, 0.16) 0%, transparent 64%),
-        radial-gradient(circle at 50% 42%, #0e1b3c 0%, #050a18 55%, #02040a 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      transition: opacity 0.55s ease, transform 0.55s ease;
-    }
-    #bootSplash.hide {
-      opacity: 0;
-      transform: scale(1.03);
-      pointer-events: none;
-    }
-    #splashSkyCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-    .splash-nebula {
-      position: absolute;
-      width: 320px;
-      height: 320px;
-      border-radius: 50%;
-      filter: blur(58px);
-      opacity: 0.42;
-      pointer-events: none;
-      z-index: 0;
-      animation: nebulaDrift 9s ease-in-out infinite alternate;
-    }
-    .splash-nebula.n1 {
-      top: 8%;
-      left: -12%;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.55), rgba(99, 102, 241, 0.12) 70%, transparent);
-    }
-    .splash-nebula.n2 {
-      bottom: 6%;
-      right: -14%;
-      background: radial-gradient(circle, rgba(236, 72, 153, 0.40), rgba(139, 92, 246, 0.14) 70%, transparent);
-      animation-delay: -4.5s;
-    }
-    @keyframes nebulaDrift {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(18px, -14px) scale(1.12); }
-    }
-    .splash-content {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .splash-ring-wrap {
-      position: relative;
-      width: 108px;
-      height: 108px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      letter-spacing: 0.3px;
       margin-bottom: 18px;
     }
-    .splash-ring-outer {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 1px dashed rgba(125, 211, 252, 0.35);
-      animation: splashSpinRev 10s linear infinite;
+
+    /* Крупный блок времени завершения */
+    .finish-box {
+      padding: 16px 14px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      margin-bottom: 16px;
     }
-    .splash-ring {
-      width: 90px;
-      height: 90px;
-      border-radius: 50%;
-      border: 2.5px solid rgba(56, 189, 248, 0.18);
-      border-top-color: #38bdf8;
-      border-right-color: #818cf8;
-      border-bottom-color: rgba(244, 114, 182, 0.6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 40px;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(15, 23, 42, 0.55) 70%);
-      box-shadow: 0 0 42px rgba(56, 189, 248, 0.32), inset 0 0 18px rgba(129, 140, 248, 0.2);
-      animation: splashSpin 2.4s linear infinite;
+
+    .finish-text {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.25;
+      color: #fde047;
+      text-shadow: 0 0 18px rgba(250, 204, 21, 0.28);
     }
-    .splash-ring > span {
-      animation: splashSpinRev 2.4s linear infinite;
-      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
-    }
-    @keyframes splashSpin { to { transform: rotate(360deg); } }
-    @keyframes splashSpinRev { to { transform: rotate(-360deg); } }
-    .splash-bar-wrap {
-      width: min(280px, 78vw);
-      height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 14px 0 10px;
-      border: 1px solid rgba(56, 189, 248, 0.2);
-    }
-    .splash-bar-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
-      transition: width 0.25s ease;
-    }
-    .splash-skip {
-      margin-top: 22px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #94a3b8;
-      border-radius: 999px;
-      padding: 5px 14px;
-      font-size: 11px;
+
+    .finish-kyiv {
+      margin-top: 6px;
+      font-size: 14px;
       font-weight: 700;
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.3s;
+      color: #cbd5e1;
+      opacity: 0.9;
     }
-    .splash-skip.show { opacity: 1; }
+
+    .sub {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
   </style>
 </head>
 <body>
+  <div class="nebula-bg"></div>
+  <canvas id="stars"></canvas>
+
+  <div class="card">
+    <div class="icon-wrap">🔭</div>
+    <div class="brand">AgentScope 3D</div>
+    <h1 class="title">Технические работы</h1>
+
+    <!-- ======================================================= -->
+    <!-- МЕНЯЙ ТОЛЬКО ТРИ ТОЧКИ НИЖЕ (например: 16:00 и 15:00)   -->
+    <!-- ======================================================= -->
+    <div class="finish-box">
+      <div class="finish-text">Завершится в 14:00 (по МСК)</div>
+      <div class="finish-kyiv">13:00 (по Киеву)</div>
+    </div>
+    <!-- ======================================================= -->
+
+    <p class="sub">Настраиваем оптику и обновляем обсерваторию.<br>Скоро вернёмся в строй!</p>
+  </div>
+
   <script>
-    window._jsErrs = [];
-    window.addEventListener('error', function(e) {
-      var msg = (e.message || 'Script error') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
-      window._jsErrs.push(msg);
-      var box = document.getElementById('bootDiagBox');
-      if (box) { box.style.display = 'block'; box.textContent = 'ERR: ' + window._jsErrs.join(' | '); }
-    });
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const c = document.getElementById('stars');
+    const ctx = c.getContext('2d');
+    let stars = [];
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = window.innerWidth * dpr;
+      c.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars = Array.from({ length: 90 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.5 + 0.4,
+        a: Math.random(),
+        s: (Math.random() * 0.015 + 0.005) * (Math.random() < 0.5 ? 1 : -1)
+      }));
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (const st of stars) {
+        st.a += st.s;
+        if (st.a > 1 || st.a < 0.15) st.s *= -1;
+        ctx.fillStyle = `rgba(226, 232, 240, ${Math.max(0.15, Math.min(1, st.a))})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    draw();
   </script>
-  <div id="bootDiagBox" style="display:none;position:fixed;top:6px;left:6px;right:6px;z-index:10000;background:#7f1d1d;color:#fecaca;font-size:11px;padding:8px 10px;border-radius:8px;border:1px solid #f87171;word-break:break-word;"></div>
-  <div id="bootSplash">
-    <canvas id="splashSkyCanvas"></canvas>
-    <div class="splash-nebula n1"></div>
-    <div class="splash-nebula n2"></div>
-    <div class="splash-content">
-      <div class="splash-ring-wrap">
-        <div class="splash-ring-outer"></div>
-        <div class="splash-ring"><span>🔭</span></div>
-      </div>
-      <div style="font-size:24px;font-weight:900;letter-spacing:0.6px;color:#f8fafc;text-shadow:0 2px 18px rgba(56,189,248,0.35);">AgentScope 3D</div>
-      <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.30.6</div>
-      <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
-      <div id="splashStatus" style="font-size:12px;color:#cbd5e1;min-height:18px;">Инициализация небесной сферы J2000...</div>
-      <div id="splashPct" style="font-size:11px;color:#94a3b8;margin-top:4px;font-weight:700;">0%</div>
-      <button class="splash-skip" id="splashSkipBtn">Пропустить →</button>
-    </div>
-  </div>
-  <script>
-    (function(){
-      const splash = document.getElementById('bootSplash');
-      const sCanvas = document.getElementById('splashSkyCanvas');
-      let splashAnimAlive = true;
-      if (sCanvas && sCanvas.getContext) {
-        const ctx = sCanvas.getContext('2d');
-        const resizeSplash = () => {
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          sCanvas.width = Math.floor(window.innerWidth * dpr);
-          sCanvas.height = Math.floor(window.innerHeight * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        };
-        resizeSplash();
-        const sStars = Array.from({ length: 95 }, () => ({
-          x: Math.random() * window.innerWidth,
-          y: Math.random() * window.innerHeight,
-          r: 0.5 + Math.random() * 1.5,
-          ph: Math.random() * Math.PI * 2,
-          sp: 0.015 + Math.random() * 0.03,
-          hue: Math.random() < 0.25 ? '#bae6fd' : (Math.random() < 0.25 ? '#fde68a' : '#f8fafc')
-        }));
-        let meteor = null, nextMeteorAt = performance.now() + 900;
-        const drawSplashSky = (now) => {
-          if (!splashAnimAlive) return;
-          const w = window.innerWidth, h = window.innerHeight;
-          ctx.clearRect(0, 0, w, h);
-          for (let i = 0; i < sStars.length; i++) {
-            const s = sStars[i];
-            s.ph += s.sp;
-            const a = 0.25 + 0.72 * (0.5 + 0.5 * Math.sin(s.ph));
-            ctx.globalAlpha = a;
-            ctx.fillStyle = s.hue;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          if (!meteor && now >= nextMeteorAt) {
-            meteor = { x: w * (0.2 + Math.random() * 0.7), y: h * (0.05 + Math.random() * 0.25), vx: -6.5, vy: 3.4, life: 1.0 };
-          }
-          if (meteor) {
-            ctx.globalAlpha = meteor.life * 0.85;
-            const grad = ctx.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.vx * 10, meteor.y - meteor.vy * 10);
-            grad.addColorStop(0, '#e0f2fe');
-            grad.addColorStop(1, 'rgba(56,189,248,0)');
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(meteor.x, meteor.y);
-            ctx.lineTo(meteor.x - meteor.vx * 10, meteor.y - meteor.vy * 10);
-            ctx.stroke();
-            meteor.x += meteor.vx;
-            meteor.y += meteor.vy;
-            meteor.life -= 0.032;
-            if (meteor.life <= 0) { meteor = null; nextMeteorAt = now + 1800 + Math.random() * 1400; }
-          }
-          ctx.globalAlpha = 1;
-          requestAnimationFrame(drawSplashSky);
-        };
-        requestAnimationFrame(drawSplashSky);
-      }
-      const fill = document.getElementById('splashBarFill');
-      const st = document.getElementById('splashStatus');
-      const pctEl = document.getElementById('splashPct');
-      const skip = document.getElementById('splashSkipBtn');
-      const steps = [
-        [18, 'Инициализация небесной сферы J2000...'],
-        [42, 'Калибровка 24 созвездий и Млечного Пути...'],
-        [68, 'Расчёт эфемерид планет и 19 спутников...'],
-        [88, 'Прогрев оптики и шейдеров телескопа...'],
-        [100, 'Готово к наблюдениям ✨']
-      ];
-      const start = Date.now(), dur = 5800;
-      let done = false;
-      function closeSplash() {
-        splashAnimAlive = false;
-        if (done || !splash) return;
-        done = true;
-        window._bootSplashDone = true;
-        splash.classList.add('hide');
-        setTimeout(() => {
-          splash.style.display = 'none';
-          if (typeof window._onBootSplashClosed === 'function') {
-            window._onBootSplashClosed();
-            window._onBootSplashClosed = null;
-          }
-        }, 580);
-      }
-      if (skip) skip.addEventListener('click', closeSplash);
-      setTimeout(() => { if (skip && !done) skip.classList.add('show'); }, 1500);
-      function tick() {
-        if (done) return;
-        const t = Math.min(1, (Date.now() - start) / dur);
-        const ease = 1 - Math.pow(1 - t, 2.1);
-        const p = Math.min(100, Math.round(ease * 100));
-        if (fill) fill.style.width = p + '%';
-        if (pctEl) pctEl.textContent = p + '%';
-        for (let i = steps.length - 1; i >= 0; i--) {
-          if (p >= steps[i][0] - 18) { if (st) st.textContent = steps[i][1]; break; }
-        }
-        if (t < 1) requestAnimationFrame(tick);
-        else setTimeout(closeSplash, 320);
-      }
-      requestAnimationFrame(tick);
-    })();
-  </script>
-  <div class="app">
-    <div class="topbar">
-      <div class="brand">
-        <div class="brand-icon">🔭</div>
-        <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.30.6</span>
-      </div>
-      <div class="wallet-row">
-        <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;">🏆</button>
-        <button class="ver-pill" id="openAdminBtn" style="display:none;border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.2);color:#fda4af;cursor:pointer;">🛡️</button>
-        <div class="pill-stat" id="pointsPill">✨ 0</div>
-      </div>
-    </div>
-
-    <div class="main">
-      <!-- 1. TELESCOPE 3D VIEW -->
-      <div class="tab-pane active" id="tab-scope">
-        <canvas id="skyCanvas"></canvas>
-        <div id="constellationLabelsLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;"></div>
-
-        <div class="eyepiece-mask wide" id="eyepieceMask"></div>
-        <div class="reticle"></div>
-        <div id="telradOverlay" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:4;align-items:center;justify-content:center;">
-          <svg width="210" height="210" viewBox="0 0 210 210" style="opacity:0.86;filter:drop-shadow(0 0 4px rgba(239,68,68,0.85));">
-            <circle cx="105" cy="105" r="88" fill="none" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="6 4"/>
-            <circle cx="105" cy="105" r="46" fill="none" stroke="#ef4444" stroke-width="1.4"/>
-            <circle cx="105" cy="105" r="14" fill="none" stroke="#ef4444" stroke-width="1.6"/>
-            <line x1="105" y1="8" x2="105" y2="52" stroke="#ef4444" stroke-width="1.2"/>
-            <line x1="105" y1="158" x2="105" y2="202" stroke="#ef4444" stroke-width="1.2"/>
-            <line x1="8" y1="105" x2="52" y2="105" stroke="#ef4444" stroke-width="1.2"/>
-            <line x1="158" y1="105" x2="202" y2="105" stroke="#ef4444" stroke-width="1.2"/>
-          </svg>
-        </div>
-        <div class="cmos-hud" id="cmosHud">🔴 LIVE CMOS • GAIN 180 • +45% ✨</div>
-
-        <div class="scope-hud-top">
-          <div class="hud-box" id="hudCoords">Az: 0° • Alt: 25°<br>50mm • 12x</div>
-          <div class="hud-box" id="hudOptics" style="text-align:right;">FOV: 4.5°<br>Фокус: 50%</div>
-        </div>
-
-        <div class="target-banner" id="targetBanner">🪐 Сатурн • Фокус 98%</div>
-
-        <div class="optic-swap-overlay" id="opticSwapOverlay">
-          <div class="focuser-rig">
-            <div class="barlow-prop" id="barlowProp">2x</div>
-            <div class="eyepiece-prop" id="eyepieceProp">10mm</div>
-            <div class="focuser-collar">FOCUSER 2"</div>
-          </div>
-          <div class="swap-caption" id="swapCaption">Меняем окуляр...</div>
-        </div>
-
-        <div class="scope-controls" id="scopeControlsDock">
-          <button class="controls-collapse-btn" id="toggleControlsPanelBtn">▼ Скрыть меню</button>
-          <div class="scope-controls-body" id="scopeControlsBody">
-          <div id="nakedEyeControls" style="display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;gap:6px;align-items:center;width:100%;">
-              <button class="sec-btn" id="toggleSteerScopeBtn" style="flex:1;padding:8px 8px;font-size:11.5px;">🕹️ Наводить телескоп: ВЫКЛ</button>
-              <button class="sec-btn" id="openGoToNakedBtn" style="flex:0 0 auto;padding:8px 11px;font-size:11.5px;">🎯 GoTo</button>
-              <button class="sec-btn" id="stopGoToBtn" style="display:none;flex:0 0 auto;padding:8px 11px;font-size:11.5px;border-color:rgba(244,63,94,0.65);color:#fda4af;">⏹️ Стоп</button>
-              <button class="sec-btn" id="skipGoToAdBtn" style="display:none;flex:0 0 auto;padding:8px 9px;font-size:11.5px;border-color:rgba(250,204,21,0.65);color:#fde047;">⚡ Пропуск</button>
-            </div>
-            <div style="display:flex;gap:6px;width:100%;">
-              <button class="sec-btn" id="moveScopeBtn" style="flex:1;padding:7px 8px;font-size:11.5px;">🔄 Перенести телескоп за спину</button>
-              <button class="sec-btn" id="toggleTimeBarBtn" style="flex:0 0 auto;padding:7px 10px;font-size:11.5px;border-color:rgba(250,204,21,0.45);color:#fde68a;">🕒 22:00</button>
-              <button class="sec-btn" id="enterLaptopViewBtn" style="display:none;flex:1;padding:7px 8px;font-size:11.5px;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">💻 Смотреть в ноутбук</button>
-            </div>
-            <div id="skyTimeBar" style="display:none;flex-direction:column;gap:6px;padding:8px 10px;background:rgba(10,16,32,0.90);border:1px solid rgba(56,189,248,0.32);border-radius:12px;">
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span id="skyTimeLabel" style="font-size:11.5px;font-weight:800;color:#fde68a;min-width:105px;">🌌 22:00 • Ночь</span>
-                <input type="range" class="focus-slider" id="skyTimeSlider" min="0" max="1435" step="5" value="1320" style="flex:1;" />
-              </div>
-              <div style="display:flex;gap:5px;">
-                <button class="q-btn time-preset-btn" data-mins="360" style="flex:1;padding:5px 4px;font-size:10.5px;">🌅 06:00</button>
-                <button class="q-btn time-preset-btn" data-mins="780" style="flex:1;padding:5px 4px;font-size:10.5px;">☀️ 13:00</button>
-                <button class="q-btn time-preset-btn" data-mins="1140" style="flex:1;padding:5px 4px;font-size:10.5px;">🌇 19:00</button>
-                <button class="q-btn time-preset-btn" data-mins="1320" style="flex:1;padding:5px 4px;font-size:10.5px;">🌌 22:00</button>
-              </div>
-            </div>
-          </div>
-          <div id="laptopViewControls" style="display:none;flex-direction:column;gap:7px;">
-            <div class="focuser-row" style="gap:6px;">
-              <span class="focuser-lbl" id="lapZoomLabel" style="min-width:108px;">💻 Экран: 1.6×</span>
-              <button class="q-btn" id="lapZoomOutBtn" style="padding:4px 10px;font-weight:900;">−</button>
-              <input type="range" class="focus-slider" id="lapZoomSlider" min="5" max="400" value="16" />
-              <button class="q-btn" id="lapZoomInBtn" style="padding:4px 10px;font-weight:900;">+</button>
-            </div>
-            <div class="shoot-row">
-              <button class="primary-btn" id="lapCaptureBtn" style="flex:1;">📸 Снять кадр</button>
-              <button class="sec-btn" id="lapStackBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;">🧬 Стекинг</button>
-              <button class="sec-btn" id="lapVideoEpBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;">📹 CMOS</button>
-              <button class="sec-btn" id="exitLaptopViewBtn" style="flex:0 0 auto;padding:9px 11px;font-size:11.5px;">🚪 Выйти</button>
-            </div>
-          </div>
-          <button class="view-mode-btn" id="toggleViewModeBtn">🔭 Смотреть в телескоп</button>
-          <div id="scopeOnlyControls" style="display:flex;flex-direction:column;gap:7px;">
-            <div class="eyepiece-row" id="eyepieceBar"></div>
-
-            <div class="focuser-row" id="focuserRow">
-              <span class="focuser-lbl" id="focuserLabel">🎯 Фокус: 50%</span>
-              <input type="range" class="focus-slider" id="focusSlider" min="0" max="100" value="50" />
-            </div>
-
-            <button class="sec-btn" id="doubleShotAdBtn" style="display:none;width:100%;padding:7px 10px;font-size:11.5px;border-color:rgba(250,204,21,0.65);color:#fde047;background:rgba(234,179,8,0.12);">🎬 Удвоить награду за кадр (2x ✨)</button>
-            <div class="shoot-row">
-              <button class="primary-btn" id="capturePhotoBtn">📸 Снять кадр (наведи на объект)</button>
-              <button class="sec-btn" id="shareShotBtn" title="Поделиться кадром" style="flex:0 0 auto;padding:10px 11px;">📤</button>
-              <button class="sec-btn" id="toggleBarlowBtn">Барлоу</button>
-            </div>
-            <div class="shoot-row">
-              <button class="sec-btn" id="toggleVideoEpBtn" style="flex:1;padding:7px 6px;font-size:11px;">📹 Видео-окуляр</button>
-              <button class="sec-btn" id="toggleFinderBtn" style="flex:0 0 auto;padding:7px 8px;font-size:11px;">🎯 8×50</button>
-              <button class="sec-btn" id="toggleEqTrackBtn" style="flex:0 0 auto;padding:7px 9px;font-size:11px;">🛰️ EQ</button>
-              <button class="sec-btn" id="openGoToBtn" style="flex:1;padding:7px 6px;font-size:11px;">🎯 GoTo</button>
-            </div>
-          </div>
-          </div>
-        </div>
-        <button class="quick-view-square" id="quickViewSquareBtn" title="Смотреть в телескоп">🔭</button>
-      </div>
-
-      <!-- 2. SHOP (TELESCOPES & EYEPIECES) -->
-      <div class="tab-pane pad-scroll" id="tab-shop">
-        <div id="shopContent"></div>
-      </div>
-
-      <!-- 3. SPACE ATLAS -->
-      <div class="tab-pane pad-scroll" id="tab-atlas">
-        <div id="atlasContent"></div>
-      </div>
-
-      <!-- 4. SETTINGS -->
-      <div class="tab-pane pad-scroll" id="tab-settings">
-        <div class="card">
-          <div style="font-size:13px;font-weight:800;margin-bottom:8px;" id="lblLangTitle">🌐 Язык / Мова / Language</div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            <button class="q-btn lang-btn" data-lang="ru">🇷🇺 Русский</button>
-            <button class="q-btn lang-btn" data-lang="ua">🇺🇦 Українська</button>
-            <button class="q-btn lang-btn" data-lang="en">🇬🇧 English</button>
-          </div>
-        </div>
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-size:13px;font-weight:800;" id="lblTimeTitle">🕒 Время суток</span>
-            <span id="settingsTimeLabel" style="font-size:12px;font-weight:800;color:#fde68a;">🌌 22:00 • Ночь</span>
-          </div>
-          <input type="range" class="focus-slider" id="settingsTimeSlider" min="0" max="1435" step="5" value="1320" style="width:100%;margin-bottom:8px;" />
-          <div style="display:flex;gap:6px;">
-            <button class="q-btn time-preset-btn" data-mins="360" style="flex:1;padding:7px 4px;font-size:11px;">🌅 Рассвет</button>
-            <button class="q-btn time-preset-btn" data-mins="780" style="flex:1;padding:7px 4px;font-size:11px;">☀️ День</button>
-            <button class="q-btn time-preset-btn" data-mins="1140" style="flex:1;padding:7px 4px;font-size:11px;">🌇 Закат</button>
-            <button class="q-btn time-preset-btn" data-mins="1320" style="flex:1;padding:7px 4px;font-size:11px;">🌌 Ночь</button>
-          </div>
-        </div>
-        <div class="card">
-          <div style="font-size:13px;font-weight:800;margin-bottom:8px;" id="lblHintsTitle">🧭 Подсказки наведения</div>
-          <button class="q-btn" id="toggleGuideBtn" style="width:100%;padding:9px;">🧭 Подсказка: ВКЛ</button>
-          <button class="q-btn" id="toggleReticleBtn" style="width:100%;padding:9px;margin-top:6px;">🎯 Прицел в центре: ВКЛ</button>
-          <button class="q-btn" id="toggleConstellationsBtn" style="width:100%;padding:9px;margin-top:6px;">✨ Созвездия: ВКЛ</button>
-          <button class="q-btn" id="toggleWeatherBtn" style="width:100%;padding:9px;margin-top:6px;">☁️ Погода: Ясно</button>
-          <div style="display:flex;gap:6px;margin-top:6px;">
-            <button class="q-btn" id="toggleLunarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;">🩸 Лунное затмение</button>
-            <button class="q-btn" id="toggleSolarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;">🌑 Солнечное затмение</button>
-          </div>
-          <button class="q-btn" id="toggleNightVisionBtn" style="width:100%;padding:9px;margin-top:6px;">🔴 Ночной режим (UI): ВЫКЛ</button>
-          <button class="q-btn" id="toggleSoundBtn" style="width:100%;padding:9px;margin-top:6px;">🔊 Звук моторов и затвора: ВКЛ</button>
-          <button class="q-btn" id="toggleHapticBtn" style="width:100%;padding:9px;margin-top:6px;">📳 Виброотклик: ВКЛ</button>
-        </div>
-        <div class="card">
-          <div style="font-size:13px;font-weight:800;margin-bottom:6px;" id="lblPhaseTitle">🌓 Фаза Луны</div>
-          <div style="font-size:11.5px;color:#7dd3fc;margin-bottom:8px;" id="moonPhaseInfoText">Загрузка фазы...</div>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <button class="q-btn" id="moonPhaseRealBtn" style="flex:1;padding:8px;">📅 Реальная (сегодня)</button>
-          </div>
-          <input type="range" class="focus-slider" id="moonPhaseSlider" min="0" max="295" value="0" style="width:100%;margin-top:9px;" />
-        </div>
-        <div class="card">
-          <button class="q-btn" id="resetGameBtn" style="width:100%;padding:9px;color:#fca5a5;border-color:rgba(239,68,68,0.35);">🗑️ Сбросить прогресс</button>
-        </div>
-      </div>
-
-      <!-- 5. ABOUT -->
-      <div class="tab-pane pad-scroll" id="tab-about">
-        <div id="aboutContent"></div>
-      </div>
-    </div>
-
-    <div class="nav">
-      <button class="nav-btn active" data-tab="scope"><span>🔭</span><span id="navScope">Небо</span></button>
-      <button class="nav-btn" data-tab="shop"><span>🛒</span><span id="navShop">Оптика</span></button>
-      <button class="nav-btn" data-tab="atlas"><span>🌌</span><span id="navAtlas">Атлас</span></button>
-      <button class="nav-btn" data-tab="settings"><span>⚙️</span><span id="navSet">Настройки</span></button>
-      <button class="nav-btn" data-tab="about"><span>ℹ️</span><span id="navAbout">Об игре</span></button>
-    </div>
-  </div>
-
-  <!-- GoTo Slew Modal -->
-  <div class="modal-bg" id="gotoModal">
-    <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#38bdf8;">🎯 Автонаводка GoTo</div>
-        <button class="q-btn" id="closeGotoBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">Выбери цель — монтировка сама наведёт телескоп:</div>
-      <div id="gotoTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
-    </div>
-  </div>
-
-  <!-- Ban Overlay -->
-  <div id="banOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(3,7,18,0.97);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:24px;text-align:center;">
-    <div style="max-width:360px;width:100%;background:rgba(15,23,42,0.92);border:1px solid rgba(244,63,94,0.45);border-radius:20px;padding:26px 20px;">
-      <div style="font-size:44px;margin-bottom:10px;">🚫</div>
-      <div style="font-size:20px;font-weight:900;color:#fda4af;margin-bottom:8px;">Аккаунт заблокирован</div>
-      <div id="banReasonText" style="font-size:13px;color:#cbd5e1;line-height:1.45;">Доступ к игре ограничен администратором.</div>
-    </div>
-  </div>
-
-  <!-- Admin Modal -->
-  <div class="modal-bg" id="adminModal">
-    <div class="modal-card" style="max-width:440px;width:94%;max-height:86vh;overflow-y:auto;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#fde047;">🛡️ Админка AgentScope 3D</div>
-        <button class="q-btn" id="closeAdminBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div class="fb-tabs" id="adminSectionTabs" style="margin-bottom:10px;">
-        <button class="fb-tab active" data-admtab="tools">🛠️ Своё</button>
-        <button class="fb-tab" data-admtab="players">👥 Игроки</button>
-        <button class="fb-tab" data-admtab="global">📢 Общее</button>
-      </div>
-
-      <div id="admTabTools">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button class="q-btn" id="admAddPtsBtn">+10 000 ✨</button>
-          <button class="q-btn" id="admUnlockAllBtn">🔓 Всё оборудование</button>
-          <button class="q-btn" id="admSnapFocusBtn">🎯 Идеальный фокус</button>
-          <button class="q-btn" id="admNextTargetBtn">🎲 Случайный объект</button>
-          <button class="q-btn" id="admSpawnEventBtn" style="grid-column:1 / -1;">🌠 Вызвать редкое событие</button>
-          <button class="q-btn" id="admSkipGoToBtn" style="grid-column:1 / -1;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">⚡ Пропустить автонаводку (без рекламы)</button>
-          <button class="q-btn" id="admHideSelfTopBtn" style="grid-column:1 / -1;border-color:rgba(168,85,247,0.5);color:#d8b4fe;">👻 Скрыть этот аккаунт из топа</button>
-        </div>
-        <div style="margin-top:10px;font-size:11.5px;font-weight:800;color:#7dd3fc;">🔭 Навести на объект:</div>
-        <div id="admTargetList" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;"></div>
-      </div>
-
-      <div id="admTabPlayers" style="display:none;">
-        <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <input id="admPlayerSearch" type="text" placeholder="Поиск по @нику или UID..." style="flex:1;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:7px 10px;font-size:12px;outline:none;" />
-          <button class="q-btn" id="admRefreshPlayersBtn" style="padding:6px 10px;">🔄</button>
-        </div>
-        <div id="admPlayersList" style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:10px;"></div>
-        <div id="admPlayerPanel" style="display:none;background:rgba(10,16,32,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:14px;padding:10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <div>
-              <div id="admSelName" style="font-weight:900;font-size:13.5px;color:#f8fafc;">Игрок</div>
-              <div id="admSelMeta" style="font-size:10.5px;color:#94a3b8;">UID • ✨ 0</div>
-            </div>
-            <button class="q-btn" id="admClosePlayerBtn" style="padding:3px 8px;font-size:11px;">✕</button>
-          </div>
-          <div style="font-size:11px;font-weight:800;color:#fde047;margin-bottom:4px;">✨ Очки игрока</div>
-          <div style="display:flex;gap:5px;margin-bottom:6px;">
-            <input id="admPtsAmount" type="number" value="5000" style="width:92px;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 7px;font-size:12px;outline:none;" />
-            <button class="q-btn" id="admPlAddPtsBtn" style="flex:1;padding:5px;font-size:11px;">+ Дать</button>
-            <button class="q-btn" id="admPlSubPtsBtn" style="flex:1;padding:5px;font-size:11px;">− Снять</button>
-            <button class="q-btn" id="admPlSetPtsBtn" style="flex:1;padding:5px;font-size:11px;">= Задать</button>
-            <button class="q-btn" id="admPlZeroPtsBtn" style="padding:5px 8px;font-size:11px;color:#fca5a5;">0</button>
-          </div>
-          <div style="font-size:11px;font-weight:800;color:#7dd3fc;margin:7px 0 4px;">🔭 Оптика, штативы и локации</div>
-          <div style="display:flex;gap:5px;margin-bottom:5px;">
-            <select id="admItemSelect" style="flex:1;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(56,189,248,0.35);border-radius:8px;padding:5px 6px;font-size:11.5px;outline:none;"></select>
-            <button class="q-btn" id="admPlGiveItemBtn" style="padding:5px 9px;font-size:11px;color:#86efac;">➕ Дать</button>
-            <button class="q-btn" id="admPlTakeItemBtn" style="padding:5px 9px;font-size:11px;color:#fca5a5;">➖ Забрать</button>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px;">
-            <button class="q-btn" id="admPlGrantAllBtn" style="padding:6px;font-size:11px;">🔓 Выдать ВСЁ</button>
-            <button class="q-btn" id="admPlResetInvBtn" style="padding:6px;font-size:11px;">🔒 Сброс инвентаря</button>
-            <button class="q-btn" id="admPlFullAtlasBtn" style="padding:6px;font-size:11px;">🌌 Открыть Атлас</button>
-            <button class="q-btn" id="admPlClearAtlasBtn" style="padding:6px;font-size:11px;">🧹 Очистить Атлас</button>
-            <button class="q-btn" id="admPlToggleHideBtn" style="padding:6px;font-size:11px;color:#d8b4fe;">👻 Скрыть из топа</button>
-            <button class="q-btn" id="admPlDelTopBtn" style="padding:6px;font-size:11px;color:#fca5a5;">🗑️ Удалить из топа</button>
-          </div>
-          <div style="font-size:11px;font-weight:800;color:#c4b5fd;margin-bottom:4px;">📩 Сообщение игроку</div>
-          <div style="display:flex;gap:5px;margin-bottom:8px;">
-            <input id="admPmText" type="text" placeholder="Текст уведомления в игре..." style="flex:1;background:rgba(15,23,42,0.95);color:#f8fafc;border:1px solid rgba(168,85,247,0.35);border-radius:8px;padding:5px 8px;font-size:11.5px;outline:none;" />
-            <button class="q-btn" id="admPlSendMsgBtn" style="padding:5px 10px;font-size:11px;">Отпр.</button>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-            <button class="q-btn" id="admPlBanToggleBtn" style="padding:6px;font-size:11px;border-color:rgba(244,63,94,0.5);color:#fda4af;">🚫 Забанить</button>
-            <button class="q-btn" id="admPlWipeBtn" style="padding:6px;font-size:11px;border-color:rgba(239,68,68,0.65);color:#fca5a5;">💥 Полный вайп</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="admTabGlobal" style="display:none;">
-        <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px;">📢 Объявление всем игрокам</div>
-        <textarea id="admGlobalMsgInput" rows="2" placeholder="Сообщение, которое увидят все игроки при входе..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:8px;font-size:12px;outline:none;margin-bottom:6px;"></textarea>
-        <div style="display:flex;gap:6px;margin-bottom:12px;">
-          <button class="q-btn" id="admSendGlobalBtn" style="flex:1;padding:7px;font-size:11.5px;color:#86efac;">📢 Отправить всем</button>
-          <button class="q-btn" id="admClearGlobalBtn" style="padding:7px 10px;font-size:11.5px;color:#fca5a5;">🧹 Убрать</button>
-        </div>
-        <div style="font-size:11.5px;font-weight:800;color:#d8b4fe;margin-bottom:5px;">👻 Скрытые из топа UID</div>
-        <div style="display:flex;gap:5px;margin-bottom:6px;">
-          <input id="admManualHideUid" type="text" placeholder="tg_123456 или @username" style="flex:1;background:rgba(10,16,30,0.9);color:#f8fafc;border:1px solid rgba(168,85,247,0.35);border-radius:8px;padding:6px 8px;font-size:11.5px;outline:none;" />
-          <button class="q-btn" id="admAddHideUidBtn" style="padding:6px 10px;font-size:11px;">👻 Скрыть</button>
-        </div>
-        <div id="admHiddenUidsList" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Full Photo Album Modal -->
-  <div class="modal-bg" id="fullAlbumModal">
-    <div class="modal-card" style="max-width:440px;width:94%;max-height:85vh;overflow-y:auto;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#7dd3fc;">📸 Все снимки (<span id="fullAlbumCount">0</span>)</div>
-        <button class="q-btn" id="closeFullAlbumBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div id="fullAlbumGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
-    </div>
-  </div>
-
-  <!-- Shot Preview Modal -->
-  <div class="modal-bg" id="shotModal">
-    <div class="modal-card" style="text-align:center;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-weight:900;color:#7dd3fc;">🖼️ Карточка снимка</div>
-        <button class="q-btn" id="closeShotBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <img id="shotPreviewImg" alt="Астроснимок" style="width:100%;max-width:340px;border-radius:14px;border:1px solid rgba(56,189,248,0.35);display:block;margin:0 auto 8px;" />
-      <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;">В Telegram зажми картинку пальцем → «Сохранить», чтобы сохранить в галерею.</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn-main" id="shotShareNativeBtn" style="padding:10px;font-size:12.5px;">📤 Поделиться</button>
-        <button class="q-btn" id="shotDownloadBtn" style="padding:10px;font-size:12.5px;">💾 Скачать PNG</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Player Ideas Modal -->
-  <div class="modal-bg" id="ideasModal">
-    <div class="modal-card" style="max-width:420px;width:92%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:15px;color:#f8fafc;">💡 Идеи игроков</div>
-        <button class="q-btn" id="closeIdeasBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div class="card" style="margin:0 0 8px 0;padding:10px;">
-        <textarea id="ideaInput" rows="3" placeholder="Я хочу, чтобы в AgentScope 3D было..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.85);color:#f8fafc;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:9px;font-family:inherit;font-size:12.5px;resize:vertical;outline:none;"></textarea>
-        <button class="primary-btn" id="publishIdeaBtn" style="width:100%;margin-top:8px;padding:10px;">Опубликовать</button>
-      </div>
-      <div class="fb-tabs" id="ideaTabs">
-        <button class="fb-tab active" data-tab="voting">🔥 Голосование</button>
-        <button class="fb-tab" data-tab="approved">✅ Одобрено</button>
-        <button class="fb-tab" data-tab="in_work">🛠️ В работе</button>
-      </div>
-      <div class="fb-list" id="ideasList"></div>
-    </div>
-  </div>
-
-  <!-- Player Bugs Modal -->
-  <div class="modal-bg" id="bugsModal">
-    <div class="modal-card" style="max-width:420px;width:92%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:15px;color:#fca5a5;">🐞 Баги и проблемы</div>
-        <button class="q-btn" id="closeBugsBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div class="card" style="margin:0 0 8px 0;padding:10px;">
-        <textarea id="bugInput" rows="3" placeholder="Опиши баг или проблему (версия и оптика прикрепятся сами)..." style="width:100%;box-sizing:border-box;background:rgba(10,16,30,0.85);color:#f8fafc;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:9px;font-family:inherit;font-size:12.5px;resize:vertical;outline:none;"></textarea>
-        <button class="primary-btn" id="publishBugBtn" style="width:100%;margin-top:8px;padding:10px;">Опубликовать</button>
-      </div>
-      <div class="fb-tabs" id="bugTabs">
-        <button class="fb-tab active" data-tab="new">🆕 Новые</button>
-        <button class="fb-tab" data-tab="in_work">🛠️ В работе</button>
-        <button class="fb-tab" data-tab="fixed">✅ Исправлено</button>
-      </div>
-      <div class="fb-list" id="bugsList"></div>
-    </div>
-  </div>
-
-  <!-- What's New Modal (Major Releases Only) -->
-  <div class="modal-bg" id="whatsNewModal">
-    <div class="modal-card" style="max-width:420px;width:92%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div id="whatsNewTitle" style="font-weight:900;font-size:15px;color:#7dd3fc;">🚀 Обновление!</div>
-        <button class="q-btn" id="closeWhatsNewBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div id="whatsNewBody" style="font-size:12.5px;color:#e2e8f0;line-height:1.5;margin-bottom:12px;"></div>
-      <button class="primary-btn" id="ackWhatsNewBtn" style="width:100%;padding:10px;">Круто, погнали! 🔭</button>
-    </div>
-  </div>
-
-  <!-- Global Leaderboard Modal -->
-  <div class="modal-bg" id="leaderboardModal">
-    <div class="modal-card" style="max-width:420px;width:92%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:15px;color:#fde047;">🏆 Топ астрономов</div>
-        <button class="q-btn" id="closeLeaderboardBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div id="leaderboardList" style="max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
-      <div id="leaderboardMyRank" style="font-size:11.5px;color:#7dd3fc;text-align:center;margin-top:8px;"></div>
-    </div>
-  </div>
-
-  <!-- Tech Changelog Modal -->
-  <div class="modal-bg" id="techLogModal">
-    <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div style="font-weight:900;color:#7dd3fc;">🔧 Технические обновления</div>
-        <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;">✕</button>
-      </div>
-      <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
-        <strong>v5.30.6</strong> — Обновлён список новинок в окне «Что нового в v5.30» и в разделе «Об игре» (убраны устаревшие пункты от v5.29).<br>
-        <strong>v5.30.5</strong> — Экваториальный трекинг EQ теперь продолжает вести телескоп за целью даже когда вы отошли на небо 1× (не сбивает прицел при выходе из окуляра или ноутбука).<br>
-        <strong>v5.30.4</strong> — Фотореалистичная МКС (двойные полотна солнечных батарей с сине-золотым отливом, решётчатая ферма, 6 радиаторов, модули со стыковками и «Союз») + полная синхронизация кадра без тряски.<br>
-        <strong>v5.30.3</strong> — Убран лишний белый шар из модели МКС, переработана детализация МКС (8 солнечных крыльев, белая ферма, модули и радиаторы как на реальном фото) и убрана тряска при сопровождении.<br>
-        <strong>v5.30.2</strong> — Снижена скорость пролёта МКС до комфортной для ручной ловли (~0.18°/с) и добавлен умный автозахват МКС в режиме EQ.<br>
-        <strong>v5.30.1</strong> — Исправлена съёмка фото в режиме ноутбука (<code>performCaptureShot</code> больше не блокируется состоянием кнопки окуляра).<br>
-        <strong>v5.30.0</strong> — Добавлены пролёт МКС и Комета C/2026 A1 с двойным хвостом; улучшены атмосферы Венеры/Юпитера/Нептуна, вращение облаков Юпитера и ледяные трещины Европы; в Атласе теперь показываются 2 последних фото с кнопкой «Посмотреть все»; исправлена плавная анимация меню без скругления в таблетку.<br>
-        <strong>v5.29.6</strong> — Устранён z-fighting (рваные пятна) на кольцах Сатурна при взгляде с ребра на большом увеличении (<code>logarithmicDepthBuffer</code> + <code>polygonOffset</code>).<br>
-        <strong>v5.29.5</strong> — Обновлён сброс кеша скриптов (<code>?v=5.29.5</code>) и исправлен сброс стартовой локации (<code>meadow</code>) при вайпе из админки.<br>
-        <strong>v5.29.4</strong> — Исправлена ошибка <code>Cannot access 'frag' before initialization</code> при отрисовке колец Сатурна.<br>
-        <strong>v5.29.3</strong> — Аккаунты администратора скрыты из общего топа; добавлена расширенная панель управления игроками в админке (очки, выдача/изъятие оптики, Атлас, уведомления, бан, вайп и глобальные объявления).<br>
-        <strong>v5.29.2</strong> — Устранена тряска и рывки при перетаскивании неба с включённым EQ-трекингом, добавлено аналитическое GLSL-сглаживание колец Сатурна без пикселизации на 6400× и плавная анимация сворачивания/открытия нижней панели управления.<br>
-        <strong>v5.29.1</strong> — Обновлена 3D-модель флагманского штатива <code>EQ-360° Pro</code> (белая экваториальная голова в стиле Sky-Watcher с синхронным поворотом вместе с телескопом, стальные ноги, зелёные кольца и противовесы) + живой звёздный фон загрузки с туманностями и падающими звёздами.<br>
-        <strong>v5.29.0</strong> — Добавлена система штативов <code>TRIPODS</code> (6 уровней, 3D-модели и привязка телескопов), свободное 360° вращение камеры/трубы по вертикали без gimbal lock для <code>tripod_omni360</code>, плавные spring-анимации интерфейса и возвращены полярные шапки Марса (исправлен <code>polygonOffset</code>).<br>
-        <strong>v5.28.2</strong> — Автонаводка GoTo больше не уводит телескоп в землю для объектов за горизонтом (в списке GoTo показывается значок <code>🌅 Alt°</code> и подсказка), расширен нижний порог EQ-трекинга.<br>
-        <strong>v5.28.1</strong> — Актуализированы разделы «История обновлений» и «Технические обновления» (перенесены крупные релизы v5.20–v5.28, добавлены пропущенные патчи).<br>
-        <strong>v5.28.0</strong> — Исправлена привязка к живому времени и реальному звёздному времени (GMST + 3D-орбиты Кеплера), возвращены mipmap-уровни и анизотропия 16× на кольца Сатурна (без «резьбы»), снижен порог свайпа на 3200×/6400×, EQ-трекинг перенесён до <code>camera.lookAt()</code> и ставится на паузу при касании, обновлено окно «Что нового».<br>
-        <strong>v5.27.0</strong> — Исправлены тени на кольцах Сатурна, добавлена полярная сплюснутость Сатурна и Юпитера, отключено дёрганье EQ на 6400× и внедрены IAU-полюса наклона для всех планет.<br>
-        <strong>v5.26.8</strong> — Уменьшена амплитуда атмосферной турбулентности в 5 раз на большом увеличении.<br>
-        <strong>v5.26.7</strong> — Добавлен компактный квадрат быстрого входа/выхода в телескоп (<code>👁️/🔭</code>) в правом нижнем углу при скрытом меню.<br>
-        <strong>v5.26.6</strong> — Увеличен видимый масштаб спутников для чёткости деталей на 1600×–2160×, улучшена дымка и каёмка Титана.<br>
-        <strong>v5.26.5</strong> — Добавлен <code>uHorizonFade</code> для Млечного Пути на орбите и усилено золотистое ядро Стрельца/Лебедя.<br>
-        <strong>v5.26.4</strong> — Убрана рваная кайма у 3D-звёзд, добавлена мягкая корона и тонкие дифракционные лучи.<br>
-        <strong>v5.26.3</strong> — Улучшена карта кратеров Луны (768×384) и трещины Европы.<br>
-        <strong>v5.26.2</strong> — В админку добавлена кнопка «⚡ Пропустить автонаводку (без рекламы)».<br>
-        <strong>v5.26.1</strong> — Исправлен шейдер звёзд (убраны планетарные фазы и тени на звёздах, добавлена конвективная грануляция).<br>
-        <strong>v5.25.1</strong> — Скрипты перенесены в корень без папки <code>js/</code> для удобной загрузки всех 7 файлов на GitHub с телефона.<br>
-        <strong>v5.24.6</strong> — Добавлен сброс кэша (<code>?v=...</code>) для всех JS-модулей в Telegram WebView.<br>
-        <strong>v5.24.5</strong> — Добавлен стартовый экран загрузки (5.8 сек с прогрессом инициализации неба и кнопкой «Пропустить»).<br>
-        <strong>v5.24.4</strong> — Добавлена кнопка сворачивания нижнего меню (<code>▼ Скрыть меню</code> / <code>▲ Меню</code>) как в режиме 1× неба, так и в окуляре телескопа.<br>
-        <strong>v5.24.3</strong> — Исправлен перенос телескопа в нужную сторону, съёмка кадра с 3D-ноутбука (через CMOS-матрицу), динамическое доведение GoTo по движущемуся небу и метаданные фото в искателе 8×50.<br>
-        <strong>v5.24.2</strong> — Исправлены баги 3D-моделей: ориентация Урана, М31, М42 и чёрной дыры при вращении неба, тест глубины Сатурна/Урана за горами и деревьями, круглые звёзды DSO на большом зуме, освещение в окуляре и кабель ноутбука.<br>
-        <strong>v5.24.1</strong> — Исправлен баг экрана ноутбука (<code>ASTRO-LINK</code> больше не мигает на нечётных кадрах при включённой CMOS-камере).<br>
-        <strong>v5.22.2</strong> — Исправлена критическая ошибка запуска (<code>buildEnvironment</code>).<br>
-        <strong>v5.22.1</strong> — Оптимизация FPS и чистота интерфейса: GPU-позиционирование подписей созвездий, исключение аллокаций цветов на кадре и 2× экономия рендера ноутбука.<br>
-        <strong>v5.19.33</strong> — Реалистичные 3D-модели и текстуры 512×256 для всех 19 спутников: атмосферное гало Титана, криовулканический шлейф Энцелада, экваториальный хребет Япета, кратер Стикни и 3D-рельеф Фобоса/Деймоса, лавовое озеро Локи на Ио, разломы Европы, Вальхалла на Каллисто, каньон на Хароне и гейзеры Тритона.<br>
-        <strong>v5.19.32</strong> — Реалистичный Титан (насыщенно-оранжевая атмосфера с тёмной полярной шапкой и полосами дымки, пропорциональный размер как в Stellarium) + точный угол наклона Сатурна.<br>
-        <strong>v5.19.31</strong> — Естественный тёпло-золотистый оттенок Сатурна и колец (ближе к реальности и Stellarium); кольца Урана скрыты в обычном окуляре и еле заметны (10%) только при включённой CMOS-камере.<br>
-        <strong>v5.19.30</strong> — Точное шейдерное отсечение задней половины колец Урана за диском планеты (как у Сатурна) + 192 сегмента геометрии колец.<br>
-        <strong>v5.19.29</strong> — Ультра-чёткие кольца Сатурна (текстура 4096px со сглаженными границами и анизотропией 8×, 256 сегментов геометрии и 96-сегментная сфера планеты).<br>
-        <strong>v5.19.28</strong> — Точное шейдерное отсечение задней половины колец Сатурна за диском планеты (не зависит от точности Z-буфера на мобильных GPU).<br>
-        <strong>v5.19.27</strong> — Чёткий контраст колец Сатурна на фоне диска планеты: затемнены щель Кассини, Энке и кольцо C, чтобы передняя дуга колец не сливалась со светлым экватором Сатурна.<br>
-        <strong>v5.19.26</strong> — Исправлен Z-буфер колец Сатурна и Урана на мобильных GPU: передняя половина кольца рисуется поверх диска без Z-файтинга, задняя скрывается за планетой.<br>
-        <strong>v5.19.25</strong> — Обновление ориентации Сатурна и Юпитера (<code>lookAt</code>) каждый кадр при движении по небу.<br>
-        <strong>v5.19.23</strong> — Сатурн (Ж. Меёс, гл. 45–46): добавлены Мимас, Тефия и Диона (все 7 крупных спутников), точная 3D-проекция орбит и реальный угол наклона колец (~6° в декабре 2026); в Млечном Пути убраны квадратные блоки пикселей и жёлто-коричневая дымка.<br>
-        <strong>v5.19.22</strong> — Исправлено просвечивание звёзд и Млечного Пути сквозь Луну и планеты: <code>sphereMat</code> переведён с <code>AdditiveBlending</code> на <code>NormalBlending</code> (теперь тёмная и светлая стороны Луны и всех планет полностью перекрывают фоновые звёзды).<br><br>
-        <strong>v5.19.21</strong> — Убрано размытое свечение (гало) вокруг звёзд при зуме: теперь в телескопе и на ноутбуке звёзды Млечного Пути выглядят как чёткие мелкие точечные крапочки без засвета.<br><br>
-        <strong>v5.19.20</strong> — Убран двойной поворот координат спутников (<code>grp.lookAt(0,0,0)</code> уже задаёт экранную плоскость, из-за мировых осей орбиты разворачивало на 50°). Теперь Ио, Европа, Ганимед и Каллисто выстраиваются строго в линию вдоль экватора Юпитера точно по эфемеридам Мееса и Stellarium Plus.<br><br>
-        <strong>v5.19.19</strong> — Внедрён точный алгоритм Жана Мееса (гл. 44) для спутников Юпитера (уравнения центра Земли и Юпитера, световое время, возмущения и наклон плоскости D_E) + эллиптические поправки для остальных планет и верный знак Восток/Запад (Ио и Ганимед справа, Европа и Каллисто слева — точно как в Stellarium Plus).<br><br>
-        <strong>v5.19.18</strong> — Исправлена реальная геометрия и ориентация орбит спутников (J2000 с учётом вектора к Земле и экранной плоскости Восток/Запад/Север/Юг — теперь соответствует Stellarium), а все 17 спутников получили реалистичный рельеф без «пузырьков» (FBM-кора, направленные кратеры, каньоны, ледяные трещины).<br><br>
-        <strong>v5.19.17</strong> — Увеличен видимый размер Луны на 1x (2.5×) для чёткой различимости фаз и кратеров невооружённым глазом при сохранении реального углового размера в телескопе и на ноутбуке.<br><br>
-        <strong>v5.19.16</strong> — Оптимизирован FPS неба и Млечного Пути на телефонах: 3-октавный шум с ранним отсечением вне полосы Млечного Пути (~4× меньше нагрузки на GPU) и оптимизация числа частиц <code>mwStarPoints</code>.<br><br>
-        <strong>v5.19.15</strong> — Реалистичная видимость глубокого космоса на 1x без телескопа: Андромеда (M31) и туманность Ориона (M42) больше не светятся детальными дисками на 1x (лишь едва заметное свечение), чёрная дыра скрыта на 1x и видна только в телескоп или на ноутбуке.<br><br>
-        <strong>v5.19.14</strong> — Добавлены широкоугольные обсерваторные окуляры 70mm, 80mm, 90mm, 100mm (от Tier 5: Астрограф 350+) и 110mm, 120mm, 130mm, 140mm, 150mm (от Tier 6: Добсон 600 / RC 800).<br><br>
-        <strong>v5.19.13</strong> — Исправлен чёрный экран в телескопе на мобильных GPU: убраны инвертированные <code>smoothstep(high, low)</code> в GLSL-шейдерах неба, Млечного Пути, M31 и M42 (дававшие 0 на Adreno/Mali), а <code>fieldStars</code> переведены на чёткую 2D-проекцию по граням куба с 4 уровнями масштаба (от 1x до 6400x) и точечными звёздами Млечного Пути.<br><br>
-        <strong>v5.19.12</strong> — В шейдер неба добавлено многомасштабное процедурное звёздное поле высокого разрешения (<code>fieldStars</code>) для телескопа и ноутбука: при увеличении <code>FOV &lt; 25°</code> чёрный фон заполняется десятками чётких точечных звёзд (особенно густо в полосе Млечного Пути), так что в окуляре и на ноутбуке больше никогда не бывает пустого чёрного экрана.<br>
-        <strong>v5.19.11</strong> — Найдена и исправлена настоящая причина гигантских коричневых кругов в телескопе: <code>uFov</code>, <code>starMat.size</code> и <code>mwStarMat.size</code> не обновлялись в основном цикле <code>animate3D()</code> в режиме телескопа (поэтому при <code>0.5°</code> звёзды Млечного Пути раздувало до 500+ пикселей). Добавлена точная функция <code>applyFovStarSizing(fovDeg)</code> на каждый кадр — теперь на любом увеличении (от <code>1×</code> до <code>6400×</code>) все 28 000 звёзд остаются мелкими чёткими точками.<br>
-        <strong>v5.19.10</strong> — При взгляде в телескоп (<code>FOV &lt; 18°</code>) размытое шейдерное свечение Млечного Пути полностью растворяется (исчезли жёлто-коричневые волны в окуляре), а сам Млечный Путь увеличен до <strong>28 000</strong> мелких точечных 3D-звёзд, чтобы при любом увеличении он распадался на чёткие отдельные звёздочки.<br>
-        <strong>v5.19.9</strong> — Переработан Млечный Путь под реальное астрофото: диагональный наклон через всё небо, яркое золотисто-кремовое ядро Стрельца, ветвистый тёмный Великий Провал, 12 000+ реальных звёзд полосы Млечного Пути (с учётом затенения пылевыми рукавами) и звёздная зернистость в облаках.<br>
-        <strong>v5.19.8</strong> — Во вкладке «Атлас» теперь всегда отображаются живые координаты <code>Az / Alt</code> для каждой планеты (даже уже открытой), добавлена кнопка «📍 В компас» для закрепления любой цели в верхней плашке наведения.<br>
-        <strong>v5.19.7</strong> — Переработан шейдер туманности Ориона (M42 + M43) под эталонный снимок Hubble: убраны резкие чёрные рваные пятна и пересвет ядра, добавлены левое бирюзово-голубое крыло, розовая чаша H-alpha внизу, медно-оранжевые облака справа, мягкая тёмная перемычка к M43 и плавное затухание краёв с дизерингом.<br>
-        <strong>v5.19.6</strong> — Сбалансированы цвета Андромеды (M31): убрана излишняя золотистость, ядро сделано естественно кремово-белым, пылевые полосы — сдержанно-коричневыми, а внешние рукава — заметно более голубовато-фиолетовыми с правильным наклоном как на референсном астрофото.<br>
-        <strong>v5.19.5</strong> — Переработан шейдер галактики Андромеды (M31) под реальное астрофото: компактное яркое ядро, тёплые золотисто-медные пылевые рукава с глубоким поглощением, сине-фиолетовые внешние спирали с H-II узлами, точная композиция спутников M32/M110 и естественное разноцветное звёздное поле вокруг галактики без прямоугольной рамки.<br>
-        <strong>v5.19.4</strong> — Убран ступенчатый серый контур вокруг галактики Андромеды (M31) и её спутников M32/M110: рендер-буфер ноутбука <code>laptopRT</code> переведён на <code>HalfFloatType</code> (при поддержке WebGL2) против 8-битного гамма-бандинга, а внешний край шейдера M31 получил плавное кубическое затухание и дизеринг.<br>
-        <strong>v5.19.3</strong> — Камера в режиме «Смотреть в ноутбук» отодвинута на комфортную дистанцию (весь ноутбук с рамкой и клавиатурой помещается в портретный экран); стартовый FOV экрана ноутбука ограничен минимум <code>0.85°</code> (чтобы при <code>1mm/6400×</code> не упираться в сплошную стену Луны/Юпитера), а диапазон зума на экране расширен до <code>0.5×–40.0×</code>.<br>
-        <strong>v5.19.2</strong> — Исправлен режим «Смотреть в ноутбук»: 1) <code>updateScopeHUD()</code> больше не сбрасывает камеру в <code>(0,0,0)</code> и <code>FOV 58°</code> при движении ползунка зума; 2) переключение <code>📹 CMOS</code> прямо из ноутбука больше не сбивает камеру анимацией окуляра; 3) диапазон зума на экране расширен до <code>0.1×–12.0×</code>, убран двойной тонемаппинг экрана ноутбука и восстановлен <code>uFov</code> неба после рендера <code>laptopRT</code>.<br>
-        <strong>v5.19.1</strong> — Обновлён список изменений в окне «Что нового» и в разделе «Об игре» (добавлены релизы v5.17–v5.19); окно «Что нового» теперь привязано к отдельному флагу <code>WHATS_NEW_VERSION</code> и не всплывает на обычных патчах.<br>
-        <strong>v5.19</strong> — Добавлен режим <strong>«💻 Смотреть в ноутбук»</strong>: камера подъезжает прямо к экрану 3D-ноутбука, изображение на экране по умолчанию стало ближе (<code>1.6×</code>, буфер <code>768×480</code>), а прямо под экраном доступен независимый зум сближения на экране ноутбука (<code>0.5×–12.0×</code> без смены окуляра телескопа), съёмка кадра и переключение видео-окуляра.<br>
-        <strong>v5.18</strong> — 1) Полностью убран спрайтовый контур/ореол у транзитных теней на Юпитере — тень от спутников теперь проецируется прямо в шейдере планеты по реальному 3D-вектору Солнца (92% чёрная умбра с мягкой полутенью без каёмки); 2) все 17 спутников планет и карликовых планет получили детализированные процедурные карты поверхности + bump-рельеф + 20× микротекстуру и увеличенную геометрию <code>48×36</code> (Ио с вулканами, Европа с трещинами, Ганимед, Каллисто, Энцелад с тигровыми полосами, Титан, двухцветный Япет, Тритон, Харон с пятном Мордор, Фобос и Деймос); убран Z-файтинг спутников на 6400×; 3) орбиты спутников привязаны к реальным долготам J2000 и геоцентрическому углу планеты для движения в реальном времени.<br>
-        <strong>v5.17.2</strong> — Улучшена транзитная тень спутников Юпитера: плотное угольно-чёрное ядро (96%) с узкой полутенью без широкого ореола, плюс увеличена детализация 3D-сфер спутников (28×24).<br>
-        <strong>v5.17.1</strong> — Исправлен баг при нажатии «Смотреть в телескоп» с купленным автофокусом (<code>ReferenceError: activeEpId is not defined</code> → заменено на <code>equippedEp</code> и <code>equippedBarlow</code>).<br>
-        <strong>v5.17</strong> — 1) При купленном автофокусе (EAF) скрыт ручной ползунок «Фокус», а сама автофокусировка теперь плавно работает 2 секунды из расфокуса до 100% резкости; 2) столик с 3D-ноутбуком поднят выше (<code>tblY=0.88</code>) и сдвинут ближе к телескопу (<code>tblX=-0.78, tblZ=0.16</code>) — экран ноутбука теперь отлично виден в одном кадре с телескопом над кнопками; 3) исправлен порядок полудуг кольца Урана.<br>
-        <strong>v5.16.11</strong> — Убран Z-fighting на кольцах Сатурна и Урана (рваные треугольники на мобильном 16-битном Z-буфере): сфера и полудуги колец переведены в единую прозрачную очередь (<code>transparent: true, depthTest: false</code>) со строгим порядком <code>renderOrder: -2 / 0 / +2</code>.<br>
-        <strong>v5.16.10</strong> — Сглажены края колец Сатурна на диске планеты: убран жёсткий порог <code>alphaTest: 0.14</code> (дававший пиксельные зубцы), добавлено плавное затухание границ и фильтрация <code>anisotropy: 8</code>, сетка кольца увеличена до 128×6.<br>
-        <strong>v5.16.9</strong> — Окончательно исправлены кольца Сатурна и Урана через аппаратный Z-буфер (<code>depthWrite: true</code> на шаре планеты, <code>depthTest: true</code> на едином 360°-кольце) — передняя часть кольца всегда перед планетой, задняя всегда за планетой.<br>
-        <strong>v5.16.8</strong> — Исправлен бейдж версии в шапке (<code>#appVersionBadge</code> теперь синхронизируется с <code>APP_VERSION</code> сразу при запуске игры, а не только при редком событии).<br>
-        <strong>v5.16.7</strong> — Возвращены белые полярные шапки Марса (<code>renderOrder = 1</code>, радиус <code>1.012R</code>, увеличенный охват полюсов поверх 8K-текстуры).<br>
-        <strong>v5.16.6</strong> — Ночная сторона всех планет и спутников теперь полностью сливается с фоном неба: обнулён пепельный свет (<code>indirectDiffuse = 0</code>) и <code>emissive</code> на теневой стороне, а планеты с окклюдером переведены на <code>AdditiveBlending</code> — ночная сторона не даёт серого или чёрного круга поверх фона, но по-прежнему перекрывает звёзды.<br>
-        <strong>v5.16.5</strong> — Исправлен порядок отрисовки полудуг колец Сатурна и Урана: передняя полудуга теперь рисуется с <code>renderOrder = 2</code> поверх диска планеты, а задняя с <code>renderOrder = -2</code> за планетой.<br>
-        <strong>v5.16.4</strong> — Исправлен пересвет планет и артефакты теней спутников после v5.16.3: 1) снижена пиковая яркость солнечного диффуза (<code>0.78*NdotL + 0.14</code> вместо 1.38) и пепельный свет (<code>0.010</code>) — вернулись сочные полосы Юпитера, цвет Урана/Нептуна, рельеф Плутона и глубокая тень ночной стороны; 2) убраны серые пятна-тени спутников с диска Урана (транзитные тени оставлены только для Юпитера).<br>
-        <strong>v5.16.3</strong> — Исправлены странные тени на планетах и спутниках (даже без телескопа/снимка): 1) все планеты, Луна, карликовые планеты, кольца Сатурна и спутники полностью изолированы от наземного освещения (<code>hemiLight</code> и <code>moonDirLight</code> больше не дают двойную тень и голубую подсветку сверху); 2) каждая планета и её спутники теперь в реальном времени получают свой точный вектор Солнца по фазе, независимо от того, на что наведён телескоп; 3) спутники (<code>PLANET_MOONS</code>) получили реальную фазовую тень вместо 55%-самосвечения, а транзитная тень на диске планеты переведена на <code>depthTest: true</code>.<br>
-        <strong>v5.16.2</strong> — Исправлена критическая ошибка запуска (<code>ReferenceError: focZ is not defined</code> в <code>build3DTelescopeModel()</code> при купленном автофокусе EAF); мотор EAF теперь корректно крепится к ручке фокусера на ньютонах и рефракторах.<br>
-        <strong>v5.16.1</strong> — Исправлены найденные баги в коде: 1) в <code>build3DTelescopeModel()</code> возвращена привязка <code>scopeGroundLight</code> и <code>warmRimLight</code> после пересборки 3D-телескопа (подсветка больше не пропадает при смене оптики); 2) добавлена корректная 3D-геометрия для Tier 6 телескопов <strong>Dobson 600</strong> (база Добсона, боковой фокусёр, паук вторичного зеркала) и <strong>RC 800 Pro</strong> (открытая труба с пауком и карбоновый корпус); 3) исправлен сдвиг фокуса для 7x и 10x Барлоу и унифицирован расчёт автофокуса; 4) автофокус (EAF) теперь сразу срабатывает при завершении GoTo и при пропуске GoTo за рекламу.<br>
-        <strong>v5.15.2</strong> — Подключён боевой рекламный блок Adsgram (<code>64685</code>) для всех игроков.<br>
-        <strong>v5.15.1</strong> — Лимит Rewarded-рекламы Adsgram: максимум 5 просмотров в день (сброс в полночь) и общая перезарядка 5 минут между рекламами.<br>
-        <strong>v5.14.1</strong> — Реалистичные 360° горы и ночной город: в горах убраны низкополигональные конусы с «колпаками» — сделан единый 360° альпийский рельеф (96×96 с гребнями и вершинным градиентом от сланца к снегу), дальнее 360°-кольцо скалистых пиков и обсерватория с основанием и щелью купола; в городе сделана полноценная 360°-терраса с перилами по всем 4 сторонам, светящаяся сетка ночных улиц и 56 разновысотных небоскрёбов вокруг с тремя типами светящихся окон и красными маячками.<br>
-        <strong>v5.13.6</strong> — Фотореализм M42, M31 и Млечного Пути + фикс коллизии телескопа со столом: туманность Ориона (M42 + M43) переведена на бесконечный GPU-шейдер (золотисто-бирюзовая Трапеция, «рыбий рот», медно-малиновые волокнистые крылья H-α); у Андромеды (M31) уменьшен пересвет ядра и добавлено физическое тёпло-коричневое пылевое поглощение; усилен контраст ядра и 3600 звёзд Млечного Пути; столик с ноутбуком отодвинут за радиус разворота трубы (<code>tblX=-1.28, tblZ=0.62</code>) и откалибрована длина крупных труб — телескоп больше не врезается в стол при 360°-наведении.<br>
-        <strong>v5.13.5</strong> — Исправлена пикселизация Млечного Пути в телескопе и на экране 3D-ноутбука: убраны воксельные <code>floor()</code>-микрозвёзды в шейдере неба, добавлено плавное сглаживание высокочастотного шума по <code>uFov</code> (без квадратов fp16 при большом увеличении), масштаб точечных звёзд адаптирован под FOV окуляра, а разрешение live-экрана ноутбука повышено до 512×320.<br>
-        <strong>v5.13.4</strong> — «16K»-апгрейд Млечного Пути и Андромеды (M31): 5-октавный GPU-шейдер неба с доменным искривлением пылевых рукавов Великого Провала, H-II узлами и отдельной полосой из 2400 звёзд Млечного Пути; Андромеда переведена на процедурный GPU-шейдер бесконечного разрешения без пикселизации и круглых пятен — с логарифмическими рукавами, волокнистой пылью, H-II регионами, микрозернистостью звёзд и спутниками M32/M110.<br>
-        <strong>v5.13.3</strong> — На все карликовые планеты (Церера, Хаумеа, Макемаке, Эрида) подключён GPU-шейдер как у Луны: тайловые микрократеры, рельефный bumpScale, подсветка валов у терминатора и правильная ориентация лицом к Земле.<br>
-        <strong>v5.13.2</strong> — Убран старый зажим ±88° в расчёте координат <code>getObjectCoords()</code> — теперь Церера, Хаумеа, Макемаке и Эрида действительно находятся по всему 360° небу (в том числе за спиной), а азимут в HUD аккуратно считается в -180°..+180°.<br>
-        <strong>v5.13.1</strong> — Полностью переработаны 2K-модели карликовых планет (кроме Плутона): кратерная Церера с белыми пятнами Оккатора, вытянутая ледяная Хаумеа с 2 спутниками (Хииака и Намака), терракотовый Макемаке, ледяная Эрида с тёмными разломами и правильное 3/4-освещение фаз.<br>
-        <strong>v5.12.1</strong> — Закрыта дыра доступа к админ-меню: убрано автоматическое <code>return true</code> при отсутствии данных Telegram — теперь админка доступна строго для @agentikss (и локального превью в Acode).<br>
-        <strong>v5.11.2</strong> — Улучшен шейдер Млечного Пути (3-октавный шум звёздных облаков и более выраженный Великий Провал), доработана фотореалистичность M31 (тонкие пылевые дуги и звёздная зернистость) и M42 (волокнистые дуги газа), а Чёрная дыра дополнительно уменьшена для масштаба 1000x–5000x.<br>
-        <strong>v5.11.1</strong> — Убрано лишнее яркое свечение (ореол) вокруг Сатурна и планет на малых увеличениях (12x–60x) — теперь в окуляре виден чёткий диск без засветки, как в реальном F30070M.<br>
-        <strong>v5.9.2</strong> — Переработаны 1024px-текстуры туманности Ориона (M42 + M43, «рыбий рот», Трапеция) и галактики Андромеды (M31 со спиральными рукавами, пылевыми полосами и спутниками M32/M110); чёрная дыра уменьшена и отдалена вглубь космоса для масштаба 1000x.<br>
-        <strong>v5.9.1</strong> — Убран резкий рывок камеры (головы) в небо при завершении автонаводки GoTo — камера остаётся на месте.<br>
-        <strong>v5.8.1</strong> — Перенесён рендер живого экрана 3D-ноутбука из обработчика кнопки снимка в основной цикл animate3D().<br>
-        <strong>v5.7.1</strong> — Исправлена критическая ошибка запуска (кнопка «Тех. обновления» вызывала TypeError до отрисовки вкладки «Об игре»).<br>
-        <strong>v5.6.4</strong> — Поменяны местами передняя и задняя полудуги колец Урана (яркая белая нить кольца проходит спереди по фиолетово-розовой части диска).<br>
-        <strong>v5.6.3</strong> — Переведены сферы Сатурна и Урана в прозрачную очередь рендера (transparent + NormalBlending) для строгого порядка слоёв.<br>
-        <strong>v5.6.2</strong> — Поменяны местами передняя и задняя полудуги колец Сатурна: нижняя дуга спереди, верхняя за полюсом.<br>
-        <strong>v5.6.1</strong> — Кольца Сатурна и Урана разделены на две полудуги без зависимости от глубины Z-буфера.<br>
-        <strong>v5.3.4</strong> — Правки колец Урана, увеличен размер Плутона и перерисовано крупное 4K-сердце Томбо + область Ктулху.<br>
-        <strong>v5.3.3</strong> — Реальные цвета спутников Юпитера и их тень на диске при транзите, 4K-текстура Плутона (New Horizons), бирюзово-фиолетовый Уран с овальными кольцами.<br>
-        <strong>v5.3.2</strong> — Переработаны туманность Ориона M42 и галактика Андромеды M31, усилены зумы на малых планетах.<br>
-        <strong>v5.3.1</strong> — Откалиброваны угловые размеры далёких планет и масштаб окуляра.<br>
-        <strong>v5.1.1</strong> — Доработана плавность слежения и стабильность сборки.<br>
-        <strong>v4.8</strong> — Исправлен критический баг при нажатии «Смотреть в телескоп» (ReferenceError: scope is not defined в updateScopeHUD).<br>
-        <strong>v4.2</strong> — Исправлены кольца Сатурна (задняя часть больше не врезается в край диска).<br>
-        <strong>v3.10</strong> — Убран Z-fighting (тёмные треугольники) на поверхности Луны и планет.<br>
-        <strong>v3.1</strong> — Исправлена критическая ошибка запуска (TDZ ReferenceError при наведении на объект при старте).
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script src="data_astro.js?v=5.31.1" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:data_astro.js';}"></script>
-  <script src="sky_env.js?v=5.31.1" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:sky_env.js';}"></script>
-  <script src="textures_rig.js?v=5.31.1" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:textures_rig.js';}"></script>
-  <script src="celestial.js?v=5.31.1" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:celestial.js';}"></script>
-  <script src="ui.js?v=5.31.1" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:ui.js';}"></script>
-  <script src="engine.js?v=5.31.1" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:engine.js';}"></script>
 </body>
 </html>

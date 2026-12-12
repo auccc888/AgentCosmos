@@ -2,10 +2,12 @@
     if (tg) {
       tg.ready();
       tg.expand();
+      if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+      if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.31.1';
-    const LAST_UPDATED_AT = '12.12.2026 10:35';
+    const APP_VERSION = '5.31.19';
+    const LAST_UPDATED_AT = '12.12.2026 13:02';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:
@@ -150,9 +152,15 @@
         desc: { ru: 'D=600мм • F=3000мм • Сверхсветосильный рефлектор для Эриды и глубокого космоса', ua: 'D=600мм • F=3000мм • Надсвітлосильний рефлектор для Еріди', en: 'D=600mm • F=3000mm • Massive light-bucket for Eris & deep sky' } },
       { id: 'rc800', aperture: 800, focal: 6400, cost: 115000, tier: 6,
         name: { ru: 'Ричи-Кретьен 800/6400 Pro', ua: 'Річі-Кретьєн 800/6400 Pro', en: 'Ritchey-Chretien 800/6400 Pro' },
-        desc: { ru: 'D=800мм • F=6400мм • Флагманский телескоп профессиональной обсерватории', ua: 'D=800мм • F=6400мм • Флагманський телескоп обсерваторії', en: 'D=800mm • F=6400mm • Flagship observatory-class flagship' } }
+        desc: { ru: 'D=800мм • F=6400мм • Флагманский телескоп профессиональной обсерватории', ua: 'D=800мм • F=6400мм • Флагманський телескоп обсерваторії', en: 'D=800mm • F=6400mm • Flagship observatory-class flagship' } },
+      { id: 'admin_hyper', aperture: 4000, focal: 30000, cost: 0, tier: 6, adminOnly: true,
+        name: { ru: 'Гипер-телескоп ELT 4000/30000 [Admin]', ua: 'Гіпер-телескоп ELT 4000/30000 [Admin]', en: 'ELT 4000/30000 Hyper-Scope [Admin]' },
+        desc: { ru: 'D=4000мм • F=30000мм • Экстремальный зум >50 000x (только для владельца)', ua: 'D=4000мм • F=30000мм • Екстремальний зум >50 000x (тільки для власника)', en: 'D=4000mm • F=30000mm • Extreme >50,000x zoom (Owner only)' } }
     ];
     const EYEPIECES = [
+      { id: 'ep300', focal: 300, cost: 0, label: '300mm', fovMult: 10.5, minTier: 6, adminOnly: true },
+      { id: 'ep250', focal: 250, cost: 0, label: '250mm', fovMult: 8.8, minTier: 6, adminOnly: true },
+      { id: 'ep200', focal: 200, cost: 0, label: '200mm', fovMult: 7.2, minTier: 6, adminOnly: true },
       { id: 'ep150', focal: 150, cost: 2300, label: '150mm', fovMult: 5.5, minTier: 6 },
       { id: 'ep140', focal: 140, cost: 1950, label: '140mm', fovMult: 5.1, minTier: 6 },
       { id: 'ep130', focal: 130, cost: 1650, label: '130mm', fovMult: 4.8, minTier: 6 },
@@ -197,7 +205,7 @@
         desc: { ru: 'Альпийское плато, чистейший Млечный Путь и +25% ✨', ua: 'Альпійське плато, чистий Чумацький Шлях і +25% ✨', en: 'Alpine Bortle-1 sky with +25% ✨ bonus' } },
       { id: 'orbit', cost: 12000, bonus: 1.60, skyTint: 0x000105, fogDensity: 0.0,
         name: { ru: 'Орбита «Джеймс Уэбб»', ua: 'Орбіта «Джеймс Вебб»', en: 'JWST Orbit' },
-        desc: { ru: 'Космос над Землёй, золотые зеркала JWST, без атмосферы и +60% ✨', ua: 'Космос над Землею, золоті дзеркала JWST і +60% ✨', en: 'Deep space above Earth, JWST gold mirrors, +60% ✨' } }
+        desc: { ru: 'Точка Лагранжа L2 (1.5 млн км от Земли), без атмосферы и +60% ✨', ua: 'Точка Лагранжа L2 (1.5 млн км від Землі), без атмосфери і +60% ✨', en: 'Sun–Earth L2 point (1.5M km away), zero atmosphere & +60% ✨' } }
     ];
 
     const RARE_EVENTS_TEMPLATES = [
@@ -239,6 +247,9 @@
       { id: 'neptune', ra: 356.0, dec: -3.03, az: -42, alt: 58, reqTier: 4, idealFocus: 83, reward: 620, color: 0x3b82f6, radius: 0.0075,
         name: { ru: 'Нептун', ua: 'Нептун', en: 'Neptune' },
         fact: { ru: 'Самая далёкая крупная планета с глубоким синим цветом и штормами.', ua: 'Найдальша велика планета з глибоким синім кольором і штормами.', en: 'Deep-blue ice giant with supersonic winds.' } },
+      { id: 'earth_l2', isL2Only: true, az: 0, alt: 0, reqTier: 1, idealFocus: 72, reward: 400, color: 0x38bdf8, radius: 0.04,
+        name: { ru: '🌍 Земля (вид с L2)', ua: '🌍 Земля (вид з L2)', en: '🌍 Earth (from L2)' },
+        fact: { ru: 'Родная планета в 1.5 млн км от телескопа «Джеймс Уэбб» в точке Лагранжа L2.', ua: 'Рідна планета за 1.5 млн км від телескопа «Джеймс Вебб» у точці L2.', en: 'Home planet seen from JWST 1.5 million km away at Lagrange point L2.' } },
       { id: 'iss', isISS: true, ra: 45.0, dec: 28.0, az: 20, alt: 42, reqTier: 2, idealFocus: 62, reward: 350, color: 0xfef08a, radius: 0.015,
         name: { ru: 'МКС (ISS)', ua: 'МКС (ISS)', en: 'ISS Space Station' },
         fact: { ru: 'Международная космическая станция на высоте ~420 км — на большом увеличении видны солнечные батареи.', ua: 'Міжнародна космічна станція на висоті ~420 км.', en: 'International Space Station orbiting at ~420 km with visible solar arrays.' } },
@@ -629,6 +640,38 @@
       );
       return { eqToHor4: m4, horToEq3 };
     }
+    function getL2EarthMoonState(nowMs) {
+      const t = nowMs || window._frameNowMs || Date.now();
+      const sol = getSolarState();
+      const earthAz = wrapAz(sol.az + 3.4);
+      const earthAlt = sol.alt + 1.9;
+      const mAng = t * 0.000016;
+      const eAzR = earthAz * Math.PI / 180;
+      const eAltR = earthAlt * Math.PI / 180;
+      const dist = 145;
+      const ex = dist * Math.cos(eAltR) * Math.sin(eAzR);
+      const ey = dist * Math.sin(eAltR);
+      const ez = -dist * Math.cos(eAltR) * Math.cos(eAzR);
+      // Tangent basis around Earth direction (right, up, forward)
+      const rx = Math.cos(eAzR), ry = 0, rz = Math.sin(eAzR);
+      const ux = -Math.sin(eAltR) * Math.sin(eAzR), uy = Math.cos(eAltR), uz = Math.sin(eAltR) * Math.cos(eAzR);
+      const fx = Math.cos(eAltR) * Math.sin(eAzR), fy = Math.sin(eAltR), fz = -Math.cos(eAltR) * Math.cos(eAzR);
+      const ox = Math.cos(mAng) * 11.5, oy = Math.sin(mAng) * 2.4, oz = Math.sin(mAng) * 4.2;
+      const lx = rx * ox + ux * oy + fx * oz;
+      const ly = ry * ox + uy * oy + fy * oz;
+      const lz = rz * ox + uz * oy + fz * oz;
+      const mx = ex + lx, my = ey + ly, mz = ez + lz;
+      const mLen = Math.hypot(mx, my, mz) || 1;
+      const moonAz = wrapAz(Math.atan2(mx, -mz) * 180 / Math.PI);
+      const moonAlt = Math.asin(Math.max(-1, Math.min(1, my / mLen))) * 180 / Math.PI;
+      return {
+        mAng,
+        earth: { az: earthAz, alt: earthAlt },
+        moon: { az: moonAz, alt: moonAlt },
+        earthVec: { x: ex, y: ey, z: ez },
+        moonLocal: { x: lx, y: ly, z: lz }
+      };
+    }
     function getObjectCoords(obj) {
       if (obj && obj.isRareEvent) {
         const dt = (Date.now() - obj.startMs) / 1000;
@@ -640,13 +683,19 @@
       if (!obj) return { az: 0, alt: 30 };
       if (obj.id === 'sun') return getSolarState();
       if (obj.id === 'iss') {
-        const cyc = ((window._frameNowMs || Date.now()) % 480000) / 480000;
-        const az = wrapAz(-45 + cyc * 90);
-        const alt = 24 + Math.sin(cyc * Math.PI) * 42;
+        const cyc = ((window._frameNowMs || Date.now()) % 140000) / 140000;
+        const az = wrapAz(-65 + cyc * 130);
+        const alt = 18 + Math.sin(cyc * Math.PI) * 52;
         return { az, alt };
       }
       const dDaysNow = (getEffectiveNowMs() - J2000_UTC_MS) / 86400000.0;
+      if (obj.id === 'earth_l2') {
+        return getL2EarthMoonState().earth;
+      }
       if (obj.id === 'moon') {
+        if (typeof getLocation === 'function' && getLocation().id === 'orbit') {
+          return getL2EarthMoonState().moon;
+        }
         const mRD = getRealMoonRaDec(dDaysNow);
         return raDecToAzAlt(mRD.ra, mRD.dec, getCurrentLSTDeg(), OBSERVER_LAT_DEG);
       }
@@ -970,7 +1019,14 @@
     }
 
 
-    function getScope() { return TELESCOPES.find(s => s.id === equippedScope) || TELESCOPES[0]; }
+    function getScope() {
+      const sc = TELESCOPES.find(s => s.id === equippedScope);
+      if (sc && (!sc.adminOnly || isOwnerAdmin())) return sc;
+      return TELESCOPES[0];
+    }
+    function getMinScopeFov() {
+      return getScope().adminOnly ? 0.00012 : 0.0055;
+    }
     function getTripod() { return TRIPODS.find(t => t.id === equippedTripod) || TRIPODS[0]; }
     function getMaxTripodTier() { return ownedTripods.reduce((mx, tid) => Math.max(mx, (TRIPODS.find(t => t.id === tid) || {}).tier || 1), 1); }
     function clampScopeAlt(altDeg) {
@@ -978,9 +1034,14 @@
       if (tr.full360) return ((altDeg % 360) + 360) % 360;
       return Math.max(tr.minAlt, Math.min(tr.maxAlt, altDeg));
     }
-    function getEp() { return EYEPIECES.find(e => e.id === equippedEp) || EYEPIECES[0]; }
+    function getEp() {
+      const ep = EYEPIECES.find(e => e.id === equippedEp);
+      if (ep && (!ep.adminOnly || isOwnerAdmin())) return ep;
+      return EYEPIECES.find(e => e.id === 'ep25') || EYEPIECES[0];
+    }
 
     function getMaxUsefulMag(sc = getScope(), locId = equippedLocation) {
+      if (sc.adminOnly) return 1000000;
       const baseMult = sc.tier <= 1 ? 1.5 : sc.tier === 2 ? 1.8 : 2.0;
       const locMult = locId === 'orbit' ? 1.35 : locId === 'mountain' ? 1.1 : locId === 'balcony' ? 0.85 : 1.0;
       return Math.round(sc.aperture * baseMult * locMult);

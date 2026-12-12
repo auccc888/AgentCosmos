@@ -4,7 +4,7 @@
       const isFinder = !nakedEyeMode && finderMode;
       const mag = nakedEyeMode ? 1 : isFinder ? 8 : getMagnification();
       const rawFov = isFinder ? 6.5 : (52 / mag);
-      const fov = nakedEyeMode ? '58.0' : (rawFov < 0.1 ? rawFov.toFixed(3) : rawFov.toFixed(1));
+      const fov = nakedEyeMode ? '58.0' : (rawFov < 0.01 ? rawFov.toFixed(4) : rawFov < 0.1 ? rawFov.toFixed(3) : rawFov.toFixed(1));
 
       if (!nakedEyeMode) {
         camAz = scopeAz;
@@ -18,7 +18,7 @@
       }
       const targetFov = (nakedEyeMode && laptopViewMode)
         ? 42
-        : (nakedEyeMode ? 58 : isFinder ? 8.5 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag))));
+        : (nakedEyeMode ? 58 : isFinder ? 8.5 : Math.max(getMinScopeFov(), Math.min(48, 82 / Math.max(1, mag))));
       if (!window._fovAnimActive) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
@@ -30,6 +30,7 @@
       Object.values(celestialMeshes).forEach(grp => {
         const oRef = grp.userData && grp.userData.objRef;
         const isDso = oRef && (oRef.isGalaxy || oRef.isNebula || oRef.isBlackHole);
+        const isClus = oRef && oRef.isCluster;
         const glintSp = grp.userData && grp.userData.glintSprite;
         if (oRef && oRef.id === 'moon') {
           grp.scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
@@ -37,6 +38,21 @@
         if (isDso) {
           grp.children.forEach(ch => {
             if (ch !== glintSp) ch.visible = !nakedEyeMode;
+          });
+        } else if (isClus) {
+          let sisterIdx = 0;
+          grp.children.forEach(ch => {
+            if (ch === glintSp) return;
+            if (oRef.clusterType === 'pleiades' && ch.userData && ch.userData.isPleiadesSister) {
+              const showAt1x = sisterIdx < 7;
+              ch.visible = !nakedEyeMode || showAt1x;
+              const bs = ch.userData.baseScale || 0.44;
+              const sc = nakedEyeMode ? bs * 0.52 : bs;
+              ch.scale.set(sc, sc, 1);
+              sisterIdx++;
+            } else {
+              ch.visible = !nakedEyeMode;
+            }
           });
         }
         if (glintSp) {
@@ -53,6 +69,12 @@
             glintSp.material.opacity = 0.22;
             glintSp.scale.set(0.75, 0.75, 1);
             glintSp.visible = true;
+          } else if (nakedEyeMode && isClus) {
+            const op = oRef.clusterType === 'pleiades' ? 0.0 : 0.20;
+            glintSp.userData.targetOpacity = op;
+            glintSp.material.opacity = op;
+            glintSp.scale.set(0.72, 0.72, 1);
+            glintSp.visible = op > 0.01;
           } else {
             glintSp.userData.targetOpacity = glintAlpha;
             glintSp.material.opacity = glintAlpha;
@@ -463,7 +485,7 @@
           window._3dSwapViewing = false;
           if (!wasNaked && mask) mask.classList.remove('naked-eye');
           const mag = getMagnification();
-          const backFov = wasNaked ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
+          const backFov = wasNaked ? 58 : Math.max(getMinScopeFov(), Math.min(48, 82 / Math.max(1, mag)));
           if (!wasNaked) {
             animateEyeTransition(camera.fov, backFov, new THREE.Vector3(0, 0, 0));
           }
@@ -480,7 +502,7 @@
     function renderEyepieceBar() {
       const bar = document.getElementById('eyepieceBar');
       const curTier = getScope().tier || 1;
-      bar.innerHTML = EYEPIECES.filter(e => !e.isBarlow && !e.isFilter && !e.isGear).map(ep => {
+      bar.innerHTML = EYEPIECES.filter(e => !e.isBarlow && !e.isFilter && !e.isGear && (!e.adminOnly || isOwnerAdmin())).map(ep => {
         const owned = ownedOptics.includes(ep.id);
         const tierOk = curTier >= (ep.minTier || 1);
         const active = equippedEp === ep.id && tierOk;
@@ -559,11 +581,11 @@
         return `<div class="card item-row" style="${border}"><div><div style="font-weight:800;font-size:13px;">🦾 ${tr.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${tr.desc[currentLang]}</div></div>${btn}</div>`;
       }).join('');
 
-      const scHtml = TELESCOPES.map(s => {
+      const scHtml = TELESCOPES.filter(s => !s.adminOnly || isOwnerAdmin()).map(s => {
         const owned = ownedScopes.includes(s.id);
         const eq = equippedScope === s.id;
         const reqTripod = TRIPODS.find(t => t.tier === s.tier) || TRIPODS[0];
-        const tripodOk = maxTripodTier >= s.tier;
+        const tripodOk = s.adminOnly || maxTripodTier >= s.tier;
         const btn = eq
           ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Equipped' : 'Выбрано'}</button>`
           : owned
@@ -572,11 +594,12 @@
               ? `<button class="buy-btn" disabled>🔒 Штатив T${s.tier}</button>`
               : `<button class="buy-btn" data-buyscope="${s.id}" ${points < s.cost ? 'disabled' : ''}>${s.cost.toLocaleString('ru-RU')} ✨</button>`;
         const reqNote = (!owned && !tripodOk) ? `<div style="font-size:10.5px;color:#fca5a5;margin-top:3px;">🔒 Требуется: ${reqTripod.name[currentLang]}</div>` : '';
-        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div>${reqNote}</div>${btn}</div>`;
+        const admStyle = s.adminOnly ? 'border-color:rgba(168,85,247,0.55);background:linear-gradient(135deg,rgba(147,51,234,0.16),rgba(15,23,42,0.9));' : '';
+        return `<div class="card item-row" style="${admStyle}"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div>${reqNote}</div>${btn}</div>`;
       }).join('');
 
       const maxOwnedTier = ownedScopes.reduce((mx, sid) => Math.max(mx, (TELESCOPES.find(t => t.id === sid) || {}).tier || 1), 1);
-      const opHtml = EYEPIECES.filter(e => e.cost > 0 && !e.isGear).map(op => {
+      const opHtml = EYEPIECES.filter(e => (e.cost > 0 || (e.adminOnly && isOwnerAdmin())) && !e.isGear).map(op => {
         const owned = ownedOptics.includes(op.id);
         const reqTier = op.minTier || 1;
         const tierOk = maxOwnedTier >= reqTier;
@@ -587,7 +610,8 @@
             : `<button class="buy-btn" data-buyop="${op.id}" ${points < op.cost ? 'disabled' : ''}>${op.cost} ✨</button>`;
         const tierNote = reqTier >= 6 ? ' • Только для Tier 6 (Добсон 600 / RC 800)' : reqTier >= 5 ? ' • Только для Tier 5+ (от Астрограф 350)' : '';
         const desc = op.isBarlow ? `${op.factor}x увеличение к любому окуляру` : op.isFilter ? '+35% к награде за туманности и галактики' : (op.focal >= 40 ? `Широкоугольный ${op.label} — широкий обзор неба${tierNote}` : `Фокусное ${op.label} — больше зум`);
-        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">🔍 ${op.label}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${desc}</div></div>${btn}</div>`;
+        const admOpStyle = op.adminOnly ? 'border-color:rgba(168,85,247,0.55);background:linear-gradient(135deg,rgba(147,51,234,0.16),rgba(15,23,42,0.9));' : '';
+        return `<div class="card item-row" style="${admOpStyle}"><div><div style="font-weight:800;font-size:13px;">🔍 ${op.label}${op.adminOnly ? ' [Admin]' : ''}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${desc}</div></div>${btn}</div>`;
       }).join('');
 
       const locHtml = LOCATIONS.map(loc => {
@@ -637,8 +661,8 @@
       }));
       el.querySelectorAll('[data-buyscope]').forEach(b => b.addEventListener('click', () => {
         const s = TELESCOPES.find(x => x.id === b.dataset.buyscope);
-        if (!s) return;
-        if (getMaxTripodTier() < s.tier) {
+        if (!s || (s.adminOnly && !isOwnerAdmin())) return;
+        if (!s.adminOnly && getMaxTripodTier() < s.tier) {
           const reqTr = TRIPODS.find(t => t.tier === s.tier);
           return showToast(`🔒 Сначала купи штатив: ${reqTr ? reqTr.name[currentLang] : 'Tier ' + s.tier}`);
         }
@@ -1071,7 +1095,7 @@
       }
 
       const mag = getMagnification();
-      const toFov = nakedEyeMode ? 58 : Math.max(0.0055, Math.min(48, 82 / Math.max(1, mag)));
+      const toFov = nakedEyeMode ? 58 : Math.max(getMinScopeFov(), Math.min(48, 82 / Math.max(1, mag)));
       if (enteringScope) {
         window._fovAnimActive = true;
         updateScopeHUD();
@@ -1138,6 +1162,7 @@
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
         btn.classList.add('active');
+        window._activeMainTab = btn.dataset.tab;
         if (btn.dataset.tab === 'atlas') renderAtlas();
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
         if (btn.dataset.tab === 'scope') resize3D();
@@ -1343,11 +1368,12 @@
     document.getElementById('openGoToBtn').addEventListener('click', () => {
       if (!ownedOptics.includes('goto_mount')) return showToast('🔒 Купи Автонаводку GoTo в «Оптике»');
       const list = document.getElementById('gotoTargetList');
-      const sunGoToObj = { id: 'sun', isSunTarget: true, name: { ru: '☀️ Солнце', en: '☀️ Sun', ua: '☀️ Сонце' } };
-      const mainObjects = CELESTIAL_OBJECTS.filter(o => !o.isStarTarget);
-      const starObjects = CELESTIAL_OBJECTS.filter(o => o.isStarTarget);
-      const targets = [sunGoToObj, ...(activeRareEvent ? [...mainObjects, activeRareEvent] : mainObjects), ...starObjects];
       const isOrbitLoc = getLocation().id === 'orbit';
+      const sunGoToObj = { id: 'sun', isSunTarget: true, name: { ru: '☀️ Солнце', en: '☀️ Sun', ua: '☀️ Сонце' } };
+      const mainObjects = CELESTIAL_OBJECTS.filter(o => !o.isStarTarget && (!isOrbitLoc || o.id !== 'iss') && (isOrbitLoc || !o.isL2Only));
+      const starObjects = CELESTIAL_OBJECTS.filter(o => o.isStarTarget);
+      const rareTarget = (activeRareEvent && (!isOrbitLoc || activeRareEvent.id !== 'iss')) ? activeRareEvent : null;
+      const targets = [sunGoToObj, ...(rareTarget ? [...mainObjects, rareTarget] : mainObjects), ...starObjects];
       const fmtGoToBtn = (o, extraStyle = '') => {
         const alt = getObjectCoords(o).alt;
         const low = !isOrbitLoc && o.id !== 'sun' && alt < 3;
@@ -1355,7 +1381,7 @@
         const dim = low ? 'opacity:0.55;' : '';
         return `<button class="q-btn" data-gotoid="${o.id}" style="text-align:left;padding:7px 9px;font-size:11.5px;${extraStyle}${dim}">${o.name[currentLang]}${tag}</button>`;
       };
-      const mainHtml = [sunGoToObj, ...(activeRareEvent ? [...mainObjects, activeRareEvent] : mainObjects)]
+      const mainHtml = [sunGoToObj, ...(rareTarget ? [...mainObjects, rareTarget] : mainObjects)]
         .map(o => fmtGoToBtn(o)).join('');
       const starsHtml = starObjects
         .map(o => fmtGoToBtn(o, 'border-color:rgba(250,204,21,0.28);')).join('');
@@ -1640,7 +1666,7 @@
                 changed = true;
               } else if (c.type === 'grantAll') {
                 ownedTripods = TRIPODS.map(t => t.id); equippedTripod = 'tripod_omni360';
-                ownedScopes = TELESCOPES.map(s => s.id); ownedOptics = EYEPIECES.map(e => e.id);
+                ownedScopes = TELESCOPES.filter(s => !s.adminOnly).map(s => s.id); ownedOptics = EYEPIECES.filter(e => !e.adminOnly).map(e => e.id);
                 ownedLocations = LOCATIONS.map(l => l.id); changed = true;
               } else if (c.type === 'resetInv') {
                 ownedTripods = ['tripod_light']; equippedTripod = 'tripod_light';
@@ -1686,8 +1712,8 @@
       if (!sel) return;
       const opts = [
         ...TRIPODS.map(t => `<option value="tripod:${t.id}">🦾 ${t.name.ru}</option>`),
-        ...TELESCOPES.map(t => `<option value="scope:${t.id}">🔭 ${t.name.ru}</option>`),
-        ...EYEPIECES.map(e => `<option value="optic:${e.id}">🔍 ${e.name ? e.name.ru : e.label}</option>`),
+        ...TELESCOPES.filter(t => !t.adminOnly).map(t => `<option value="scope:${t.id}">🔭 ${t.name.ru}</option>`),
+        ...EYEPIECES.filter(e => !e.adminOnly).map(e => `<option value="optic:${e.id}">🔍 ${e.name ? e.name.ru : e.label}</option>`),
         ...LOCATIONS.map(l => `<option value="loc:${l.id}">📍 ${l.name.ru}</option>`)
       ];
       sel.innerHTML = opts.join('');
@@ -2423,6 +2449,15 @@
     let activeMeteor = null;
     let nextMeteorAt = Date.now() + 9000 + Math.random() * 14000;
     function updateShootingStar(nowMs) {
+      if (getLocation().id === 'orbit') {
+        if (activeMeteor) {
+          scene.remove(activeMeteor.line);
+          activeMeteor.geo.dispose();
+          activeMeteor.mat.dispose();
+          activeMeteor = null;
+        }
+        return;
+      }
       if (!activeMeteor && nowMs >= nextMeteorAt) {
         const az0 = (Math.random() - 0.5) * 140;
         const alt0 = 24 + Math.random() * 44;

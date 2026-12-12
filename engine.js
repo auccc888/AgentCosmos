@@ -1,5 +1,6 @@
     function animate3D() {
       requestAnimationFrame(animate3D);
+      if (window._activeMainTab && window._activeMainTab !== 'scope') return;
       window._frameNowMs = Date.now();
       updateShootingStar(Date.now());
       stepSmoothSkyTime();
@@ -110,12 +111,32 @@
       }
 
       updateTimeOfDayAtmosphere();
+      if (getLocation().id === 'orbit' && window._l2EarthGroup) {
+        const st = getL2EarthMoonState(window._frameNowMs);
+        window._l2EarthGroup.position.set(st.earthVec.x, st.earthVec.y, st.earthVec.z);
+        const ud = window._l2EarthGroup.userData;
+        if (ud && ud.earthShaderMat) ud.earthShaderMat.uniforms.uTime.value = (window._frameNowMs % 10000000) * 0.001;
+        if (ud && ud.l2Moon) {
+          ud.l2Moon.position.set(st.moonLocal.x, st.moonLocal.y, st.moonLocal.z);
+          ud.l2Moon.rotation.y = -st.mAng + Math.PI;
+          if (ud.l2MoonGlow) ud.l2MoonGlow.visible = !!nakedEyeMode;
+        }
+      }
       Object.values(celestialMeshes).forEach(g => {
         if (g.userData && g.userData.spinTarget) {
           g.userData.spinTarget.rotation.y += (g.userData.spinSpeed || 0.0008);
         }
         let realB = 0;
         if (g.userData && g.userData.objRef) {
+          const isOrbLoc = (getLocation().id === 'orbit');
+          if (g.userData.objRef.isL2Only) {
+            g.visible = false;
+            return;
+          }
+          if (g.userData.objRef.id === 'iss' || g.userData.objRef.id === 'moon') {
+            g.visible = !isOrbLoc;
+            if (!g.visible) return;
+          }
           const oc = getObjectCoords(g.userData.objRef);
           g.position.copy(azAltToVec(oc.az, oc.alt, 170));
           const pIdPos = g.userData.objRef.id;
@@ -223,9 +244,14 @@
           rareEventMesh = null;
           activeRareEvent = null;
         } else {
-          const rc = getObjectCoords(activeRareEvent);
-          rareEventMesh.position.copy(azAltToVec(rc.az, rc.alt, 165));
-          rareEventMesh.lookAt(0, 0, 0);
+          if (activeRareEvent.id === 'iss' && getLocation().id === 'orbit') {
+            rareEventMesh.visible = false;
+          } else {
+            rareEventMesh.visible = true;
+            const rc = getObjectCoords(activeRareEvent);
+            rareEventMesh.position.copy(azAltToVec(rc.az, rc.alt, 165));
+            rareEventMesh.lookAt(0, 0, 0);
+          }
         }
       }
       if (window._eafAnim && !nakedEyeMode && ownedOptics.includes('autofocus')) {
@@ -254,7 +280,7 @@
         if (window._animFrame % 2 === 0 || laptopScreenMesh.material.map !== laptopRT.texture) {
         const scMag = Math.max(1, getMagnification());
         const baseLapFov = Math.max(0.85, Math.min(28, (82 / scMag) * 0.72));
-        const liveFov = Math.max(0.0055, Math.min(45, baseLapFov / laptopZoom));
+        const liveFov = Math.max(getMinScopeFov(), Math.min(45, baseLapFov / laptopZoom));
         laptopCam.fov = liveFov;
         laptopCam.updateProjectionMatrix();
         laptopCam.position.set(0, 0, 0);
@@ -275,7 +301,7 @@
         const hiddenDsoChildren = [];
         Object.values(celestialMeshes).forEach(grp => {
           const oRef = grp.userData && grp.userData.objRef;
-          if (oRef && (oRef.isGalaxy || oRef.isNebula || oRef.isBlackHole)) {
+          if (oRef && (oRef.isGalaxy || oRef.isNebula || oRef.isBlackHole || oRef.isCluster)) {
             const glintSp = grp.userData.glintSprite;
             grp.children.forEach(ch => {
               if (ch !== glintSp && !ch.visible) {
@@ -433,8 +459,15 @@
         _lastStarVis = 1.0;
         catalogStarMat.uniforms.uOpacity.value = 1.0;
         mwStarMat.opacity = Math.min(0.96, Math.max(0.42, sc.mw * 0.80));
-        sunGroup.visible = sol.alt > -15;
+        sunGroup.visible = true;
         sunGroup.position.copy(azAltToVec(sol.az, sol.alt, 180));
+        sunGroup.lookAt(0, 0, 0);
+        sunDisk.material.color.setHex(0xffffff);
+        sunHalo.material.color.setHex(0xffffff);
+        sunHalo.material.opacity = 0.85;
+        sunHalo.scale.setScalar(22);
+        if (typeof solarEclipseDisc !== 'undefined') solarEclipseDisc.visible = false;
+
         return;
       }
       // Twilight peaks around sunAlt = -4 deg; full day >= +8 deg; full night <= -14 deg
@@ -476,6 +509,7 @@
         if (isSolEc) solarEclipseDisc.position.set(ec.slide, ec.slide * 0.22, 0.35);
         const lowSun = THREE.MathUtils.clamp(1.0 - sol.alt / 16.0, 0, 1);
         sunDisk.material.color.setHex(isSolEc && ec.progress > 0.85 ? 0xffffff : 0xfffbeb).lerp(_cSunWarm, (1 - solEcDark) * lowSun * 0.85);
+        sunHalo.material.color.setHex(0xfef08a);
         sunHalo.material.opacity = 0.55 + 0.35 * (1.0 - lowSun * 0.4) + solEcDark * 0.45;
         sunHalo.scale.setScalar(22 + solEcDark * 11);
       }

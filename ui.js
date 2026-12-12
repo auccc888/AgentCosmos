@@ -865,6 +865,7 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.31</strong> — Реалистичные модели <strong>спутников</strong> (1024px текстуры, вулканический выброс Ио, 3-струйный гейзер Энцелада, Миранда у Урана, кратер Пеле, моря Титана), 2 новые <strong>галактики</strong> (Водоворот M51 + NGC 5195 и Сомбреро M104) и 3 новые <strong>туманности</strong> (Кольцо M57, Крабовидная M1 и Конская Голова IC 434).<br>
             <strong>v5.30</strong> — Пролёт <strong>МКС</strong> с детальной 3D-моделью и захватом EQ, <strong>Комета C/2026 A1</strong> с двойным хвостом, атмосферы Венеры/Юпитера/Нептуна, вращение облаков Юпитера, ледяные трещины Европы, 2 последних фото в Атласе с кнопкой «Посмотреть все» и фоновый EQ на небе 1×.<br>
             <strong>v5.29</strong> — Отдельные <strong>штативы и монтировки</strong> в «Оптике» (от лёгкого LT-1 до обсерваторной колонны EQ-6R и флагманского <strong>EQ-360° Pro</strong>): мощные телескопы заблокированы без подходящего штатива, на EQ-360° Pro труба свободно вращается на 360° по горизонтали и вертикали, плюс добавлены плавные анимации ко всем кнопкам и элементам интерфейса.<br>
             <strong>v5.28</strong> — Живое реальное небо: при запуске берётся текущее время и настоящий расчёт <code>GMST</code> + 3D-орбиты Кеплера для всех планет, Солнца и Луны (совпадает со Stellarium в реальном времени), убрана «резьба» на кольцах Сатурна и рывки на 3200×/6400×.<br>
@@ -2349,7 +2350,7 @@
       const btn = e.target.closest('[data-vote-bug]');
       if (btn) toggleBoardVote('bug', btn.dataset.voteBug);
     });
-    const WHATS_NEW_VERSION = '5.30';
+    const WHATS_NEW_VERSION = '5.31';
     function dismissWhatsNew() {
       localStorage.setItem('ss_seen_major_ver', WHATS_NEW_VERSION);
       document.getElementById('whatsNewModal').classList.remove('open');
@@ -2363,10 +2364,9 @@
       if (localStorage.getItem('ss_seen_major_ver') === WHATS_NEW_VERSION) return;
       document.getElementById('whatsNewTitle').textContent = `🚀 Что нового в v${WHATS_NEW_VERSION}`;
       document.getElementById('whatsNewBody').innerHTML = `
-        • <strong>🛰️ Пролёт МКС (ISS):</strong> реальный пролёт станции по небу с детальной 3D-моделью (ферма, 8 двойных солнечных крыльев, радиаторы и «Союз») и умным захватом <strong>EQ</strong>.<br>
-        • <strong>☄️ Комета C/2026 A1:</strong> яркая кома и двойной хвост (пылевой + голубой ионный), всегда направленный от Солнца.<br>
-        • <strong>🪐 Прокачка планет и оптики:</strong> атмосферные ореолы Венеры/Юпитера/Нептуна, вращение облаков Юпитера, ледяные трещины Европы, чистые кольца Сатурна без пикселей и z-fighting.<br>
-        • <strong>📸 Фотоальбом и EQ в фоне:</strong> в Атласе показываются 2 последних снимка с кнопкой «Посмотреть все», EQ больше не выключается на небе 1×, а меню сворачивается плавно без скругления.
+        • <strong>🌑 Реалистичные спутники:</strong> текстуры 1024px, вулканический выброс на <strong>Ио</strong> + кольцо Пеле, 3-струйный гейзер на <strong>Энцеладе</strong>, бассейн Валгалла на Каллисто, область Галилео на Ганимеде, моря Титана и новый спутник Урана — <strong>Миранда</strong>.<br>
+        • <strong>🌀 Новые галактики:</strong> спиральная <strong>Водоворот (M51)</strong> со спутником NGC 5195 и приливным мостом, а также <strong>Сомбреро (M104)</strong> с чётким пылевым кольцом.<br>
+        • <strong>🌌 Новые туманности:</strong> планетарная <strong>Кольцо (M57)</strong> с белым карликом, остаток сверхновой <strong>Крабовидная (M1)</strong> с пульсаром и знаменитая <strong>Конская Голова (IC 434)</strong>.
       `;
       document.getElementById('whatsNewModal').classList.add('open');
     }

@@ -252,7 +252,170 @@
         grp.lookAt(0, 0, 0);
         const sSize = obj.isGalaxy ? obj.radius * 5.6 : obj.radius * 4.8;
         if (obj.isGalaxy) {
-          // 16K-grade M31 Andromeda matching real astrophotography: compact creamy-gold core, warm amber-brown dust lanes, silky lavender-blue outer arms
+          if (obj.id === 'whirlpool') {
+            const m51Mat = new THREE.ShaderMaterial({
+              transparent: true,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+              fog: false,
+              side: THREE.DoubleSide,
+              vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                  vUv = uv;
+                  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+              `,
+              fragmentShader: `
+                precision highp float;
+                varying vec2 vUv;
+                float hash21(vec2 p) {
+                  p = fract(p * vec2(123.34, 456.21));
+                  p += dot(p, p + 45.32);
+                  return fract(p.x * p.y);
+                }
+                float noise2(vec2 p) {
+                  vec2 i = floor(p), f = fract(p);
+                  f = f * f * (3.0 - 2.0 * f);
+                  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+                }
+                float fbm(vec2 p) {
+                  float v = 0.0, a = 0.5;
+                  mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+                  for (int i = 0; i < 5; i++) {
+                    v += a * noise2(p);
+                    p = rot * p * 2.04 + vec2(9.1, 4.7);
+                    a *= 0.5;
+                  }
+                  return v;
+                }
+                void main() {
+                  vec2 p = vUv * 2.0 - 1.0;
+                  vec2 c = p - vec2(-0.04, -0.10);
+                  vec2 d = vec2(c.x, c.y / 0.88);
+                  float r = length(d);
+                  vec2 warp = vec2(fbm(d * 5.2), fbm(d * 5.2 + vec2(3.1, 7.4))) - 0.5;
+                  vec2 dw = d + warp * 0.075;
+                  float rw = length(dw);
+                  float ang = atan(dw.y, dw.x);
+
+                  float core = exp(-r * 17.5) * 1.35 + exp(-r * 6.5) * 0.45;
+                  float diskEnv = (1.0 - smoothstep(0.10, 0.76, r)) * exp(-r * 1.45);
+                  float sp = 2.0 * ang - 6.8 * log(max(rw, 0.035));
+                  float armMain = pow(0.5 + 0.5 * cos(sp), 2.3);
+                  float armSub = pow(0.5 + 0.5 * cos(sp * 2.0 + 1.4 + fbm(dw * 10.0) * 1.6), 3.0) * 0.42;
+                  float clouds = fbm(dw * 14.0);
+                  float fine = noise2(dw * 42.0) * 0.6 + noise2(dw * 96.0) * 0.4;
+
+                  float h2 = smoothstep(0.62, 0.90, armMain) * smoothstep(0.64, 0.90, fine) * smoothstep(0.11, 0.25, r) * (1.0 - smoothstep(0.48, 0.72, r));
+                  float ob = smoothstep(0.68, 0.92, fine) * armMain * smoothstep(0.12, 0.30, r) * (1.0 - smoothstep(0.52, 0.74, r));
+
+                  vec3 coreCol = mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.98, 0.92), clamp(exp(-r * 10.0), 0.0, 1.0));
+                  vec3 armCol = mix(vec3(0.92, 0.80, 0.68), vec3(0.45, 0.66, 1.0), smoothstep(0.10, 0.34, r));
+                  armCol = mix(armCol, vec3(0.98, 0.34, 0.62), h2 * 0.75);
+
+                  vec3 col = coreCol * core + armCol * diskEnv * (0.28 + 0.88 * (armMain * 0.78 + armSub * 0.32)) * (0.55 + 0.55 * clouds + 0.28 * fine);
+                  col += vec3(0.65, 0.82, 1.0) * ob * 0.36;
+
+                  // Dark dust lanes tracing inner edge of spiral arms
+                  float dustArm = pow(0.5 + 0.5 * cos(sp + 0.85), 2.6);
+                  float dust = smoothstep(0.08, 0.20, r) * (1.0 - smoothstep(0.46, 0.72, r)) * dustArm * smoothstep(0.36, 0.82, fbm(dw * 18.0));
+                  col *= exp(-dust * vec3(1.3, 1.8, 2.2));
+
+                  // Companion galaxy NGC 5195 at tip of upper arm + tidal bridge
+                  vec2 compPos = p - vec2(0.14, 0.44);
+                  float compR = length(vec2(compPos.x * 1.15, compPos.y * 0.92));
+                  float compGlow = exp(-compR * 18.0) * 1.15 + exp(-compR * 6.8) * 0.38;
+                  vec3 compCol = mix(vec3(0.95, 0.80, 0.60), vec3(1.0, 0.95, 0.85), clamp(exp(-compR * 12.0), 0.0, 1.0));
+                  col += compCol * compGlow * (0.78 + 0.35 * fbm(compPos * 16.0));
+                  // Luminous tidal bridge connecting M51 arm to NGC 5195
+                  float bridgeDist = abs(p.x - (0.04 + (p.y - 0.16) * 0.35 + warp.x * 0.05));
+                  float bridge = exp(-bridgeDist * 14.0) * smoothstep(0.06, 0.22, p.y) * (1.0 - smoothstep(0.34, 0.48, p.y));
+                  col += vec3(0.75, 0.82, 1.0) * bridge * 0.26;
+
+                  float vig = pow(1.0 - smoothstep(0.44, 0.96, length(p)), 1.8);
+                  col *= vig;
+                  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
+                  float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
+                  gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
+                }
+              `
+            });
+            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m51Mat));
+          } else if (obj.id === 'sombrero') {
+            const m104Mat = new THREE.ShaderMaterial({
+              transparent: true,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+              fog: false,
+              side: THREE.DoubleSide,
+              vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                  vUv = uv;
+                  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+              `,
+              fragmentShader: `
+                precision highp float;
+                varying vec2 vUv;
+                float hash21(vec2 p) {
+                  p = fract(p * vec2(123.34, 456.21));
+                  p += dot(p, p + 45.32);
+                  return fract(p.x * p.y);
+                }
+                float noise2(vec2 p) {
+                  vec2 i = floor(p), f = fract(p);
+                  f = f * f * (3.0 - 2.0 * f);
+                  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+                }
+                float fbm(vec2 p) {
+                  float v = 0.0, a = 0.5;
+                  for (int i = 0; i < 4; i++) {
+                    v += a * noise2(p);
+                    p = p * 2.08 + vec2(5.7, 3.3);
+                    a *= 0.5;
+                  }
+                  return v;
+                }
+                void main() {
+                  vec2 p = vUv * 2.0 - 1.0;
+                  float a = -0.22;
+                  vec2 pr = vec2(cos(a)*p.x - sin(a)*p.y, sin(a)*p.x + cos(a)*p.y);
+
+                  // Massive luminous golden-white spheroidal bulge + pinpoint nucleus
+                  float rBulge = length(vec2(pr.x * 1.15, pr.y * 1.85));
+                  float bulge = exp(-rBulge * 14.0) * 1.35 + exp(-rBulge * 4.8) * 0.55 + exp(-rBulge * 2.1) * 0.16;
+
+                  // Razor-sharp edge-on stellar disk
+                  float rDisk = length(vec2(pr.x * 1.05, pr.y * 7.8));
+                  float disk = exp(-rDisk * 2.4) * (1.0 - smoothstep(0.55, 0.92, abs(pr.x))) * 0.72;
+
+                  vec3 bulgeCol = mix(vec3(0.95, 0.80, 0.58), vec3(1.0, 0.97, 0.90), clamp(exp(-rBulge * 8.0), 0.0, 1.0));
+                  vec3 diskCol = vec3(0.84, 0.88, 1.0);
+                  vec3 col = bulgeCol * bulge + diskCol * disk * (0.85 + 0.25 * fbm(pr * 18.0));
+
+                  // Iconic Sombrero dark equatorial dust lane slicing cleanly across near side
+                  vec2 dRing = vec2(pr.x / 0.84, (pr.y + 0.025) / 0.088);
+                  float ringDist = abs(length(dRing) - 0.88);
+                  float nearArc = smoothstep(-0.02, 0.04, -pr.y + 0.01);
+                  float dustTex = 0.75 + 0.45 * fbm(vec2(pr.x * 22.0, pr.y * 44.0));
+                  float dustMask = exp(-ringDist * 14.5) * nearArc * (1.0 - smoothstep(0.68, 0.86, abs(pr.x))) * dustTex;
+                  col *= exp(-dustMask * vec3(2.8, 3.2, 3.6));
+
+                  float vig = pow(1.0 - smoothstep(0.45, 0.96, length(p)), 1.8);
+                  col *= vig;
+                  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
+                  float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
+                  gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
+                }
+              `
+            });
+            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m104Mat));
+          } else {
+            // 16K-grade M31 Andromeda matching real astrophotography: compact creamy-gold core, warm amber-brown dust lanes, silky lavender-blue outer arms
           const m31Mat = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
@@ -369,9 +532,229 @@
               }
             `
           });
-          grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m31Mat));
+            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m31Mat));
+          }
         } else {
-          // 16K-grade procedural GPU shader for Orion Nebula (M42 + M43 + Fish Mouth + Trapezium + H-alpha/O-III wings)
+          if (obj.id === 'ring_neb') {
+            const m57Mat = new THREE.ShaderMaterial({
+              transparent: true,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+              fog: false,
+              side: THREE.DoubleSide,
+              vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                  vUv = uv;
+                  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+              `,
+              fragmentShader: `
+                precision highp float;
+                varying vec2 vUv;
+                float hash21(vec2 p) {
+                  p = fract(p * vec2(127.1, 311.7));
+                  p += dot(p, p + 34.5);
+                  return fract(p.x * p.y);
+                }
+                float noise2(vec2 p) {
+                  vec2 i = floor(p), f = fract(p);
+                  f = f * f * (3.0 - 2.0 * f);
+                  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+                }
+                float fbm(vec2 p) {
+                  float v = 0.0, a = 0.5;
+                  for (int i = 0; i < 4; i++) {
+                    v += a * noise2(p);
+                    p = p * 2.1 + vec2(4.1, 8.3);
+                    a *= 0.5;
+                  }
+                  return v;
+                }
+                void main() {
+                  vec2 p = vUv * 2.0 - 1.0;
+                  float a = 0.45;
+                  vec2 pr = vec2(cos(a)*p.x - sin(a)*p.y, sin(a)*p.x + cos(a)*p.y);
+                  vec2 e = vec2(pr.x / 0.58, pr.y / 0.42);
+                  float r = length(e);
+                  float ang = atan(e.y, e.x);
+                  float knots = 0.80 + 0.38 * fbm(vec2(cos(ang)*6.0, sin(ang)*6.0) + e * 4.5);
+
+                  // O-III cyan-blue inner cavity + emerald-teal shell + golden-amber & crimson H-alpha outer rim
+                  float innerGlow = (1.0 - smoothstep(0.0, 0.72, r)) * 0.45;
+                  float tealRing = exp(-pow((r - 0.62) / 0.16, 2.0)) * 0.95;
+                  float goldRing = exp(-pow((r - 0.74) / 0.12, 2.0)) * 0.72;
+                  float redRim = exp(-pow((r - 0.86) / 0.11, 2.0)) * 1.15;
+
+                  vec3 col = vec3(0.18, 0.55, 0.92) * innerGlow
+                           + vec3(0.22, 0.86, 0.78) * tealRing * knots
+                           + vec3(0.95, 0.70, 0.25) * goldRing * knots
+                           + vec3(0.96, 0.22, 0.36) * redRim * knots;
+
+                  // Faint outer halo + crisp central white dwarf star
+                  col += vec3(0.45, 0.18, 0.32) * exp(-pow((r - 1.05) / 0.22, 2.0)) * 0.22;
+                  float dStar = length(pr);
+                  col += vec3(0.85, 0.95, 1.0) * (exp(-dStar * dStar / 0.00028) * 1.35 + exp(-dStar * 42.0) * 0.35);
+
+                  float vig = pow(1.0 - smoothstep(0.48, 0.96, length(p)), 1.8);
+                  col *= vig;
+                  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
+                  float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
+                  gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
+                }
+              `
+            });
+            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m57Mat));
+          } else if (obj.id === 'crab') {
+            const m1Mat = new THREE.ShaderMaterial({
+              transparent: true,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+              fog: false,
+              side: THREE.DoubleSide,
+              vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                  vUv = uv;
+                  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+              `,
+              fragmentShader: `
+                precision highp float;
+                varying vec2 vUv;
+                float hash21(vec2 p) {
+                  p = fract(p * vec2(127.1, 311.7));
+                  p += dot(p, p + 34.5);
+                  return fract(p.x * p.y);
+                }
+                float noise2(vec2 p) {
+                  vec2 i = floor(p), f = fract(p);
+                  f = f * f * (3.0 - 2.0 * f);
+                  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+                }
+                float fbm(vec2 p) {
+                  float v = 0.0, a = 0.5;
+                  mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+                  for (int i = 0; i < 5; i++) {
+                    v += a * noise2(p);
+                    p = rot * p * 2.06 + vec2(3.7, 9.1);
+                    a *= 0.5;
+                  }
+                  return v;
+                }
+                void main() {
+                  vec2 p = vUv * 2.0 - 1.0;
+                  float a = 0.62;
+                  vec2 pr = vec2(cos(a)*p.x - sin(a)*p.y, sin(a)*p.x + cos(a)*p.y);
+                  vec2 d = vec2(pr.x / 0.72, pr.y / 0.50);
+                  float r = length(d);
+
+                  vec2 w = vec2(fbm(d * 4.5), fbm(d * 4.5 + vec2(5.1, 2.3))) - 0.5;
+                  vec2 dw = d + w * 0.24;
+                  float env = exp(-length(dw) * 2.15) * (1.0 - smoothstep(0.70, 1.15, r));
+
+                  // Tangled supernova filament cage (ridge-noise web)
+                  float f1 = 1.0 - abs(noise2(dw * 9.5) * 2.0 - 1.0);
+                  float f2 = 1.0 - abs(noise2(dw * 18.0 + w * 2.5) * 2.0 - 1.0);
+                  float filaments = pow(f1, 3.2) * 0.85 + pow(f2, 3.8) * 0.65;
+
+                  // Sapphire-cyan synchrotron pulsar wind core
+                  float synch = exp(-length(d) * 2.8) * (0.65 + 0.35 * fbm(d * 7.0));
+                  vec3 col = vec3(0.35, 0.72, 1.0) * synch * 1.15
+                           + mix(vec3(0.96, 0.26, 0.34), vec3(0.98, 0.58, 0.22), f2) * filaments * env * 1.45;
+
+                  // Central Crab Pulsar
+                  float dp = length(pr);
+                  col += vec3(0.85, 0.96, 1.0) * (exp(-dp * dp / 0.0002) * 1.2 + exp(-dp * 35.0) * 0.3);
+
+                  float vig = pow(1.0 - smoothstep(0.44, 0.96, length(p)), 1.8);
+                  col *= vig;
+                  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
+                  float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
+                  gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
+                }
+              `
+            });
+            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m1Mat));
+          } else if (obj.id === 'horsehead') {
+            const ic434Mat = new THREE.ShaderMaterial({
+              transparent: true,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+              fog: false,
+              side: THREE.DoubleSide,
+              vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                  vUv = uv;
+                  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+              `,
+              fragmentShader: `
+                precision highp float;
+                varying vec2 vUv;
+                float hash21(vec2 p) {
+                  p = fract(p * vec2(127.1, 311.7));
+                  p += dot(p, p + 34.5);
+                  return fract(p.x * p.y);
+                }
+                float noise2(vec2 p) {
+                  vec2 i = floor(p), f = fract(p);
+                  f = f * f * (3.0 - 2.0 * f);
+                  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+                }
+                float fbm(vec2 p) {
+                  float v = 0.0, a = 0.5;
+                  for (int i = 0; i < 5; i++) {
+                    v += a * noise2(p);
+                    p = p * 2.04 + vec2(8.1, 2.7);
+                    a *= 0.5;
+                  }
+                  return v;
+                }
+                void main() {
+                  vec2 p = vUv * 2.0 - 1.0;
+                  vec2 w = vec2(fbm(p * 4.2), fbm(p * 4.2 + vec2(4.4, 7.2))) - 0.5;
+                  vec2 pw = p + w * 0.08;
+
+                  // Glowing crimson H-alpha emission curtain (IC 434) in upper-left/center
+                  float curtainEdge = smoothstep(-0.32, 0.25, pw.y + pw.x * 0.18 + w.y * 0.12);
+                  float striations = 0.65 + 0.55 * fbm(vec2(pw.x * 16.0, pw.y * 4.5));
+                  vec3 col = mix(vec3(0.88, 0.14, 0.34), vec3(1.0, 0.42, 0.54), smoothstep(0.0, 0.55, pw.y)) * curtainEdge * striations * 0.92;
+                  // Bright ionization rim along boundary
+                  float rimGlow = exp(-pow((pw.y + pw.x * 0.18 + 0.04) / 0.12, 2.0)) * 0.38;
+                  col += vec3(1.0, 0.52, 0.62) * rimGlow;
+
+                  // Iconic Barnard 33 dark Horsehead silhouette rising from the lower dark cloud
+                  float baseCloud = 1.0 - smoothstep(-0.22, -0.02, pw.y + pw.x * 0.15);
+                  // Neck + arched head + muzzle
+                  float neck = smoothstep(0.14, 0.06, abs(pw.x - 0.02 - pw.y * 0.25)) * smoothstep(-0.18, 0.02, pw.y) * (1.0 - smoothstep(0.14, 0.28, pw.y));
+                  float head = smoothstep(0.12, 0.05, length(vec2((pw.x + 0.05) * 0.85, (pw.y - 0.22) * 1.15)));
+                  float muzzle = smoothstep(0.08, 0.03, length(vec2((pw.x + 0.17) * 0.95, (pw.y - 0.16) * 1.35)));
+                  float horseMask = clamp(max(baseCloud, max(neck, max(head, muzzle))), 0.0, 1.0);
+                  col *= (1.0 - horseMask * 0.94);
+
+                  // Bright cyan-blue reflection nebula NGC 2023 in lower-left
+                  vec2 n2023 = p - vec2(-0.42, -0.34);
+                  float r2 = length(n2023);
+                  float ngcGlow = exp(-r2 * 5.2) * (0.68 + 0.45 * fbm(n2023 * 12.0));
+                  col += vec3(0.32, 0.68, 1.0) * ngcGlow * 0.95;
+                  col += vec3(0.85, 0.95, 1.0) * (exp(-r2 * r2 / 0.00035) * 1.2 + exp(-r2 * 30.0) * 0.35);
+
+                  float vig = pow(1.0 - smoothstep(0.45, 0.96, length(p)), 1.8);
+                  col *= vig;
+                  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
+                  float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
+                  gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
+                }
+              `
+            });
+            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), ic434Mat));
+          } else {
+            // 16K-grade procedural GPU shader for Orion Nebula (M42 + M43 + Fish Mouth + Trapezium + H-alpha/O-III wings)
           const m42Mat = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
@@ -499,11 +882,12 @@
               }
             `
           });
-          grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m42Mat));
+            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m42Mat));
+          }
         }
 
         // Fine pinpoint foreground stars (natural circular distribution + realistic O/B/A/G/K colors)
-        const starCount = obj.isGalaxy ? 340 : 120;
+        const starCount = obj.isGalaxy ? 420 : 180;
         const pGeo = new THREE.BufferGeometry();
         const pPos = [], pCol = [];
         for (let i = 0; i < starCount; i++) {
@@ -747,9 +1131,11 @@
           grp.userData.spinTarget = sphere;
         }
         const occ = new THREE.Mesh(
-          new THREE.SphereGeometry(obj.radius * (obj.id === 'uranus' ? 0.985 : 0.996), 48, 48),
+          new THREE.SphereGeometry(obj.radius * 0.985, 48, 48),
           new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, fog: false, polygonOffset: true, polygonOffsetFactor: 8, polygonOffsetUnits: 8 })
         );
+        occ.scale.copy(sphere.scale);
+        occ.rotation.copy(sphere.rotation);
         occ.renderOrder = -8;
         if (obj.id !== 'saturn' && obj.id !== 'uranus') grp.add(occ);
         sphere.renderOrder = 0;
@@ -841,13 +1227,13 @@
           sphere.add(southCap);
         }
         if (obj.id === 'venus') {
-          sphere.add(makeAtmosphereMesh(obj.radius * 1.07, 0xfef3c7, 0.34));
+          sphere.add(makeAtmosphereMesh(obj.radius * 1.02, 0xfef3c7, 0.34));
         } else if (obj.id === 'jupiter') {
-          sphere.add(makeAtmosphereMesh(obj.radius * 1.055, 0xfde68a, 0.24));
+          sphere.add(makeAtmosphereMesh(obj.radius * 1.015, 0xfde68a, 0.24));
           grp.userData.spinTarget = sphere;
           grp.userData.spinSpeed = 0.00035;
         } else if (obj.id === 'neptune') {
-          sphere.add(makeAtmosphereMesh(obj.radius * 1.075, 0x3b82f6, 0.32));
+          sphere.add(makeAtmosphereMesh(obj.radius * 1.02, 0x3b82f6, 0.32));
         }
       }
 
@@ -957,7 +1343,7 @@
       function makeMoonTexture(name) {
         window._moonTexCache = window._moonTexCache || {};
         if (window._moonTexCache[name]) return window._moonTexCache[name];
-        const W = 768, H = 384;
+        const W = 1024, H = 512;
         const c = document.createElement('canvas'); c.width = W; c.height = H;
         const g = c.getContext('2d');
         const bc = document.createElement('canvas'); bc.width = W; bc.height = H;
@@ -1038,12 +1424,19 @@
 
             if (name === 'Io') {
               const sulfur = n1 * 0.65 + n2 * 0.35;
-              r = 212 + sulfur * 40;
-              gr = 154 + sulfur * 62 - Math.max(0, n2 - 0.60) * 145;
-              b = 32 + Math.max(0, sulfur - 0.68) * 115;
+              r = 218 + sulfur * 37;
+              gr = 162 + sulfur * 60 - Math.max(0, n2 - 0.58) * 150;
+              b = 38 + Math.max(0, sulfur - 0.66) * 130;
               const loki = Math.hypot((u - 0.42) * 2.0, (v - 0.46));
               if (loki < 0.085 && loki > 0.032) { r = 24; gr = 18; b = 16; hVal -= 0.22; } // Loki Patera lava lake
               else if (loki < 0.14) { r = 198; gr = 74; b = 26; } // red sulfur ring
+              const pele = Math.hypot((u - 0.72) * 2.0, (v - 0.58));
+              if (pele > 0.09 && pele < 0.155) {
+                const pr = 1.0 - Math.abs(pele - 0.122) / 0.033;
+                r = r * (1 - pr * 0.75) + 214 * pr * 0.75;
+                gr = gr * (1 - pr * 0.75) + 56 * pr * 0.75;
+                b = b * (1 - pr * 0.75) + 24 * pr * 0.75;
+              } else if (pele < 0.035) { r = 28; gr = 16; b = 14; hVal -= 0.20; }
               if (n2 > 0.75 && fine > 0.54) { r = 34; gr = 20; b = 16; hVal -= 0.25; } // volcanic caldera
             } else if (name === 'Europa') {
               const ice = 218 + n1 * 30 + fine * 8;
@@ -1060,14 +1453,16 @@
                 hVal -= ck * 0.08;
               }
             } else if (name === 'Ganymede') {
-              const isDark = n1 < 0.46;
-              const base = isDark ? (92 + n2 * 42) : (168 + n2 * 48);
+              const galileo = Math.hypot((u - 0.38) * 1.8, v - 0.40);
+              const isDark = n1 < 0.45 || galileo < 0.22;
+              const sulci = !isDark ? Math.sin((u * 26 + v * 14 + n1 * 2.5) * Math.PI) * 10 : 0;
+              const base = isDark ? (84 + n2 * 38) : (166 + n2 * 46 + sulci);
               r = base + 8; gr = base + 2; b = base - 8;
-              hVal += isDark ? -0.1 : 0.12;
+              hVal += isDark ? -0.12 : 0.14;
             } else if (name === 'Callisto') {
               const valh = Math.hypot((u - 0.35) * 2.0, v - 0.44);
-              const ring = valh < 0.28 ? Math.sin(valh * 95) * 12 : 0;
-              const base = 66 + n1 * 34 + fine * 18 + ring;
+              const ring = valh < 0.30 ? Math.sin(valh * 105) * 16 * (1.0 - valh / 0.30) : 0;
+              const base = 64 + n1 * 34 + fine * 18 + ring;
               r = base + 8; gr = base + 2; b = base - 4;
             } else if (name === 'Enceladus') {
               const base = 228 + n1 * 24 + fine * 8;
@@ -1084,11 +1479,17 @@
               const latBand = Math.sin(v * Math.PI) * 0.55 + Math.sin(v * Math.PI * 7.0 + n1 * 1.6) * 0.22 + (n2 - 0.5) * 0.18 + hemi;
               const polarHood = Math.max(0, 1.0 - v / 0.26);
               const southVortex = Math.max(0, (v - 0.80) / 0.20);
-              const dark = polarHood * 0.68 + southVortex * 0.38;
-              r = (204 + latBand * 46) * (1 - dark) + 64 * dark;
-              gr = (126 + latBand * 42) * (1 - dark) + 52 * dark;
-              b = (38 + latBand * 24) * (1 - dark) + 74 * dark;
+              const mare = (v < 0.36 && n2 < 0.34) ? 0.24 : 0.0; // subtle northern Kraken/Ligeia Mare
+              const dark = polarHood * 0.68 + southVortex * 0.38 + mare;
+              r = (208 + latBand * 46) * (1 - dark) + 58 * dark;
+              gr = (130 + latBand * 42) * (1 - dark) + 48 * dark;
+              b = (40 + latBand * 24) * (1 - dark) + 72 * dark;
               hVal = 0;
+            } else if (name === 'Miranda') {
+              const chevron = (Math.abs(u - 0.50) < 0.18 && Math.abs(v - 0.55) < 0.18) ? Math.sin((u + v) * 60) * 18 : 0;
+              const base = 148 + n1 * 42 + fine * 18 + chevron;
+              r = base; gr = base + 2; b = base + 6;
+              if (Math.abs(v - 0.44) < 0.025 && u > 0.25 && u < 0.65) hVal -= 0.45; // Verona Rupes 20km cliff
             } else if (name === 'Iapetus') {
               const darkZone = Math.sin(u * Math.PI * 2 + 0.6 + (n1 - 0.5) * 0.7);
               const t = Math.min(1, Math.max(0, (darkZone + 0.15) * 2.4));
@@ -1238,6 +1639,7 @@
           { name: 'Iapetus', color: 0xffffff, orbitR: obj.radius * 58.94, periodDays: 79.3215, L0Deg: 76.4, size: obj.radius * 0.066, tilt: 0.25 }
         ],
         uranus: [
+          { name: 'Miranda', color: 0xffffff, orbitR: obj.radius * 1.48, periodDays: 1.413479, L0Deg: 311.0, size: obj.radius * 0.068, vertical: true },
           { name: 'Titania', color: 0xffffff, orbitR: obj.radius * 2.10, periodDays: 8.705872, L0Deg: 24.6, size: obj.radius * 0.105, vertical: true },
           { name: 'Oberon', color: 0xffffff, orbitR: obj.radius * 2.75, periodDays: 13.463239, L0Deg: 283.1, size: obj.radius * 0.105, vertical: true }
         ],
@@ -1317,17 +1719,31 @@
             );
             moon.add(titanBlueRim);
           } else if (gm.name === 'Enceladus') {
-            const plume = new THREE.Sprite(new THREE.SpriteMaterial({
-              map: makeStarGlowTexture(0xbae6fd),
+            [-0.22, 0.0, 0.22].forEach((ox, ji) => {
+              const plume = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: makeStarGlowTexture(0xbae6fd),
+                transparent: true,
+                opacity: ji === 1 ? 0.38 : 0.24,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                fog: false
+              }));
+              plume.position.set(ox * gm.size, -gm.size * (1.28 + (ji === 1 ? 0.18 : 0.0)), (ji - 1) * gm.size * 0.12);
+              plume.scale.set(gm.size * 1.25, gm.size * 2.6, 1);
+              moon.add(plume);
+            });
+          } else if (gm.name === 'Io') {
+            const ioPlume = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: makeStarGlowTexture(0xfb923c),
               transparent: true,
-              opacity: 0.34,
+              opacity: 0.36,
               blending: THREE.AdditiveBlending,
               depthWrite: false,
               fog: false
             }));
-            plume.position.set(0, -gm.size * 1.25, 0);
-            plume.scale.set(gm.size * 1.8, gm.size * 2.4, 1);
-            moon.add(plume);
+            ioPlume.position.set(gm.size * 1.05, gm.size * 0.35, 0);
+            ioPlume.scale.set(gm.size * 1.5, gm.size * 1.5, 1);
+            moon.add(ioPlume);
           }
           moon.renderOrder = 6;
           moon.userData = gm;

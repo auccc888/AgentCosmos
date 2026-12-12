@@ -4,8 +4,8 @@
       tg.expand();
     }
 
-    const APP_VERSION = '5.30.6';
-    const LAST_UPDATED_AT = '12.12.2026 10:15';
+    const APP_VERSION = '5.31.1';
+    const LAST_UPDATED_AT = '12.12.2026 10:35';
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     // Вставь сюда свой Block ID с partner.adsgram.ai (например '1234'), чтобы включить реальную рекламу:
@@ -254,6 +254,21 @@
       { id: 'andromeda', ra: 10.68, dec: 41.27, az: -78, alt: 64, reqTier: 4, idealFocus: 90, reward: 900, color: 0x93c5fd, radius: 0.65, isGalaxy: true,
         name: { ru: 'Галактика Андромеды (M31)', ua: 'Галактика Андромеди (M31)', en: 'Andromeda Galaxy (M31)' },
         fact: { ru: 'Спиральная галактика в 2.5 млн световых лет.', ua: 'Спіральна галактика за 2.5 млн світлових років.', en: 'Spiral galaxy 2.5 million light-years away.' } },
+      { id: 'whirlpool', ra: 202.47, dec: 47.20, az: 112, alt: 66, reqTier: 4, idealFocus: 88, reward: 950, color: 0xf472b6, radius: 0.42, isGalaxy: true,
+        name: { ru: 'Галактика Водоворот (M51)', ua: 'Галактика Вир (M51)', en: 'Whirlpool Galaxy (M51)' },
+        fact: { ru: 'Спиральная галактика с двумя чёткими рукавами и спутником NGC 5195 на расстоянии 23 млн св. лет.', ua: 'Спіральна галактика з двома рукавами та супутником NGC 5195 за 23 млн св. років.', en: 'Grand-design spiral galaxy interacting with companion NGC 5195, 23M light-years away.' } },
+      { id: 'sombrero', ra: 189.99, dec: -11.62, az: 124, alt: 32, reqTier: 4, idealFocus: 91, reward: 1050, color: 0xfde68a, radius: 0.40, isGalaxy: true,
+        name: { ru: 'Галактика Сомбреро (M104)', ua: 'Галактика Сомбреро (M104)', en: 'Sombrero Galaxy (M104)' },
+        fact: { ru: 'Галактика в Деве с гигантским светящимся балджем и чётким тёмным пылевым кольцом.', ua: 'Галактика в Діві з яскравим балджем та чітким темним пиловим кільцем.', en: 'Edge-on galaxy in Virgo with a massive luminous bulge and dark equatorial dust lane.' } },
+      { id: 'ring_neb', ra: 283.40, dec: 33.03, az: 74, alt: 58, reqTier: 3, idealFocus: 82, reward: 580, color: 0x38bdf8, radius: 0.26, isNebula: true,
+        name: { ru: 'Туманность Кольцо (M57)', ua: 'Туманність Кільце (M57)', en: 'Ring Nebula (M57)' },
+        fact: { ru: 'Планетарная туманность в Лире с бирюзовым центром O-III, алым краем и белым карликом внутри.', ua: 'Планетарна туманність у Лірі з бірюзовим центром, багряним краєм і білим карликом.', en: 'Planetary nebula in Lyra with cyan O-III interior, crimson H-alpha rim, and central white dwarf.' } },
+      { id: 'crab', ra: 83.63, dec: 22.01, az: -12, alt: 56, reqTier: 4, idealFocus: 87, reward: 780, color: 0xfb7185, radius: 0.34, isNebula: true,
+        name: { ru: 'Крабовидная туманность (M1)', ua: 'Крабоподібна туманність (M1)', en: 'Crab Nebula (M1)' },
+        fact: { ru: 'Остаток сверхновой 1054 года с сетью красных волокон и голубым пульсаром в центре.', ua: 'Залишок наднової 1054 року з мережею волокон і блакитним пульсаром у центрі.', en: 'Remnant of the 1054 AD supernova with tangled filaments and a central pulsar wind.' } },
+      { id: 'horsehead', ra: 85.25, dec: -2.46, az: 4, alt: 40, reqTier: 5, idealFocus: 93, reward: 1180, color: 0xf43f5e, radius: 0.44, isNebula: true,
+        name: { ru: 'Конская Голова (IC 434)', ua: 'Кінська Голова (IC 434)', en: 'Horsehead Nebula (IC 434)' },
+        fact: { ru: 'Знаменитое тёмное пылевое облако Барнард 33 на фоне алого водородного занавеса в Орионе.', ua: 'Знаменита темна пилова хмара Барнард 33 на тлі багряної водородної завіси.', en: 'Iconic dark Barnard 33 dust silhouette rising before the crimson H-alpha curtain in Orion.' } },
       { id: 'ceres', ra: 34.0, dec: 6.63, az: -118, alt: 46, reqTier: 3, idealFocus: 72, reward: 480, color: 0x9ca3af, radius: 0.0085,
         name: { ru: 'Церера', ua: 'Церера', en: 'Ceres' },
         fact: { ru: 'Крупнейшая карликовая планета пояса астероидов с яркими соляными пятнами Оккатора.', ua: 'Найбільша карликова планета поясу астероїдів із яскравими плямами Оккатора.', en: 'Largest dwarf planet in the asteroid belt with bright Occator salt spots.' } },

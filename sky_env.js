@@ -495,8 +495,14 @@
       ['Sirius', { ru: 'Сириус', ua: 'Сіріус', en: 'Sirius' }],
       ['Vega', { ru: 'Вега', ua: 'Вега', en: 'Vega' }],
       ['Betelgeuse', { ru: 'Бетельгейзе', ua: 'Бетельгейзе', en: 'Betelgeuse' }],
+      ['Rigel', { ru: 'Ригель', ua: 'Рігель', en: 'Rigel' }],
       ['Aldebaran', { ru: 'Альдебаран', ua: 'Альдебаран', en: 'Aldebaran' }],
-      ['Capella', { ru: 'Капелла', ua: 'Капелла', en: 'Capella' }]
+      ['Capella', { ru: 'Капелла', ua: 'Капелла', en: 'Capella' }],
+      ['Altair', { ru: 'Альтаир', ua: 'Альтаїр', en: 'Altair' }],
+      ['Deneb', { ru: 'Денеб', ua: 'Денеб', en: 'Deneb' }],
+      ['Arcturus', { ru: 'Арктур', ua: 'Арктур', en: 'Arcturus' }],
+      ['Spica', { ru: 'Спика', ua: 'Спіка', en: 'Spica' }],
+      ['Antares', { ru: 'Антарес', ua: 'Антарес', en: 'Antares' }]
     ];
 
     // Build Real Catalog + Background Equatorial Starfield
@@ -1636,38 +1642,47 @@
       }
 
       // Continuous 360-degree terrain
-      const segs = loc.id === 'mountain' ? 96 : 56;
-      const tSize = loc.id === 'mountain' ? 180 : 140;
+      const segs = loc.id === 'mountain' ? 128 : 56;
+      const tSize = loc.id === 'mountain' ? 280 : 140;
       const terrainGeo = new THREE.PlaneGeometry(tSize, tSize, segs, segs);
       terrainGeo.rotateX(-Math.PI / 2);
       const pos = terrainGeo.attributes.position;
       const vCols = new Float32Array(pos.count * 3);
-      const mNoise = (x, z) => Math.sin(x * 0.095) * Math.cos(z * 0.095) * 0.50 + Math.sin(x * 0.23 + z * 0.19) * 0.30 + Math.cos(x * 0.51 - z * 0.43) * 0.20;
+      const mNoise = (x, z) => Math.sin(x * 0.065) * Math.cos(z * 0.065) * 0.50 + Math.sin(x * 0.14 + z * 0.11) * 0.30 + Math.cos(x * 0.33 - z * 0.29) * 0.20;
+      const mRidge = (x, z) => {
+        const n = mNoise(x, z);
+        const r1 = 1.0 - Math.abs(Math.sin(x * 0.036 + n * 1.45) * Math.cos(z * 0.036 - n * 1.15));
+        const r2 = 1.0 - Math.abs(Math.sin(x * 0.082 - z * 0.071 + n));
+        return r1 * r1 * 0.72 + r2 * r2 * 0.28;
+      };
 
       for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i), vz = pos.getZ(i);
         const d = Math.hypot(vx, vz);
         let y = 0;
-        if (d > 4.2) {
-          const blend = Math.min(1, (d - 4.2) / 14);
-          if (loc.id === 'mountain') {
-            const n1 = mNoise(vx, vz);
-            const ridge = 1.0 - Math.abs(Math.sin(vx * 0.052 + n1 * 1.5) * Math.cos(vz * 0.052 - n1 * 1.2));
-            const crag = Math.abs(Math.sin(vx * 0.31 - vz * 0.27)) * 0.95;
-            const rimLift = Math.max(0, (d - 18) / 72) * 8.5;
-            y = Math.max(-0.35, (ridge * ridge * 5.4 + n1 * 1.8 + crag + rimLift) * blend);
-          } else {
-            const hill = (Math.sin(vx * 0.14) * Math.cos(vz * 0.14) + Math.sin(vx * 0.07 + vz * 0.09)) * 0.75;
-            y = Math.max(-0.4, hill * blend);
+        if (loc.id === 'mountain') {
+          if (d > 15.5) {
+            const innerBlend = Math.min(1, (d - 15.5) / 22.0);
+            const smoothInner = innerBlend * innerBlend * (3 - 2 * innerBlend);
+            const outerFade = d > 118 ? Math.max(0.25, 1.0 - (d - 118) / 24.0) : 1.0;
+            const ringProfile = Math.sin(Math.min(1, (d - 15.5) / 108.0) * Math.PI * 0.85);
+            const ridgeH = mRidge(vx, vz);
+            const detail = Math.abs(mNoise(vx * 1.6, vz * 1.6)) * 1.9;
+            const ang = Math.atan2(vz, vx);
+            const peakMod = 0.78 + 0.32 * Math.sin(ang * 5.0 + 0.8) + 0.18 * Math.cos(ang * 9.0 - 0.4);
+            y = (ridgeH * 15.5 * peakMod + ringProfile * 7.2 + detail) * smoothInner * outerFade - 0.15 * smoothInner;
           }
           pos.setY(i, y);
-        }
-        if (loc.id === 'mountain') {
-          // Night-realistic dark slate granite (#090d14) with subtle moonlit snow on upper ridges
-          const snowMix = Math.max(0, Math.min(1, (y - 6.8 + mNoise(vx * 1.4, vz * 1.4) * 1.6) / 4.8));
-          vCols[i * 3] = 0.045 + snowMix * 0.19;
-          vCols[i * 3 + 1] = 0.055 + snowMix * 0.22;
-          vCols[i * 3 + 2] = 0.080 + snowMix * 0.26;
+          const snowMix = Math.max(0, Math.min(1, (y - 7.4 + mNoise(vx * 0.8, vz * 0.8) * 2.2) / 5.4));
+          const rockVar = 0.85 + 0.30 * Math.max(0, mNoise(vx * 0.45, vz * 0.45));
+          vCols[i * 3] = (0.048 + snowMix * 0.23) * rockVar;
+          vCols[i * 3 + 1] = (0.060 + snowMix * 0.26) * rockVar;
+          vCols[i * 3 + 2] = (0.088 + snowMix * 0.31) * rockVar;
+        } else if (d > 4.2) {
+          const blend = Math.min(1, (d - 4.2) / 14);
+          const hill = (Math.sin(vx * 0.14) * Math.cos(vz * 0.14) + Math.sin(vx * 0.07 + vz * 0.09)) * 0.75;
+          y = Math.max(-0.4, hill * blend);
+          pos.setY(i, y);
         }
       }
       terrainGeo.computeVertexNormals();
@@ -1681,27 +1696,20 @@
           for (let i = 0; i < 16000; i++) {
             const rx = Math.random() * 512, ry = Math.random() * 512;
             const sz = 1 + Math.random() * 3.5;
-            rg.fillStyle = i % 3 === 0 ? 'rgba(20, 26, 38, 0.45)' : (i % 2 === 0 ? 'rgba(200, 215, 235, 0.28)' : 'rgba(60, 72, 92, 0.35)');
-            rg.fillRect(rx, ry, sz, sz * (0.6 + Math.random() * 0.8));
-          }
-          rg.strokeStyle = 'rgba(15, 20, 30, 0.35)'; rg.lineWidth = 1.2;
-          for (let c = 0; c < 65; c++) {
-            let cx = Math.random() * 512, cy = Math.random() * 512;
-            rg.beginPath(); rg.moveTo(cx, cy);
-            for (let s = 0; s < 5; s++) { cx += (Math.random() - 0.5) * 36; cy += (Math.random() - 0.5) * 24; rg.lineTo(cx, cy); }
-            rg.stroke();
+            rg.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.12)';
+            rg.fillRect(rx, ry, sz, sz);
           }
           const rTex = new THREE.CanvasTexture(rc);
           rTex.wrapS = rTex.wrapT = THREE.RepeatWrapping;
-          rTex.repeat.set(16, 16);
+          rTex.repeat.set(20, 20);
           window._mtnRockTex = rTex;
         }
         terrainMat = new THREE.MeshStandardMaterial({
           vertexColors: true,
           map: window._mtnRockTex,
           bumpMap: window._mtnRockTex,
-          bumpScale: 0.28,
-          roughness: 0.96,
+          bumpScale: 0.32,
+          roughness: 0.94,
           metalness: 0.03,
           flatShading: true
         });
@@ -1716,109 +1724,53 @@
         // Wooden field observation deck under telescope & laptop table
         const woodC = document.createElement('canvas'); woodC.width = 256; woodC.height = 256;
         const wg = woodC.getContext('2d');
-        wg.fillStyle = '#261a12'; wg.fillRect(0, 0, 256, 256);
-        wg.strokeStyle = 'rgba(10,6,3,0.65)'; wg.lineWidth = 3;
-        for (let y = 0; y < 256; y += 32) { wg.beginPath(); wg.moveTo(0, y); wg.lineTo(256, y); wg.stroke(); }
-        wg.strokeStyle = 'rgba(255,255,255,0.04)'; wg.lineWidth = 1;
-        for (let i = 0; i < 90; i++) { wg.beginPath(); wg.moveTo(0, (i * 19) % 256); wg.lineTo(256, (i * 19 + 4) % 256); wg.stroke(); }
+        wg.fillStyle = '#2d1c10'; wg.fillRect(0, 0, 256, 256);
+        for (let p = 0; p < 16; p++) {
+          wg.fillStyle = p % 2 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(120,75,40,0.16)';
+          wg.fillRect(0, p * 16, 256, 14);
+          wg.fillStyle = '#0f0804';
+          wg.fillRect(0, p * 16 + 14, 256, 2);
+        }
         const woodTex = new THREE.CanvasTexture(woodC);
-        const woodDeck = new THREE.Mesh(
-          new THREE.BoxGeometry(3.4, 0.08, 3.4),
-          new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.92, metalness: 0.04 })
-        );
-        woodDeck.position.set(0.15, -1.62, -1.45);
-        groundGroup.add(woodDeck);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 4.0), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88 }));
+        deck.position.set(0.15, -1.61, -1.45);
+        groundGroup.add(deck);
 
-        // Varied pine forest in 2 rings with trunks + boulders + distant astronomer tent
-        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1a120b, roughness: 0.96 });
-        const pineMats = [
-          new THREE.MeshStandardMaterial({ color: 0x04130c, roughness: 0.98 }),
-          new THREE.MeshStandardMaterial({ color: 0x071a10, roughness: 0.97 })
-        ];
-        for (let i = 0; i < 42; i++) {
-          const ang = (i / 42) * Math.PI * 2 + (i % 5) * 0.04;
-          const ring = i % 2;
-          const dist = ring === 0 ? (15 + (i % 4) * 3.5) : (27 + (i % 5) * 4.2);
+        // Low pine silhouette trees & bushes around perimeter
+        const treeMat = new THREE.MeshStandardMaterial({ color: 0x06120c, roughness: 0.98 });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1a1109, roughness: 0.95 });
+        for (let i = 0; i < 26; i++) {
+          const ang = (i / 26) * Math.PI * 2 + (i % 3) * 0.09;
+          const dist = 16 + (i % 5) * 4.5;
           const tx = Math.sin(ang) * dist, tz = -Math.cos(ang) * dist;
-          if (Math.abs(tx) < 4.5 && tz < -10 && ring === 0) continue;
-          const scT = 0.85 + ((i * 7) % 10) * 0.07;
+          const hScale = 0.8 + (i % 4) * 0.35;
           const tree = new THREE.Group();
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scT, 0.16 * scT, 1.3 * scT, 7), trunkMat);
-          trunk.position.y = 0.65 * scT;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.2 * hScale, 6), trunkMat);
+          trunk.position.y = 0.6 * hScale;
           tree.add(trunk);
-          const pMat = pineMats[i % 2];
-          for (let tier = 0; tier < 4; tier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.25 - tier * 0.24) * scT, (2.1 - tier * 0.28) * scT, 8), pMat);
-            cone.position.y = (1.35 + tier * 0.98) * scT;
+          for (let tier = 0; tier < 3; tier++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.25 - tier * 0.3) * hScale, (2.1 - tier * 0.3) * hScale, 7), treeMat);
+            cone.position.y = (1.4 + tier * 1.1) * hScale;
             tree.add(cone);
           }
           tree.position.set(tx, -1.65, tz);
-          tree.rotation.z = ((i % 3) - 1) * 0.025;
           groundGroup.add(tree);
         }
-        const rockMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.95, flatShading: true });
-        for (let r = 0; r < 14; r++) {
-          const ang = (r / 14) * Math.PI * 2 + 0.3;
-          const dist = 9.5 + (r % 4) * 2.8;
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 + (r % 3) * 0.18, 0), rockMat);
-          rock.position.set(Math.sin(ang) * dist, -1.52, -Math.cos(ang) * dist);
-          rock.scale.set(1.2, 0.72, 1.0);
-          rock.rotation.y = r * 1.1;
-          groundGroup.add(rock);
-        }
-        // Small astronomer field tent with dim red lamp on far right clearing
-        const tent = new THREE.Mesh(
-          new THREE.ConeGeometry(1.15, 1.15, 4),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
-        );
-        tent.position.set(7.8, -1.10, -8.5);
-        tent.rotation.y = Math.PI / 4 + 0.3;
-        const tentGlow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-        tentGlow.position.set(7.35, -1.38, -7.95);
-        const deckStep = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.45), new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.92 }));
-        deckStep.position.set(0.15, -1.64, 0.48);
+
+        // Cozy astronomer's tent + red lantern glow + deck step + warm embers in the distance
+        const tent = new THREE.Mesh(new THREE.ConeGeometry(1.45, 1.55, 4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88 }));
+        tent.rotation.y = Math.PI * 0.25;
+        tent.position.set(-5.8, -0.88, -6.2);
+        const tentGlow = new THREE.PointLight(0xef4444, 1.1, 6.5);
+        tentGlow.position.set(-5.4, -1.1, -5.8);
+        const deckStep = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.45), new THREE.MeshStandardMaterial({ color: 0x2d1c10, roughness: 0.9 }));
+        deckStep.position.set(0.15, -1.63, 0.72);
         const emberLight = new THREE.PointLight(0xf97316, 0.85, 7.5);
         emberLight.position.set(6.5, -1.35, -7.8);
         const emberCore = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
         emberCore.position.set(6.5, -1.58, -7.8);
         groundGroup.add(tent, tentGlow, deckStep, emberLight, emberCore);
       } else if (loc.id === 'mountain') {
-        // 360-degree sharp faceted alpine peaks + night moonlit snow ridges + foothill pines
-        const peakMat = new THREE.MeshStandardMaterial({
-          vertexColors: true,
-          map: window._mtnRockTex,
-          bumpMap: window._mtnRockTex,
-          bumpScale: 0.35,
-          roughness: 0.96,
-          metalness: 0.04,
-          flatShading: true
-        });
-        for (let i = 0; i < 34; i++) {
-          const ang = (i / 34) * Math.PI * 2 + (i % 3) * 0.05;
-          const ring = i % 2;
-          const dist = ring === 0 ? (44 + (i % 4) * 5) : (64 + (i % 5) * 6);
-          const h = (ring === 0 ? 12 : 19) + ((i * 7) % 14);
-          const rad = (ring === 0 ? 10 : 14) + (i % 3) * 3.5;
-          const pGeo = new THREE.ConeGeometry(rad, h, 11, 6);
-          const pPos = pGeo.attributes.position;
-          const pCols = new Float32Array(pPos.count * 3);
-          for (let v = 0; v < pPos.count; v++) {
-            const px = pPos.getX(v), py = pPos.getY(v), pz = pPos.getZ(v);
-            const hNorm = (py + h * 0.5) / h;
-            const crag = (Math.sin(px * 0.55 + i * 2.1) * Math.cos(pz * 0.55 - i)) * (1.0 - hNorm * 0.5) * 2.2;
-            pPos.setX(v, px + crag);
-            pPos.setZ(v, pz - crag * 0.8);
-            const snow = Math.max(0, Math.min(1, (hNorm - 0.62 + Math.sin(px * 0.7 + pz * 0.6) * 0.14) / 0.24));
-            pCols[v * 3] = 0.045 + snow * 0.22;
-            pCols[v * 3 + 1] = 0.058 + snow * 0.25;
-            pCols[v * 3 + 2] = 0.088 + snow * 0.30;
-          }
-          pGeo.computeVertexNormals();
-          pGeo.setAttribute('color', new THREE.BufferAttribute(pCols, 3));
-          const peak = new THREE.Mesh(pGeo, peakMat);
-          peak.position.set(Math.sin(ang) * dist, -2.0 + h * 0.44, -Math.cos(ang) * dist);
-          groundGroup.add(peak);
-        }
         // Dark alpine pines around lower valley foothills
         const alpinePineMat = new THREE.MeshStandardMaterial({ color: 0x040b09, roughness: 0.98 });
         for (let i = 0; i < 18; i++) {

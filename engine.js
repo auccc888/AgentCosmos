@@ -47,6 +47,31 @@
         window._eqLockedRaDec = null;
         window._eqLockedObjId = null;
       }
+      if (typeof gyroEnabled !== 'undefined' && gyroEnabled && nakedEyeMode && !laptopViewMode && !window._userDragging && typeof window._gyroTargetAz === 'number' && typeof window._gyroTargetAlt === 'number') {
+        camAz = wrapAz(camAz + shortestAzDiff(window._gyroTargetAz, camAz) * 0.22);
+        camAlt = Math.max(-12, Math.min(89, camAlt + (window._gyroTargetAlt - camAlt) * 0.22));
+      }
+      if (window._m1NebulaMat && window._m1NebulaMat.uniforms && window._m1NebulaMat.uniforms.uTime) {
+        window._m1NebulaMat.uniforms.uTime.value = performance.now() * 0.001;
+      }
+      const trapGrp = celestialMeshes && celestialMeshes['trappist1'];
+      if (trapGrp && trapGrp.userData && trapGrp.userData.starShaderMat && typeof getTrappistTransitState === 'function') {
+        const sm = trapGrp.userData.starShaderMat;
+        const ts = getTrappistTransitState(window._frameNowMs);
+        sm.uniforms.uTime.value = performance.now() * 0.001;
+        if (ts.phaseT >= 2.6 && ts.phaseT <= 7.4) {
+          const u = (ts.phaseT - 2.6) / 4.8;
+          sm.uniforms.uTransitB.value.set(-1.25 + u * 2.5, 0.14, 0.092);
+        } else {
+          sm.uniforms.uTransitB.value.set(-9.0, 0.14, 0.092);
+        }
+        if (ts.phaseT >= 10.6 && ts.phaseT <= 15.2) {
+          const u = (ts.phaseT - 10.6) / 4.6;
+          sm.uniforms.uTransitE.value.set(1.25 - u * 2.5, -0.20, 0.068);
+        } else {
+          sm.uniforms.uTransitE.value.set(9.0, -0.20, 0.068);
+        }
+      }
       if (eqTracking && (!nakedEyeMode || laptopViewMode) && !isGoToSlewing && !window._userDragging && Math.abs(shortestAzDiff(camAz, visualCamAz)) < 0.25 && Math.abs(camAlt - visualCamAlt) < 0.25) {
         visualCamAz = camAz;
         visualCamAlt = camAlt;
@@ -145,7 +170,7 @@
           const oc = getObjectCoords(g.userData.objRef);
           g.position.copy(azAltToVec(oc.az, oc.alt, 170));
           const pIdPos = g.userData.objRef.id;
-          const poleSpec = (typeof PLANET_POLES !== 'undefined') ? PLANET_POLES[pIdPos] : null;
+          const poleSpec = (typeof PLANET_POLES !== 'undefined' && pIdPos !== 'pluto') ? PLANET_POLES[pIdPos] : null;
           if (poleSpec) {
             const poleHorAA = raDecToAzAlt(poleSpec.ra, poleSpec.dec);
             const poleHor = azAltToVec(poleHorAA.az, poleHorAA.alt, 1).normalize();
@@ -168,7 +193,11 @@
             g.lookAt(0, 0, 0);
           }
           if (g.userData.sunDirUniform) {
-            g.userData.sunDirUniform.value.copy(computeSunDirForObj(g.userData.objRef));
+            if (pIdPos === 'pluto') {
+              g.userData.sunDirUniform.value.set(-0.36, 0.20, 0.91).normalize().applyQuaternion(g.quaternion);
+            } else {
+              g.userData.sunDirUniform.value.copy(computeSunDirForObj(g.userData.objRef));
+            }
           }
           if (g.userData.issPivot) {
             g.userData.issPivot.rotation.x = 0.32;
@@ -249,17 +278,24 @@
           rareEventMesh = null;
           activeRareEvent = null;
         } else {
-          if (activeRareEvent.id === 'iss' && getLocation().id === 'orbit') {
+          if (['iss', 'starlink', 'hubble', 'meteor_shower', 'aurora'].includes(activeRareEvent.id) && getLocation().id === 'orbit') {
             rareEventMesh.visible = false;
           } else {
             rareEventMesh.visible = true;
             const rc = getObjectCoords(activeRareEvent);
             rareEventMesh.position.copy(azAltToVec(rc.az, rc.alt, 165));
             rareEventMesh.lookAt(0, 0, 0);
+            if (rareEventMesh.userData.auroraMat) {
+              rareEventMesh.userData.auroraMat.uniforms.uTime.value = (Date.now() % 600000) * 0.001;
+            }
+            if (rareEventMesh.userData.apophisMesh) {
+              const dtSec = (Date.now() % 600000) * 0.001;
+              rareEventMesh.userData.apophisMesh.rotation.set(dtSec * 0.45, dtSec * 0.62, dtSec * 0.28);
+            }
           }
         }
       }
-      if (window._eafAnim && !nakedEyeMode && ownedOptics.includes('autofocus')) {
+      if (window._eafAnim && !nakedEyeMode && isEafActive()) {
         const a = window._eafAnim;
         const p = Math.min(1, (Date.now() - a.startMs) / a.dur);
         const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -344,6 +380,7 @@
         }
       }
       updateConstellationLabels(skyMats.eqToHor4);
+      if (typeof updateAltAzGridAndRadar === 'function') updateAltAzGridAndRadar();
     }
     const _lblLayer = document.getElementById('constellationLabelsLayer');
     const _lblCache = [];

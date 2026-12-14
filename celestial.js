@@ -272,6 +272,7 @@
               `,
               fragmentShader: `
                 precision highp float;
+                uniform float uTime;
                 varying vec2 vUv;
                 float hash21(vec2 p) {
                   p = fract(p * vec2(123.34, 456.21));
@@ -612,6 +613,7 @@
             grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m57Mat));
           } else if (obj.id === 'crab') {
             const m1Mat = new THREE.ShaderMaterial({
+              uniforms: { uTime: { value: 0.0 } },
               transparent: true,
               depthWrite: false,
               blending: THREE.AdditiveBlending,
@@ -626,6 +628,7 @@
               `,
               fragmentShader: `
                 precision highp float;
+                uniform float uTime;
                 varying vec2 vUv;
                 float hash21(vec2 p) {
                   p = fract(p * vec2(127.1, 311.7));
@@ -659,21 +662,34 @@
                   vec2 dw = d + w * 0.24;
                   float env = exp(-length(dw) * 2.15) * (1.0 - smoothstep(0.70, 1.15, r));
 
-                  // Tangled supernova filament cage (ridge-noise web)
-                  float f1 = 1.0 - abs(noise2(dw * 9.5) * 2.0 - 1.0);
-                  float f2 = 1.0 - abs(noise2(dw * 18.0 + w * 2.5) * 2.0 - 1.0);
-                  float filaments = pow(f1, 3.2) * 0.85 + pow(f2, 3.8) * 0.65;
+                  // Tangled supernova filament cage (ridge-noise web, NaN-safe)
+                  float f1 = max(0.0, 1.0 - abs(noise2(dw * 9.5) * 2.0 - 1.0));
+                  float f2 = max(0.0, 1.0 - abs(noise2(dw * 18.0 + w * 2.5) * 2.0 - 1.0));
+                  float f1c = f1 * f1 * f1;
+                  float f2c = f2 * f2 * f2 * f2;
+                  float filaments = f1c * 0.95 + f2c * 0.75;
 
-                  // Sapphire-cyan synchrotron pulsar wind core
-                  float synch = exp(-length(d) * 2.8) * (0.65 + 0.35 * fbm(d * 7.0));
-                  vec3 col = vec3(0.35, 0.72, 1.0) * synch * 1.15
-                           + mix(vec3(0.96, 0.26, 0.34), vec3(0.98, 0.58, 0.22), f2) * filaments * env * 1.45;
+                  // Sapphire-cyan synchrotron pulsar wind core (controlled exposure so 600x+ zoom stays crisp)
+                  float synch = exp(-length(d) * 3.1) * (0.55 + 0.35 * fbm(d * 7.0));
+                  vec3 col = vec3(0.28, 0.65, 0.98) * synch * 0.58
+                           + mix(vec3(0.96, 0.26, 0.34), vec3(0.98, 0.58, 0.22), f2) * filaments * env * 1.28;
 
-                  // Central Crab Pulsar
+                  // Central Crab Pulsar (sharp blinking neutron star + relativistic jets + synchrotron torus)
                   float dp = length(pr);
-                  col += vec3(0.85, 0.96, 1.0) * (exp(-dp * dp / 0.0002) * 1.2 + exp(-dp * 35.0) * 0.3);
+                  float s1 = 0.5 + 0.5 * sin(uTime * 19.0);
+                  float s2 = 0.5 + 0.5 * sin(uTime * 19.0 - 1.35);
+                  float pMain = s1 * s1 * s1 * s1 * s1 * s1;
+                  float pInter = 0.45 * s2 * s2 * s2 * s2 * s2 * s2 * s2 * s2;
+                  float pulse = 0.22 + 0.95 * (pMain + pInter);
+                  float jetAxis = exp(-abs(pr.x) * 65.0) * exp(-abs(pr.y) * 7.5) * (0.65 + 0.35 * sin(uTime * 6.0));
+                  float tDiff = (dp - 0.095) * 34.0;
+                  float torusRing = exp(-(tDiff * tDiff)) * 0.24 * (0.7 + 0.3 * sin(uTime * 4.5));
+                  col += vec3(0.82, 0.96, 1.0) * (exp(-dp * dp / 0.00008) * 1.25 * pulse + exp(-dp * 58.0) * 0.28 * pulse);
+                  col += vec3(0.38, 0.82, 1.0) * (jetAxis * 0.42 + torusRing);
+                  col = col / (1.0 + col * 0.45);
 
-                  float vig = pow(1.0 - smoothstep(0.44, 0.96, length(p)), 1.8);
+                  float vBase = max(0.0, 1.0 - smoothstep(0.44, 0.96, length(p)));
+                  float vig = vBase * vBase;
                   col *= vig;
                   float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
                   float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
@@ -681,7 +697,11 @@
                 }
               `
             });
-            grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m1Mat));
+            window._m1NebulaMat = m1Mat;
+            const m1Mesh = new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m1Mat);
+            m1Mesh.frustumCulled = false;
+            m1Mesh.renderOrder = 2;
+            grp.add(m1Mesh);
           } else if (obj.id === 'horsehead') {
             const ic434Mat = new THREE.ShaderMaterial({
               transparent: true,
@@ -907,7 +927,7 @@
         }
 
         // Fine pinpoint foreground stars (natural circular distribution + realistic O/B/A/G/K colors)
-        const starCount = obj.isGalaxy ? 420 : 180;
+        const starCount = obj.isGalaxy ? 760 : 360;
         const pGeo = new THREE.BufferGeometry();
         const pPos = [], pCol = [];
         for (let i = 0; i < starCount; i++) {
@@ -922,7 +942,21 @@
         }
         pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
         pGeo.setAttribute('color', new THREE.Float32BufferAttribute(pCol, 3));
-        grp.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ map: makeRoundStarTexture(), size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+        grp.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ map: makeRoundStarTexture(), size: 2.1, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+        // Fine deep-sky dust & H-II knot shimmer layer
+        const dGeo = new THREE.BufferGeometry();
+        const dPos = [], dCol = [];
+        const dustCnt = obj.isGalaxy ? 320 : 200;
+        for (let i = 0; i < dustCnt; i++) {
+          const r = Math.pow(Math.random(), 0.72) * obj.radius * (obj.isGalaxy ? 2.5 : 1.9);
+          const a = Math.random() * Math.PI * 2;
+          dPos.push(Math.cos(a) * r, Math.sin(a) * r, (Math.random() - 0.5) * 0.25);
+          if (obj.isNebula) { dCol.push(0.95, 0.42, 0.72); }
+          else { dCol.push(0.58, 0.78, 1.0); }
+        }
+        dGeo.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3));
+        dGeo.setAttribute('color', new THREE.Float32BufferAttribute(dCol, 3));
+        grp.add(new THREE.Points(dGeo, new THREE.PointsMaterial({ map: makeRoundStarTexture(), size: 1.5, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
       } else if (obj.isL2Only) {
         grp.visible = false;
         grp.userData.objRef = obj;
@@ -933,11 +967,16 @@
         // Self-luminous 3D Star photosphere (limb darkening + convective granulation, NO phase shadow)
         const starCol = new THREE.Color(obj.color);
         const isCoolGiant = ['star_betelgeuse', 'star_antares', 'star_aldebaran', 'star_vycma', 'star_uyscuti'].includes(obj.id);
+        const isExo = !!obj.isExoplanetHost;
         const starShaderMat = new THREE.ShaderMaterial({
           fog: false,
           uniforms: {
-            uColor: { value: starCol },
-            uGranStrength: { value: isCoolGiant ? 0.34 : 0.12 }
+            uColor: { value: isExo ? new THREE.Color(0xdc3b28) : starCol },
+            uGranStrength: { value: isExo ? 0.44 : (isCoolGiant ? 0.34 : 0.12) },
+            uTime: { value: 0.0 },
+            uExoMode: { value: isExo ? 1.0 : 0.0 },
+            uTransitB: { value: new THREE.Vector3(-9.0, 0.12, 0.095) },
+            uTransitE: { value: new THREE.Vector3(9.0, -0.18, 0.072) }
           },
           vertexShader: `
             varying vec3 vObjPos;
@@ -954,6 +993,10 @@
           fragmentShader: `
             uniform vec3 uColor;
             uniform float uGranStrength;
+            uniform float uTime;
+            uniform float uExoMode;
+            uniform vec3 uTransitB;
+            uniform vec3 uTransitE;
             varying vec3 vObjPos;
             varying vec3 vViewNorm;
             varying vec3 vViewDir;
@@ -980,12 +1023,35 @@
               return v;
             }
             void main() {
-              float mu = clamp(dot(normalize(vViewNorm), normalize(vViewDir)), 0.0, 1.0);
-              float limb = pow(mu, 0.48);
-              float gran = fbm3(vObjPos * (uGranStrength > 0.2 ? 7.5 : 14.0));
+              vec3 vn = normalize(vViewNorm);
+              float mu = clamp(dot(vn, normalize(vViewDir)), 0.0, 1.0);
+              float limb = pow(mu, uExoMode > 0.5 ? 0.62 : 0.48);
+              vec3 animPos = vObjPos + vec3(uTime * 0.035, -uTime * 0.02, uTime * 0.025) * uExoMode;
+              float gran = fbm3(animPos * (uGranStrength > 0.2 ? 8.2 : 14.0));
               float cells = mix(1.0 - uGranStrength, 1.0 + uGranStrength * 0.65, gran);
-              vec3 hotCore = mix(uColor, vec3(1.0, 0.99, 0.97), 0.58 * pow(mu, 1.5));
-              vec3 col = hotCore * (0.42 + 0.68 * limb) * cells;
+              float spots = 1.0;
+              if (uExoMode > 0.5) {
+                float sp = fbm3(vObjPos * 4.6 + vec3(2.4, 1.1, 3.7));
+                spots = 1.0 - 0.52 * smoothstep(0.62, 0.76, sp);
+              }
+              vec3 coreTarget = uExoMode > 0.5 ? vec3(1.0, 0.72, 0.46) : vec3(1.0, 0.99, 0.97);
+              vec3 hotCore = mix(uColor, coreTarget, (uExoMode > 0.5 ? 0.68 : 0.58) * pow(mu, 1.45));
+              vec3 col = hotCore * (uExoMode > 0.5 ? (0.28 + 0.85 * limb) : (0.42 + 0.68 * limb)) * cells * spots;
+              if (uExoMode > 0.5) {
+                vec2 dxy = vn.xy;
+                float db = length(dxy - uTransitB.xy);
+                float rb = uTransitB.z;
+                float maskB = smoothstep(rb * 0.90, rb * 1.06, db);
+                float ab = (db - rb * 1.02) / (rb * 0.14);
+                float atmoB = exp(-(ab * ab)) * 0.45;
+                col = col * maskB + vec3(0.95, 0.35, 0.12) * atmoB * (0.4 + 0.6 * mu);
+                float de = length(dxy - uTransitE.xy);
+                float re = uTransitE.z;
+                float maskE = smoothstep(re * 0.90, re * 1.06, de);
+                float ae = (de - re * 1.02) / (re * 0.15);
+                float atmoE = exp(-(ae * ae)) * 0.40;
+                col = col * maskE + vec3(0.95, 0.38, 0.15) * atmoE * (0.4 + 0.6 * mu);
+              }
               gl_FragColor = vec4(col, 1.0);
             }
           `
@@ -1026,12 +1092,15 @@
         grV.addColorStop(0.5, `rgba(${rgb},0.55)`); grV.addColorStop(0.62, `rgba(${rgb},0.14)`); grV.addColorStop(1, 'rgba(0,0,0,0)');
         sg.fillStyle = grV; sg.fillRect(127, 0, 2, 256);
         const spkSp = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: new THREE.CanvasTexture(spkCv), transparent: true, opacity: 0.65,
+          map: new THREE.CanvasTexture(spkCv), transparent: true, opacity: isExo ? 0.36 : 0.65,
           blending: THREE.AdditiveBlending, depthWrite: false, fog: false
         }));
         spkSp.scale.set(obj.radius * 9.0, obj.radius * 9.0, 1);
         grp.add(spkSp);
 
+        if (obj.isExoplanetHost) {
+          grp.userData.starShaderMat = starShaderMat;
+        }
         if (obj.hasCompanion) {
           const siriusB = new THREE.Mesh(
             new THREE.SphereGeometry(obj.radius * 0.22, 16, 16),
@@ -1054,11 +1123,11 @@
               fog: false,
               map: maps ? maps.map : null,
               bumpMap: (obj.id === 'moon' || !maps) ? null : maps.bumpMap,
-              bumpScale: ['pluto', 'ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? 0.025 : (obj.id === 'mars' ? 0.012 : 0.006),
+              bumpScale: obj.id === 'pluto' ? 0.12 : (['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? 0.048 : (obj.id === 'mars' ? 0.012 : 0.006)),
               color: obj.id === 'saturn' ? 0xeed29a : (maps ? 0xffffff : obj.color),
               emissive: (['pluto', 'uranus', 'ceres', 'haumea', 'makemake', 'eris'].includes(obj.id)) ? 0xffffff : obj.color,
               emissiveMap: (['pluto', 'uranus', 'ceres', 'haumea', 'makemake', 'eris'].includes(obj.id)) && maps ? maps.map : null,
-              emissiveIntensity: obj.id === 'uranus' ? 0.06 : (obj.id === 'pluto' ? 0.04 : (['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? 0.03 : 0.0)),
+              emissiveIntensity: obj.id === 'uranus' ? 0.06 : (obj.id === 'pluto' ? 0.00 : (['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? 0.03 : 0.0)),
               roughness: obj.id === 'moon' ? 0.96 : 0.92,
               metalness: 0.02,
               transparent: false,
@@ -1114,9 +1183,9 @@
           }
           applyCosmicLightingShader(sphereMat, planetSunDirUniform, {
             isMoonRim: obj.id === 'moon',
-            isRocky: isRockyDetail,
-            isDwarfRim: isDwarf,
-            isUltraRes: isDwarf,
+            isRocky: isRockyDetail && obj.id !== 'pluto',
+            isDwarfRim: isDwarf && obj.id !== 'pluto',
+            isUltraRes: isDwarf && obj.id !== 'pluto',
             isSaturn: obj.id === 'saturn',
             ringPlanetR: obj.id === 'saturn' ? obj.radius : 0.0,
             ringNormalUniform: grp.userData.saturnRingNormalUniform || null,
@@ -1151,8 +1220,10 @@
           sphere.rotation.y = -Math.PI * 0.5;
           sphere.rotation.z = 0.06;
         } else if (obj.id === 'pluto') {
-          sphere.rotation.y = -Math.PI * 0.5;
-          sphere.rotation.z = 0.08;
+          sphere.rotation.order = 'YXZ';
+          sphere.rotation.y = -Math.PI * 0.52;
+          sphere.rotation.x = -0.14;
+          sphere.rotation.z = 0.05;
         } else {
           sphere.rotation.z = 0.12;
           grp.userData.spinTarget = sphere;
@@ -1193,7 +1264,7 @@
           saturn: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_saturn.jpg',
           // uranus uses custom high-res cyan-magenta aurora map
           neptune: 'https://cdn.jsdelivr.net/gh/rajpatel5/Solar-System@master/2k_neptune.jpg',
-          // pluto uses custom New Horizons Tombaugh Regio map
+          pluto: 'https://cdn.jsdelivr.net/gh/RTF22/Orrery@master/assets-quellen/texturen/pluto/albedo.jpg'
         };
         const HIRES_8K_URLS = {
           moon: 'https://cdn.jsdelivr.net/gh/smithcg1/DigitalSolarSystem@master/8k_moon.jpg',
@@ -1205,13 +1276,71 @@
           const tl = new THREE.TextureLoader();
           tl.setCrossOrigin('anonymous');
           const applyHiRes = (tex, is8k) => {
-            tex.anisotropy = 8;
-            tex.minFilter = THREE.LinearMipmapLinearFilter;
-            tex.magFilter = THREE.LinearFilter;
-            sphereMat.map = tex;
-            if (obj.id === 'moon') {
-              sphereMat.bumpMap = tex;
-              sphereMat.bumpScale = is8k ? 0.022 : 0.012;
+            let finalTex = tex;
+            if (obj.id === 'pluto' && tex.image) {
+              try {
+                const pw = Math.max(2048, tex.image.width || 1024), ph = Math.max(1024, tex.image.height || 512);
+                const pc = document.createElement('canvas'); pc.width = pw; pc.height = ph;
+                const pg = pc.getContext('2d');
+                pg.drawImage(tex.image, 0, 0, pw, ph);
+                const pImg = pg.getImageData(0, 0, pw, ph);
+                const pd = pImg.data;
+                let fbData = null;
+                if (maps && maps.map && maps.map.image) {
+                  const fc = document.createElement('canvas'); fc.width = pw; fc.height = ph;
+                  const fg = fc.getContext('2d');
+                  fg.drawImage(maps.map.image, 0, 0, pw, ph);
+                  fbData = fg.getImageData(0, 0, pw, ph).data;
+                }
+                // Smooth latitude-only crossfade (no lum-threshold artifacts in Cthulhu Macula, no jagged wavy seam)
+                const y0 = Math.floor(ph * 0.58);
+                const y1 = Math.floor(ph * 0.70);
+                for (let y = y0; y < ph; y++) {
+                  const rawT = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
+                  const latT = rawT * rawT * (3 - 2 * rawT);
+                  for (let x = 0; x < pw; x++) {
+                    const idx = (y * pw + x) * 4;
+                    const isVoid = (y > ph * 0.64 && pd[idx] < 12 && pd[idx + 1] < 12 && pd[idx + 2] < 12) ? 1 : 0;
+                    const t = isVoid ? 1 : latT;
+                    if (t > 0.001) {
+                      const fr = fbData ? fbData[idx] * 0.84 : 156;
+                      const fgCol = fbData ? fbData[idx + 1] * 0.82 : 146;
+                      const fb = fbData ? fbData[idx + 2] * 0.80 : 134;
+                      pd[idx] = (pd[idx] * (1 - t) + fr * t) | 0;
+                      pd[idx + 1] = (pd[idx + 1] * (1 - t) + fgCol * t) | 0;
+                      pd[idx + 2] = (pd[idx + 2] * (1 - t) + fb * t) | 0;
+                      pd[idx + 3] = 255;
+                    }
+                  }
+                }
+                // Add crisp 2K micro-relief detail across the eastern & southern approach zones (for 9000x zoom)
+                if (fbData) {
+                  for (let y = Math.floor(ph * 0.25); y < y1; y++) {
+                    for (let x = Math.floor(pw * 0.56); x < Math.floor(pw * 0.88); x++) {
+                      const wx = Math.min(1, (x - pw * 0.56) / (pw * 0.08)) * Math.min(1, (pw * 0.88 - x) / (pw * 0.06));
+                      const wy = Math.min(1, (y - ph * 0.25) / (ph * 0.10)) * Math.min(1, (y1 - y) / (ph * 0.08));
+                      const w = wx * wy;
+                      if (w > 0.01) {
+                        const idx = (y * pw + x) * 4;
+                        const d = (fbData[idx] - 172) * 0.48 * w;
+                        pd[idx] = Math.max(0, Math.min(255, pd[idx] + d)) | 0;
+                        pd[idx + 1] = Math.max(0, Math.min(255, pd[idx + 1] + d * 0.95)) | 0;
+                        pd[idx + 2] = Math.max(0, Math.min(255, pd[idx + 2] + d * 0.90)) | 0;
+                      }
+                    }
+                  }
+                }
+                pg.putImageData(pImg, 0, 0);
+                finalTex = new THREE.CanvasTexture(pc);
+              } catch (_) { finalTex = tex; }
+            }
+            finalTex.anisotropy = 8;
+            finalTex.minFilter = THREE.LinearMipmapLinearFilter;
+            finalTex.magFilter = THREE.LinearFilter;
+            sphereMat.map = finalTex;
+            if (obj.id === 'moon' || obj.id === 'pluto') {
+              sphereMat.bumpMap = finalTex;
+              sphereMat.bumpScale = obj.id === 'pluto' ? 0.009 : (is8k ? 0.022 : 0.012);
             } else {
               sphereMat.bumpScale = obj.id === 'mars' ? 0.010 : 0.006;
             }

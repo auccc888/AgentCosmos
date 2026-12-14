@@ -6,8 +6,17 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.35.5';
-    const LAST_UPDATED_AT = '13.12.2026 00:12';
+    const APP_VERSION = '5.44.4';
+    const LAST_UPDATED_AT = '14.12.2026 08:31';
+    function safeJsonParse(raw, fallback) {
+      if (!raw) return fallback;
+      try {
+        const parsed = JSON.parse(raw);
+        return (parsed === null || parsed === undefined) ? fallback : parsed;
+      } catch (e) {
+        return fallback;
+      }
+    }
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
 
     const AS_SVG = {
@@ -134,9 +143,12 @@
     }
     function formatAsIcons(str, size = 14) {
       if (!str) return '';
-      let out = String(str).replace(/\[ico:([a-z0-9_]+)\]/g, (_, k) => asIco(k, size));
-      out = out.replace(/🇷🇺/g, () => asIco('flag_ru', size)).replace(/🇺🇦/g, () => asIco('flag_ua', size)).replace(/🇬🇧/g, () => asIco('flag_en', size));
-      return out.replace(AS_EMOJI_RE, m => asIco(AS_EMOJI_MAP[m] || 'spark', size));
+      return String(str).split(/(<[^>]*>)/g).map((part, idx) => {
+        if (idx % 2 === 1) return part;
+        let out = part.replace(/\[ico:([a-z0-9_]+)\]/g, (_, k) => asIco(k, size));
+        out = out.replace(/🇷🇺/g, () => asIco('flag_ru', size)).replace(/🇺🇦/g, () => asIco('flag_ua', size)).replace(/🇬🇧/g, () => asIco('flag_en', size));
+        return out.replace(AS_EMOJI_RE, m => asIco(AS_EMOJI_MAP[m] || 'spark', size));
+      }).join('');
     }
 
 
@@ -369,7 +381,22 @@
         fact: { ru: 'Международная космическая станция на высоте 408 км.', ua: 'Міжнародна космічна станція на висоті 408 км.', en: 'International Space Station at 408 km altitude.' } },
       { id: 'supernova', reward: 600, idealFocus: 88, durMs: 65000, azSpeed: 0.0, altSpeed: 0.0, color: 0xe0f2fe, radius: 0.040,
         name: { ru: 'Сверхновая SN 2026', ua: 'Наднова SN 2026', en: 'Supernova SN 2026' },
-        fact: { ru: 'Вспышка далёкой сверхновой звезды с дифракционными лучами.', ua: 'Спалах далекої наднової зірки.', en: 'Brilliant exploding star with diffraction spikes.' } }
+        fact: { ru: 'Вспышка далёкой сверхновой звезды с дифракционными лучами.', ua: 'Спалах далекої наднової зірки.', en: 'Brilliant exploding star with diffraction spikes.' } },
+      { id: 'meteor_shower', reward: 500, idealFocus: 68, durMs: 42000, azSpeed: 0.48, altSpeed: -0.14, color: 0x67e8f9, radius: 0.040,
+        name: { ru: 'Болид Персеид', ua: 'Болід Персеїд', en: 'Perseid Fireball' },
+        fact: { ru: 'Яркий метеор-болид из потока Персеид, сгорающий в атмосфере.', ua: 'Яскравий метеор-болід із потоку Персеїд.', en: 'Bright Perseid fireball meteor streaking across the upper atmosphere.' } },
+      { id: 'starlink', reward: 420, idealFocus: 64, durMs: 55000, azSpeed: 0.32, altSpeed: 0.06, color: 0xe2e8f0, radius: 0.030,
+        name: { ru: 'Поезд Starlink', ua: 'Поїзд Starlink', en: 'Starlink Train' },
+        fact: { ru: 'Цепочка из 7 спутников Starlink на низкой орбите в лучах Солнца.', ua: 'Ланцюжок із 7 супутників Starlink на низькій орбіті.', en: 'Train of 7 Starlink satellites gliding in formation across low Earth orbit.' } },
+      { id: 'hubble', reward: 550, idealFocus: 72, durMs: 60000, azSpeed: 0.24, altSpeed: 0.05, color: 0x93c5fd, radius: 0.025,
+        name: { ru: 'Телескоп «Хаббл» (HST)', ua: 'Телескоп «Габбл» (HST)', en: 'Hubble Telescope (HST)' },
+        fact: { ru: 'Легендарный космический телескоп «Хаббл» на орбите 540 км.', ua: 'Легендарний космічний телескоп «Габбл» на орбіті 540 км.', en: 'Hubble Space Telescope orbiting at 540 km altitude.' } },
+      { id: 'aurora', reward: 650, idealFocus: 58, durMs: 75000, azSpeed: 0.0, altSpeed: 0.0, color: 0x4ade80, radius: 0.22,
+        name: { ru: 'Полярное сияние (Kp 7)', ua: 'Полярне сяйво (Kp 7)', en: 'Aurora Borealis (Kp 7)' },
+        fact: { ru: 'Мощная геомагнитная буря Kp 7 — зелёно-фиолетовые ленты кислорода и азота в ионосфере.', ua: 'Потужна геомагнітна буря Kp 7 — зелено-фіолетові стрічки в іоносфері.', en: 'Strong Kp 7 geomagnetic storm painting emerald oxygen and violet nitrogen curtains.' } },
+      { id: 'apophis', reward: 580, idealFocus: 74, durMs: 65000, azSpeed: 0.22, altSpeed: -0.05, color: 0xd6d3d1, radius: 0.032,
+        name: { ru: 'Астероид (99942) Апофис', ua: 'Астероїд (99942) Апофіс', en: 'Asteroid (99942) Apophis' },
+        fact: { ru: '370-метровый околоземный астероид класса Sq, быстро пролетающий на фоне звёзд.', ua: '370-метровий навколоземний астероїд класу Sq.', en: '370m Sq-type near-Earth asteroid tumbling rapidly across the starfield.' } }
     ];
 
     // Realistic angular sizes at dist=180: at 25mm wide view planets look like bright pinpoint stars!
@@ -429,6 +456,9 @@
       { id: 'crab', ra: 83.63, dec: 22.01, az: -12, alt: 56, reqTier: 4, idealFocus: 87, reward: 780, color: 0xfb7185, radius: 0.34, isNebula: true,
         name: { ru: 'Крабовидная туманность (M1)', ua: 'Крабоподібна туманність (M1)', en: 'Crab Nebula (M1)' },
         fact: { ru: 'Остаток сверхновой 1054 года с сетью красных волокон и голубым пульсаром в центре.', ua: 'Залишок наднової 1054 року з мережею волокон і блакитним пульсаром у центрі.', en: 'Remnant of the 1054 AD supernova with tangled filaments and a central pulsar wind.' } },
+      { id: 'trappist1', ra: 346.62, dec: -5.04, az: -64, alt: 36, reqTier: 3, idealFocus: 76, reward: 750, color: 0xf87171, radius: 0.015, isStarTarget: true, isExoplanetHost: true, starTemp: 'red',
+        name: { ru: 'TRAPPIST-1 (Экзопланеты)', ua: 'TRAPPIST-1 (Екзопланети)', en: 'TRAPPIST-1 (Exoplanets)' },
+        fact: { ru: 'Красный карлик в Водолее с 7 землеподобными экзопланетами. Ловите транзит на графике яркости в ноутбуке!', ua: 'Червоний карлик у Водолії з 7 землеподібними екзопланетами. Ловіть транзит на ноутбуці!', en: 'Ultracool red dwarf in Aquarius with 7 Earth-sized exoplanets. Watch the transit dip in Laptop mode!' } },
       { id: 'horsehead', ra: 85.25, dec: -2.46, az: 4, alt: 40, reqTier: 5, idealFocus: 93, reward: 1180, color: 0xf43f5e, radius: 0.44, isNebula: true,
         name: { ru: 'Конская Голова (IC 434)', ua: 'Кінська Голова (IC 434)', en: 'Horsehead Nebula (IC 434)' },
         fact: { ru: 'Знаменитое тёмное пылевое облако Барнард 33 на фоне алого водородного занавеса в Орионе.', ua: 'Знаменита темна пилова хмара Барнард 33 на тлі багряної водородної завіси.', en: 'Iconic dark Barnard 33 dust silhouette rising before the crimson H-alpha curtain in Orion.' } },
@@ -502,8 +532,8 @@
     // State
     let points = parseInt(localStorage.getItem('ss_points'), 10);
     if (isNaN(points)) points = 150;
-    let ownedScopes = JSON.parse(localStorage.getItem('ss_scopes') || '["binoc"]');
-    let ownedTripods = JSON.parse(localStorage.getItem('ss_tripods') || '["tripod_light"]');
+    let ownedScopes = safeJsonParse(localStorage.getItem('ss_scopes'), ["binoc"]);
+    let ownedTripods = safeJsonParse(localStorage.getItem('ss_tripods'), ["tripod_light"]);
     let equippedTripod = localStorage.getItem('ss_eq_tripod') || 'tripod_light';
     // Migrate existing players who already own higher-tier scopes
     (function migrateTripods() {
@@ -514,11 +544,11 @@
         equippedTripod = best ? best.id : 'tripod_light';
       }
     })();
-    let ownedLocations = JSON.parse(localStorage.getItem('ss_locs') || '["meadow"]');
+    let ownedLocations = safeJsonParse(localStorage.getItem('ss_locs'), ["meadow"]);
     let equippedLocation = localStorage.getItem('ss_eq_loc') || 'meadow';
     function getLocation() { return LOCATIONS.find(l => l.id === equippedLocation) || LOCATIONS[0]; }
     let equippedScope = localStorage.getItem('ss_eq_scope') || 'binoc';
-    let ownedOptics = JSON.parse(localStorage.getItem('ss_optics') || '["ep25"]');
+    let ownedOptics = safeJsonParse(localStorage.getItem('ss_optics'), ["ep25"]);
     let equippedEp = localStorage.getItem('ss_eq_ep') || 'ep25';
     let equippedBarlow = localStorage.getItem('ss_eq_barlow') || (localStorage.getItem('ss_barlow') === '1' ? 'barlow2' : 'none');
     function getBarlowFactor() {
@@ -543,6 +573,25 @@
     let blindSearchMode = localStorage.getItem('ss_blind_mode') === '1';
     let dewLevel = 0;
     let dewHeaterOn = localStorage.getItem('ss_dew_on') !== '0';
+let eafEnabled = localStorage.getItem('ss_eaf_on') !== '0';
+let gyroEnabled = false;
+let planetParadeMode = false;
+function getTrappistTransitState(nowMs) {
+  const t = ((nowMs || Date.now()) * 0.001) % 18.0;
+  // Planet b transit between 3.0s..7.0s, Planet e transit between 11.0s..14.8s
+  let dip = 0, pName = '';
+  if (t >= 3.0 && t <= 7.0) {
+    const u = (t - 3.0) / 4.0;
+    dip = 1.45 * Math.sin(u * Math.PI);
+    pName = 'TRAPPIST-1b';
+  } else if (t >= 11.0 && t <= 14.8) {
+    const u = (t - 11.0) / 3.8;
+    dip = 0.95 * Math.sin(u * Math.PI);
+    pName = 'TRAPPIST-1e';
+  }
+  return { dipPct: dip, flux: 100.0 - dip, inTransit: dip > 0.25, planetName: pName, phaseT: t };
+}
+function isEafActive() { return ownedOptics.includes('autofocus') && eafEnabled; }
     let scaleCompareMode = 0; // 0: off, 1: Earth, 2: Moon
     let phdGuidingOn = localStorage.getItem('ss_phd_guide') !== '0';
     const PLANET_DIAM_KM = {
@@ -565,9 +614,13 @@
       { id: 'ach_stack', icon: 'stack', reward: 250, title: { ru: 'Глубокий стек', ua: 'Глибокий стек', en: 'Deep Stacker' }, desc: { ru: 'Сделать стекинг кадров на ноутбуке', ua: 'Зробити стекінг кадрів на ноутбуці', en: 'Stack frames in Laptop mode' } },
       { id: 'ach_meteor', icon: 'meteor', reward: 400, title: { ru: 'Звездопад в кадре', ua: 'Зорепад у кадрі', en: 'Meteor Streak' }, desc: { ru: 'Поймать метеор на длинной выдержке Bulb', ua: 'Спіймати метеор на довгій витримці Bulb', en: 'Catch a meteor on Bulb exposure' } },
       { id: 'ach_tier5', icon: 'scope', reward: 400, title: { ru: 'Обсерватория', ua: 'Обсерваторія', en: 'Observatory Class' }, desc: { ru: 'Открыть телескоп Tier 5+', ua: 'Відкрити телескоп Tier 5+', en: 'Unlock a Tier 5+ telescope' } },
-      { id: 'ach_atlas15', icon: 'crown', reward: 500, title: { ru: 'Хранитель Атласа', ua: 'Охоронець Атласу', en: 'Atlas Master' }, desc: { ru: 'Открыть 15 объектов в Атласе', ua: 'Відкрити 15 об’єктів в Атласі', en: 'Discover 15 objects in Atlas' } }
+      { id: 'ach_atlas15', icon: 'crown', reward: 500, title: { ru: 'Хранитель Атласа', ua: 'Охоронець Атласу', en: 'Atlas Master' }, desc: { ru: 'Открыть 15 объектов в Атласе', ua: 'Відкрити 15 об’єктів в Атласі', en: 'Discover 15 objects in Atlas' } },
+      { id: 'ach_exoplanet', icon: 'planet', reward: 450, title: { ru: 'Охотник за экзопланетами', ua: 'Мисливець за екзопланетами', en: 'Exoplanet Hunter' }, desc: { ru: 'Зафиксировать транзит экзопланеты TRAPPIST-1', ua: 'Зафіксувати транзит екзопланети TRAPPIST-1', en: 'Capture an exoplanet transit at TRAPPIST-1' } },
+      { id: 'ach_aurora', icon: 'aurora', reward: 350, title: { ru: 'Ловец сияний', ua: 'Ловець сяйв', en: 'Aurora Chaser' }, desc: { ru: 'Снять полярное сияние во время бури Kp 7', ua: 'Зняти полярне сяйво під час бурі Kp 7', en: 'Capture Aurora Borealis during a Kp 7 storm' } },
+      { id: 'ach_apophis', icon: 'meteor', reward: 320, title: { ru: 'Защита планеты', ua: 'Захист планети', en: 'Planetary Defense' }, desc: { ru: 'Снять астероид (99942) Апофис на сближении', ua: 'Зняти астероїд (99942) Апофіс', en: 'Capture Asteroid (99942) Apophis flyby' } },
+      { id: 'ach_spectrum', icon: 'sparkle', reward: 220, title: { ru: 'Астроспектроскопист', ua: 'Астроспектроскопіст', en: 'Spectroscopist' }, desc: { ru: 'Проанализировать спектр 3 космических объектов', ua: 'Проаналізувати спектр 3 космічних об’єктів', en: 'Analyze spectra of 3 celestial objects' } }
     ];
-    let unlockedAch = JSON.parse(localStorage.getItem('ss_ach_v1') || '{}');
+    let unlockedAch = safeJsonParse(localStorage.getItem('ss_ach_v1'), {});
     function unlockAchievement(aid) {
       if (unlockedAch[aid]) return false;
       const a = ACHIEVEMENTS.find(x => x.id === aid);
@@ -586,7 +639,7 @@
     let eqTracking = localStorage.getItem('ss_eq_track') === '1';
     let finderMode = false;
     let photoAlbum = [];
-    try { photoAlbum = JSON.parse(localStorage.getItem('ss_album_v1') || '[]'); } catch { photoAlbum = []; }
+    try { photoAlbum = safeJsonParse(localStorage.getItem('ss_album_v1'), []); } catch { photoAlbum = []; }
     function savePhotoAlbum() {
       try { localStorage.setItem('ss_album_v1', JSON.stringify(photoAlbum.slice(0, 18))); }
       catch {
@@ -609,7 +662,7 @@
       { id: 'q_blind',     reward: 300, target: 1, title: { ru: 'Найти и распознать объект в «Слепом поиске»', ua: 'Знайти й розпізнати об’єкт у «Сліпому пошуку»', en: 'Plate-solve a target in Blind Search mode' } }
     ];
     let questDayKey = localStorage.getItem('ss_quests_day') || '';
-    let questProgress = JSON.parse(localStorage.getItem('ss_quests_v1') || '{}');
+    let questProgress = safeJsonParse(localStorage.getItem('ss_quests_v1'), {});
     if (questDayKey !== getAdDayKey()) {
       questDayKey = getAdDayKey();
       questProgress = {};
@@ -626,9 +679,14 @@
       }
     }
     let nightVision = localStorage.getItem('ss_nightvision') === '1';
+    let showAltAzGrid = localStorage.getItem('ss_altaz_grid') === '1';
+    let uiTheme = localStorage.getItem('ss_ui_theme') || 'cyan';
+    let favTargets = safeJsonParse(localStorage.getItem('ss_favs'), []);
+    let maxMagEver = parseInt(localStorage.getItem('ss_max_mag') || '0', 10) || 0;
+    let totalShotsEver = parseInt(localStorage.getItem('ss_total_shots') || '0', 10) || 0;
     let soundEnabled = localStorage.getItem('ss_sound') !== '0';
     let hapticEnabled = localStorage.getItem('ss_haptic') !== '0';
-    let atlas = JSON.parse(localStorage.getItem('ss_atlas') || '{}');
+    let atlas = safeJsonParse(localStorage.getItem('ss_atlas'), {});
     let guideEnabled = localStorage.getItem('ss_guide') !== '0';
     let moonPhaseMode = localStorage.getItem('ss_phase_mode') || 'real'; // 'real' | 'manual'
     let manualMoonDay = parseFloat(localStorage.getItem('ss_phase_day') || '7.4');
@@ -922,6 +980,16 @@
         }
         const mRD = getRealMoonRaDec(dDaysNow);
         return raDecToAzAlt(mRD.ra, mRD.dec, getCurrentLSTDeg(), OBSERVER_LAT_DEG);
+      }
+      if (planetParadeMode) {
+        const paradePos = {
+          mercury: { az: -36, alt: 17 },
+          venus:   { az: -24, alt: 25 },
+          mars:    { az: -8,  alt: 34 },
+          jupiter: { az: 10,  alt: 43 },
+          saturn:  { az: 28,  alt: 36 }
+        };
+        if (paradePos[obj.id]) return paradePos[obj.id];
       }
       if (PLANET_ORBITS[obj.id]) {
         const pRD = getRealPlanetRaDec(obj.id, dDaysNow);
@@ -1232,6 +1300,7 @@
       localStorage.setItem('ss_eq_filter', equippedFilter);
       localStorage.setItem('ss_blind_mode', blindSearchMode ? '1' : '0');
       localStorage.setItem('ss_dew_on', dewHeaterOn ? '1' : '0');
+        localStorage.setItem('ss_eaf_on', eafEnabled ? '1' : '0');
       localStorage.setItem('ss_phd_guide', phdGuidingOn ? '1' : '0');
       localStorage.setItem('ss_ach_v1', JSON.stringify(unlockedAch));
       localStorage.setItem('ss_quests_day', questDayKey);
@@ -1244,6 +1313,11 @@
       localStorage.setItem('ss_weather', String(weatherMode));
       localStorage.setItem('ss_quests_v1', JSON.stringify(questProgress));
       localStorage.setItem('ss_nightvision', nightVision ? '1' : '0');
+      localStorage.setItem('ss_altaz_grid', showAltAzGrid ? '1' : '0');
+      localStorage.setItem('ss_ui_theme', uiTheme);
+      localStorage.setItem('ss_favs', JSON.stringify(favTargets));
+      localStorage.setItem('ss_max_mag', String(maxMagEver));
+      localStorage.setItem('ss_total_shots', String(totalShotsEver));
       localStorage.setItem('ss_sound', soundEnabled ? '1' : '0');
       localStorage.setItem('ss_haptic', hapticEnabled ? '1' : '0');
       localStorage.setItem('ss_atlas', JSON.stringify(atlas));
@@ -1291,6 +1365,97 @@
       const sc = getScope();
       const ep = getEp();
       return Math.round((sc.focal / ep.focal) * getBarlowFactor());
+    }
+
+    let analyzedSpectra = safeJsonParse(localStorage.getItem('ss_spectra_v1'), {});
+    let atlasFilterCat = 'all';
+    let atlasSearchQuery = '';
+    function getObjectSpectrum(obj) {
+      if (!obj) return null;
+      const id = obj.id;
+      if (obj.isNebula || id === 'aurora') {
+        return {
+          chem: { ru: 'H II (656 нм), [O III] (501 нм), N II', ua: 'H II (656 нм), [O III] (501 нм), N II', en: 'H II (656nm), [O III] (501nm), N II' },
+          lines: [
+            { nm: 486, type: 'em', lbl: 'Hβ' },
+            { nm: 501, type: 'em', lbl: 'OIII' },
+            { nm: 558, type: 'em', lbl: id === 'aurora' ? 'OI' : 'HeI' },
+            { nm: 656, type: 'em', lbl: 'Hα' }
+          ]
+        };
+      }
+      if (obj.isGalaxy) {
+        return {
+          chem: { ru: 'Звёздный континуум + Ca II, Hα, Na D', ua: 'Зоряний континуум + Ca II, Hα, Na D', en: 'Stellar continuum + Ca II, Hα, Na D' },
+          lines: [
+            { nm: 430, type: 'abs', lbl: 'G' },
+            { nm: 517, type: 'abs', lbl: 'Mg' },
+            { nm: 589, type: 'abs', lbl: 'NaD' },
+            { nm: 656, type: 'em', lbl: 'Hα' }
+          ]
+        };
+      }
+      if (obj.isBlackHole) {
+        return {
+          chem: { ru: 'Релятивистский Fe Kα + синхротрон', ua: 'Релятивістський Fe Kα + синхротрон', en: 'Relativistic Fe Kα + synchrotron' },
+          lines: [
+            { nm: 440, type: 'em', lbl: 'Sync' },
+            { nm: 530, type: 'em', lbl: 'HeII' },
+            { nm: 640, type: 'em', lbl: 'Fe' }
+          ]
+        };
+      }
+      if (id === 'jupiter' || id === 'saturn' || id === 'uranus' || id === 'neptune') {
+        return {
+          chem: { ru: 'H₂, He, CH₄ (метан), NH₃', ua: 'H₂, He, CH₄ (метан), NH₃', en: 'H₂, He, CH₄ (methane), NH₃' },
+          lines: [
+            { nm: 486, type: 'abs', lbl: 'Hβ' },
+            { nm: 543, type: 'abs', lbl: 'CH₄' },
+            { nm: 619, type: 'abs', lbl: 'CH₄' },
+            { nm: 645, type: 'abs', lbl: 'NH₃' }
+          ]
+        };
+      }
+      if (id === 'pluto' || id === 'eris' || id === 'makemake') {
+        return {
+          chem: { ru: 'Лёд N₂, CH₄, CO (толины)', ua: 'Лід N₂, CH₄, CO (толіни)', en: 'N₂, CH₄, CO ice (tholins)' },
+          lines: [
+            { nm: 543, type: 'abs', lbl: 'CH₄' },
+            { nm: 619, type: 'abs', lbl: 'CH₄' },
+            { nm: 668, type: 'abs', lbl: 'N₂' }
+          ]
+        };
+      }
+      if (id === 'trappist1') {
+        return {
+          chem: { ru: 'M8V TiO-полосы + H₂O атмосферы', ua: 'M8V TiO-смуги + H₂O атмосфери', en: 'M8V TiO bands + H₂O transit' },
+          lines: [
+            { nm: 589, type: 'abs', lbl: 'Na' },
+            { nm: 620, type: 'abs', lbl: 'TiO' },
+            { nm: 656, type: 'em', lbl: 'Hα' },
+            { nm: 688, type: 'abs', lbl: 'H₂O' }
+          ]
+        };
+      }
+      if (obj.isStarTarget || id === 'sun' || id === 'supernova') {
+        return {
+          chem: { ru: 'H (73%), He (25%), линии Ca/Fe/Na', ua: 'H (73%), He (25%), лінії Ca/Fe/Na', en: 'H (73%), He (25%), Ca/Fe/Na' },
+          lines: [
+            { nm: 434, type: 'abs', lbl: 'Hγ' },
+            { nm: 486, type: 'abs', lbl: 'Hβ' },
+            { nm: 589, type: 'abs', lbl: 'NaD' },
+            { nm: 656, type: 'abs', lbl: 'Hα' }
+          ]
+        };
+      }
+      return {
+        chem: { ru: 'Силикаты SiO₂, Fe, Mg, реголит', ua: 'Силікати SiO₂, Fe, Mg, реголіт', en: 'Silicates SiO₂, Fe, Mg, regolith' },
+        lines: [
+          { nm: 460, type: 'abs', lbl: 'Fe' },
+          { nm: 525, type: 'abs', lbl: 'Mg' },
+          { nm: 610, type: 'abs', lbl: 'SiO₂' }
+        ]
+      };
     }
 
     // ================= THREE.JS 3D SKY ENGINE =================

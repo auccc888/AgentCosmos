@@ -86,13 +86,14 @@
 
       // Update optical blur on canvas based on nearest object's focus
       const fRow = document.getElementById('focuserRow');
-      if (fRow) fRow.style.display = ownedOptics.includes('autofocus') ? 'none' : 'flex';
+      if (fRow) fRow.style.display = isEafActive() ? 'none' : 'flex';
       const banner = document.getElementById('targetBanner');
       const { obj } = getNearestObjectInView();
+      if (banner) banner._targetObj = obj || null;
       if (nakedEyeMode) {
         window._eafLastKey = '';
         window._eafAnim = null;
-      } else if (ownedOptics.includes('autofocus') && obj && getScope().tier >= obj.reqTier) {
+      } else if (isEafActive() && obj && getScope().tier >= obj.reqTier) {
         const eafKey = `${obj.id}|${equippedEp}|${equippedBarlow}`;
         if (window._eafLastKey !== eafKey) {
           window._eafLastKey = eafKey;
@@ -190,7 +191,7 @@
       skyCanvas.style.filter = fParts.length ? fParts.join(' ') : 'none';
       const fTintEl = document.getElementById('filterTintOverlay');
       if (fTintEl) {
-        const showTint = (!nakedEyeMode || laptopViewMode) && curFilter.id !== 'none';
+        const showTint = (!nakedEyeMode || laptopViewMode) && curFilter.id !== 'none' && !window._bypassFilterPreview;
         fTintEl.style.display = showTint ? 'block' : 'none';
         if (showTint) fTintEl.style.background = curFilter.tint;
       }
@@ -200,10 +201,15 @@
       mask.classList.toggle('wide', !nakedEyeMode && ep.focal >= 25 && getBarlowFactor() === 1);
       mask.classList.toggle('ca-strong', !nakedEyeMode && caShift >= 2.0);
       mask.classList.toggle('ca-mild', !nakedEyeMode && caShift > 0 && caShift < 2.0);
+      mask.classList.toggle('dew-frost', !nakedEyeMode && typeof dewLevel === 'number' && dewLevel > 0.25);
       const ret = document.querySelector('.reticle');
       if (ret) {
         ret.classList.toggle('hidden-reticle', nakedEyeMode || isFinder || !showReticle);
         ret.style.display = (nakedEyeMode || isFinder) ? 'none' : 'block';
+        const eqLockedNow = !!(eqTracking && !nakedEyeMode && obj);
+        if (eqLockedNow && !window._wasEqLockedUi) { playMechClick(520, 0.03); }
+        window._wasEqLockedUi = eqLockedNow;
+        ret.classList.toggle('eq-locked', eqLockedNow);
       }
       const telEl = document.getElementById('telradOverlay');
       if (telEl) telEl.style.display = isFinder ? 'flex' : 'none';
@@ -304,6 +310,30 @@
         }
       }
 
+      const compEl = document.getElementById('compassText');
+      if (compEl) {
+        const azW = wrapAz(camAz);
+        const dirs = currentLang === 'en'
+          ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+          : ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+        const dirTxt = dirs[Math.round(azW / 45) % 8];
+        const bCls = equippedLocation === 'orbit' ? 'B0 (L2)' : equippedLocation === 'mountain' ? 'B1' : equippedLocation === 'balcony' ? 'B7' : 'B4';
+        const baseSee = equippedLocation === 'orbit' ? 10 : equippedLocation === 'mountain' ? 9 : equippedLocation === 'balcony' ? 6 : 7;
+        const altBonus = camAlt > 45 ? 0 : -1;
+        const seeVal = Math.max(4, Math.min(10, baseSee + altBonus));
+        compEl.innerHTML = `<span class="compass-dir">${dirTxt}</span> • ${azW.toFixed(0)}° / ${camAlt.toFixed(0)}° <span class="compass-bortle">${bCls}</span> <span class="compass-bortle" style="color:#7dd3fc;border-color:rgba(56,189,248,0.32);background:rgba(56,189,248,0.12);">S:${seeVal}/10</span>`;
+      }
+      const tmDot = document.getElementById('timeMiniDot');
+      if (tmDot && typeof getCurrentSkyTimeHours === 'function') {
+        const pctT = Math.max(2, Math.min(98, (getCurrentSkyTimeHours() / 24.0) * 100));
+        tmDot.style.left = pctT.toFixed(1) + '%';
+      }
+      const batEl = document.getElementById('lapBatteryLine');
+      if (batEl && laptopViewMode) {
+        const batPct = Math.max(12, 98 - Math.floor((Date.now() % 3600000) / 180000));
+        const cmosT = videoCamActive ? (-14.2 + Math.sin(Date.now() * 0.0005) * 0.4).toFixed(1) : '+18.5';
+        batEl.innerHTML = `<span>🔋 12V: ${batPct}%</span><span>❄️ CMOS: ${cmosT}°C</span>`;
+      }
       if (nakedEyeMode) {
         document.getElementById('hudCoords').innerHTML = formatAsIcons(`<strong style="color:#7dd3fc;">👁️ ${currentLang === 'en' ? 'Night Sky' : currentLang === 'ua' ? 'Нічне небо' : 'Ночное небо'}</strong><br>${currentLang === 'en' ? 'Naked eye • 1x' : currentLang === 'ua' ? 'Неозброєним оком • 1x' : 'Без телескопа • 1x'}`);
         document.getElementById('hudOptics').innerHTML = `Az:${wrapAz(camAz).toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}°`;
@@ -349,15 +379,20 @@
           banner.style.borderColor = q >= 85 ? 'rgba(74,222,128,0.6)' : 'rgba(250,204,21,0.5)';
           banner.style.color = q >= 85 ? '#86efac' : '#fde047';
           const blindTag = (blindSearchMode && window._blindSolvedId === obj.id) ? ' [×2 ✨]' : '';
+          const isSavedAtlas = !!atlas[obj.id];
+          const atlasTag = isSavedAtlas
+            ? (currentLang === 'en' ? '✓ Atlas' : '✓ В атласе')
+            : (currentLang === 'en' ? '★ New' : currentLang === 'ua' ? '★ Новий' : '★ Новый');
+          const magTag = (typeof obj.mag === 'number') ? ` • ${obj.mag.toFixed(1)}m` : '';
           if (obj.id === 'moon') {
             const mp = getMoonPhaseData();
-            banner.innerHTML = formatAsIcons(`🌙 ${obj.name[currentLang]}${blindTag} • ${mp.phaseName} (${mp.illum}%) • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`);
+            banner.innerHTML = formatAsIcons(`🌙 ${obj.name[currentLang]}${blindTag} • ${mp.phaseName} (${mp.illum}%) • ${q}% • ${atlasTag}`);
           } else if (PLANET_ORBITS[obj.id]) {
             const pp = getRealPlanetPhaseData(obj.id);
             const phLbl = currentLang === 'en' ? 'Phase' : 'Фаза';
-            banner.innerHTML = formatAsIcons(`🪐 ${obj.name[currentLang]}${blindTag} • ${phLbl}: ${pp.illum}% • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`);
+            banner.innerHTML = formatAsIcons(`🪐 ${obj.name[currentLang]}${blindTag} • ${phLbl}: ${pp.illum}% • ${q}% • ${atlasTag}`);
           } else {
-            banner.innerHTML = formatAsIcons(`🎯 ${obj.name[currentLang]}${blindTag} • ${currentLang === 'en' ? 'Sharpness' : 'Резкость'}: ${q}%`);
+            banner.innerHTML = formatAsIcons(`🎯 ${obj.name[currentLang]}${blindTag}${magTag} • ${currentLang === 'en' ? 'Sharp' : 'Резк'}: ${q}% • ${atlasTag}`);
           }
           capBtn.disabled = false;
           const bMult = (blindSearchMode && window._blindSolvedId === obj.id) ? 2 : 1;
@@ -382,6 +417,32 @@
         }
         capBtn.disabled = true;
         capBtn.innerHTML = formatAsIcons(currentLang === 'en' ? '📸 Point at an object' : currentLang === 'ua' ? '📸 Наведи на об’єкт' : '📸 Наведи на объект');
+      }
+      const mView = document.getElementById('miniViewModeBtn');
+      if (mView) {
+        mView.innerHTML = formatAsIcons(nakedEyeMode
+          ? (currentLang === 'en' ? '🔭 Telescope' : '🔭 В телескоп')
+          : (currentLang === 'en' ? '👁️ Sky' : '👁️ Небо'));
+      }
+      const mCap = document.getElementById('miniCaptureBtn');
+      if (mCap) {
+        mCap.disabled = nakedEyeMode || capBtn.disabled;
+        mCap.innerHTML = formatAsIcons(currentLang === 'en' ? '📸 Capture' : '📸 Снять');
+      }
+      const rarePill = document.getElementById('rareEventPill');
+      if (rarePill) {
+        const isOrbitLoc = getLocation().id === 'orbit';
+        const rEv = (typeof activeRareEvent !== 'undefined' && activeRareEvent && (!isOrbitLoc || activeRareEvent.id !== 'iss'))
+          ? activeRareEvent
+          : (typeof activeEclipse !== 'undefined' && activeEclipse ? CELESTIAL_OBJECTS.find(o => o.id === (activeEclipse === 'lunar' ? 'moon' : 'sun')) : null);
+        if (rEv) {
+          rarePill.style.display = 'inline-flex';
+          rarePill.innerHTML = formatAsIcons(`✨ ${rEv.name[currentLang]}`);
+          rarePill._evObj = rEv;
+        } else {
+          rarePill.style.display = 'none';
+          rarePill._evObj = null;
+        }
       }
     }
 
@@ -410,7 +471,7 @@
       const locBonus = getLocation().bonus;
       const vcamBonus = (ownedOptics.includes('videocam') && videoCamActive) ? 1.45 : 1.0;
       const isStackedShot = window._stackedTargetId === obj.id && (Date.now() - (window._stackedAtMs || 0) < 45000);
-      const stackBonus = isStackedShot ? 1.35 : 1.0;
+      const stackBonus = isStackedShot ? 1.50 : 1.0;
       const fObj = (typeof getFilter === 'function') ? getFilter() : { id: 'none' };
       let filterBonus = 1.0;
       if (fObj.id === 'moon_nd' && obj.id === 'moon') filterBonus = 1.25;
@@ -420,70 +481,118 @@
       const blindBonus = (blindSearchMode && window._blindSolvedId === obj.id) ? 2.0 : 1.0;
       const phdBonus = (laptopViewMode && phdGuidingOn) ? 1.20 : 1.0;
       const mult = Math.max(0.25, q / 100) * locBonus * vcamBonus * stackBonus * filterBonus * blindBonus * phdBonus * (isFirst ? 2.5 : 1) * magBonus;
-      const earned = Math.round(obj.reward * mult);
+      let exoBonus = 0;
+      if (obj.id === 'trappist1' && typeof getTrappistTransitState === 'function') {
+        const ts = getTrappistTransitState(Date.now());
+        if (ts.inTransit) {
+          exoBonus = 250;
+          if (typeof unlockAchievement === 'function') unlockAchievement('ach_exoplanet');
+          showToast(currentLang === 'en' ? `🪐 Exoplanet transit caught (${ts.planetName})! +250 ✨` : `🪐 Пойман транзит экзопланеты (${ts.planetName})! +250 ✨`);
+        }
+      }
+      if (obj.id === 'aurora' && typeof unlockAchievement === 'function') unlockAchievement('ach_aurora');
+      if (obj.id === 'apophis' && typeof unlockAchievement === 'function') unlockAchievement('ach_apophis');
+      const earned = Math.round(obj.reward * mult) + exoBonus;
       points += earned;
+      totalShotsEver += 1;
+      const curM = (!nakedEyeMode && finderMode) ? 8 : getMagnification();
+      if (curM > maxMagEver) maxMagEver = curM;
+      const sfEl = document.getElementById('shutterFlash');
+      if (sfEl) { sfEl.classList.remove('fire'); void sfEl.offsetWidth; sfEl.classList.add('fire'); }
+      const frEl = document.getElementById('floatRewardBadge');
+      if (frEl) { frEl.textContent = `+${earned.toLocaleString('ru-RU')} ✨`; frEl.classList.remove('show'); void frEl.offsetWidth; frEl.classList.add('show'); }
       window._lastShotEarned = earned;
       window._lastShotDoubled = false;
       const prevBest = (atlas[obj.id] && atlas[obj.id].bestQ) || 0;
       atlas[obj.id] = { bestQ: Math.max(prevBest, q), count: ((atlas[obj.id] && atlas[obj.id].count) || 0) + 1 };
       try {
-        if (window._lapCaptureActive && typeof laptopCam !== 'undefined') {
-          const prevRig = scopeRig.visible, prevGnd = groundGroup.visible;
-          scopeRig.visible = false; groundGroup.visible = false;
-          const hiddenGlints = [];
-          if (laptopCam.fov < 18) {
-            Object.values(celestialMeshes).forEach(cm => {
-              if (cm.userData && cm.userData.glintSprite && cm.userData.glintSprite.visible) {
-                cm.userData.glintSprite.visible = false;
-                hiddenGlints.push(cm.userData.glintSprite);
-              }
-            });
-          }
-          const hiddenDsoChildren = [];
-          Object.values(celestialMeshes).forEach(grp => {
-            const oRef = grp.userData && grp.userData.objRef;
-            if (oRef && (oRef.isGalaxy || oRef.isNebula || oRef.isBlackHole || oRef.isCluster)) {
-              const glintSp = grp.userData.glintSprite;
-              grp.children.forEach(ch => {
-                if (ch !== glintSp && !ch.visible) {
-                  ch.visible = true;
-                  hiddenDsoChildren.push(ch);
+        const prevPR = renderer.getPixelRatio();
+        const cwCss = skyCanvas.clientWidth || 360;
+        const chCss = skyCanvas.clientHeight || 640;
+        let imgUrl = '';
+        try {
+          renderer.setPixelRatio(2.5);
+          renderer.setSize(cwCss, chCss, false);
+          if (window._lapCaptureActive && typeof laptopCam !== 'undefined') {
+            const prevRig = scopeRig.visible, prevGnd = groundGroup.visible;
+            scopeRig.visible = false; groundGroup.visible = false;
+            const hiddenGlints = [];
+            if (laptopCam.fov < 18) {
+              Object.values(celestialMeshes).forEach(cm => {
+                if (cm.userData && cm.userData.glintSprite && cm.userData.glintSprite.visible) {
+                  cm.userData.glintSprite.visible = false;
+                  hiddenGlints.push(cm.userData.glintSprite);
                 }
               });
             }
-          });
-          if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(1.0);
-          if (typeof applyFovStarSizing === 'function') applyFovStarSizing(laptopCam.fov);
-          renderer.setRenderTarget(null);
-          renderer.render(scene, laptopCam);
-          if (typeof applyFovStarSizing === 'function') applyFovStarSizing(camera.fov);
-          if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
-          hiddenDsoChildren.forEach(ch => { ch.visible = false; });
-          hiddenGlints.forEach(sp => { sp.visible = true; });
-          scopeRig.visible = prevRig; groundGroup.visible = prevGnd;
-        } else {
-          renderer.render(scene, camera);
+            const hiddenDsoChildren = [];
+            Object.values(celestialMeshes).forEach(grp => {
+              const oRef = grp.userData && grp.userData.objRef;
+              if (oRef && (oRef.isGalaxy || oRef.isNebula || oRef.isBlackHole || oRef.isCluster)) {
+                const glintSp = grp.userData.glintSprite;
+                grp.children.forEach(ch => {
+                  if (ch !== glintSp && !ch.visible) {
+                    ch.visible = true;
+                    hiddenDsoChildren.push(ch);
+                  }
+                });
+              }
+            });
+            if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(1.0);
+            if (typeof applyFovStarSizing === 'function') applyFovStarSizing(laptopCam.fov);
+            const prevLapAspect = laptopCam.aspect;
+            laptopCam.aspect = camera.aspect || (renderer.domElement.width / Math.max(1, renderer.domElement.height));
+            laptopCam.updateProjectionMatrix();
+            renderer.setRenderTarget(null);
+            renderer.render(scene, laptopCam);
+            laptopCam.aspect = prevLapAspect;
+            laptopCam.updateProjectionMatrix();
+            if (typeof applyFovStarSizing === 'function') applyFovStarSizing(camera.fov);
+            if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
+            hiddenDsoChildren.forEach(ch => { ch.visible = false; });
+            hiddenGlints.forEach(sp => { sp.visible = true; });
+            scopeRig.visible = prevRig; groundGroup.visible = prevGnd;
+          } else {
+            renderer.render(scene, camera);
+          }
+          const cv = renderer.domElement;
+          const size = Math.min(cv.width, cv.height);
+          const sx = Math.floor((cv.width - size) * 0.5);
+          const sy = Math.floor((cv.height - size) * 0.5);
+          const off = document.createElement('canvas');
+          off.width = 720; off.height = 720;
+          const og = off.getContext('2d');
+          og.imageSmoothingEnabled = true;
+          og.imageSmoothingQuality = 'high';
+          og.drawImage(cv, sx, sy, size, size, 0, 0, 720, 720);
+          imgUrl = off.toDataURL('image/jpeg', 0.92);
+        } finally {
+          renderer.setPixelRatio(prevPR);
+          renderer.setSize(cwCss, chCss, false);
         }
-        const cv = renderer.domElement;
-        const size = Math.min(cv.width, cv.height);
-        const sx = Math.floor((cv.width - size) * 0.5);
-        const sy = Math.floor((cv.height - size) * 0.5);
-        const off = document.createElement('canvas');
-        off.width = 200; off.height = 200;
-        const og = off.getContext('2d');
-        og.drawImage(cv, sx, sy, size, size, 0, 0, 200, 200);
-        const imgUrl = off.toDataURL('image/jpeg', 0.74);
         photoAlbum.unshift({
           id: obj.id,
           name: obj.name[currentLang] || obj.name.ru,
           q,
           mag: (!nakedEyeMode && finderMode) ? 8 : getMagnification(),
           ep: (!nakedEyeMode && finderMode) ? '8×50' : getEp().label,
+          scope: getScope().name[currentLang] || getScope().name.ru,
+          loc: getLocation().name[currentLang] || getLocation().name.ru,
           ts: Date.now(),
           img: imgUrl
         });
         if (photoAlbum.length > 18) photoAlbum.length = 18;
         savePhotoAlbum();
+        const todayKey = new Date().toISOString().slice(0, 10);
+        let dSt = { date: todayKey, count: 0, claimed: false };
+        try { const p = safeJsonParse(localStorage.getItem('ss_daily_streak'), null); if (p && p.date === todayKey) dSt = p; } catch {}
+        dSt.count += 1;
+        if (dSt.count >= 3 && !dSt.claimed) {
+          dSt.claimed = true;
+          points += 150;
+          showToast(currentLang === 'en' ? '🔥 Daily Streak 3/3! +150 ✨' : '🔥 Серия дня 3/3! Бонус +150 ✨');
+        }
+        try { localStorage.setItem('ss_daily_streak', JSON.stringify(dSt)); } catch {}
       } catch {}
       saveState();
       syncLeaderboard();
@@ -692,7 +801,48 @@
       }, 340);
     }
 
+    function renderQuickFilterBar() {
+      const qf = document.getElementById('quickFilterBar');
+      if (!qf || typeof ASTRO_FILTERS === 'undefined') return;
+      const ownedF = ASTRO_FILTERS.filter(f => isFilterOwned(f.id));
+      if (ownedF.length <= 1) { qf.style.display = 'none'; return; }
+      qf.style.display = 'flex';
+      const curF = getFilter().id;
+      qf.innerHTML = ownedF.map(f => `<button class="qf-pill${curF === f.id ? ' active' : ''}" data-qfilter="${f.id}">${f.id === 'none' ? (currentLang === 'en' ? 'No filter' : 'Без фильтра') : (f.label[currentLang] || f.label.ru)}</button>`).join('');
+      qf.querySelectorAll('[data-qfilter]').forEach(b => {
+        b.addEventListener('click', () => {
+          if (window._bypassJustEnded) { window._bypassJustEnded = false; return; }
+          equippedFilter = b.dataset.qfilter;
+          triggerHaptic('light');
+          saveState();
+          updateAllUI();
+        });
+        if (b.dataset.qfilter === curF && curF !== 'none') {
+          let holdTimer = null;
+          const startHold = () => {
+            holdTimer = setTimeout(() => {
+              window._bypassFilterPreview = true;
+              window._bypassJustEnded = true;
+              updateScopeHUD();
+              showToast(currentLang === 'en' ? '👁️ Filter bypassed (release to restore)' : '👁️ Предпросмотр без фильтра', 1200);
+            }, 260);
+          };
+          const endHold = () => {
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+            if (window._bypassFilterPreview) {
+              window._bypassFilterPreview = false;
+              updateScopeHUD();
+            }
+          };
+          b.addEventListener('pointerdown', startHold);
+          b.addEventListener('pointerup', endHold);
+          b.addEventListener('pointerleave', endHold);
+          b.addEventListener('pointercancel', endHold);
+        }
+      });
+    }
     function renderEyepieceBar() {
+      renderQuickFilterBar();
       const bar = document.getElementById('eyepieceBar');
       const curTier = getScope().tier || 1;
       bar.innerHTML = formatAsIcons(EYEPIECES.filter(e => !e.isBarlow && !e.isFilter && !e.isGear && (!e.adminOnly || isOwnerAdmin())).map(ep => {
@@ -752,6 +902,7 @@
       }
     }
 
+    let shopFilterCat = 'all';
     function renderShop() {
       const el = document.getElementById('shopContent');
       const adSt = getAdLimitState();
@@ -792,7 +943,12 @@
               : `<button class="buy-btn" data-buyscope="${s.id}" ${points < s.cost ? 'disabled' : ''}>${s.cost.toLocaleString('ru-RU')} ✨</button>`;
         const reqNote = (!owned && !tripodOk) ? `<div style="font-size:10.5px;color:#fca5a5;margin-top:3px;">🔒 ${currentLang === 'en' ? 'Requires' : 'Требуется'}: ${reqTripod.name[currentLang]}</div>` : '';
         const admStyle = s.adminOnly ? 'border-color:rgba(168,85,247,0.55);background:linear-gradient(135deg,rgba(147,51,234,0.16),rgba(15,23,42,0.9));' : '';
-        return `<div class="card item-row" style="${admStyle}"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div>${reqNote}</div>${btn}</div>`;
+        const apPct = Math.min(100, Math.round((s.aperture / 800) * 100));
+        const flPct = Math.min(100, Math.round((s.focal / 3200) * 100));
+        const barsHtml = `<div class="stat-bars"><div class="stat-bar-item">D ${s.aperture}mm<div class="stat-bar-track"><div class="stat-bar-fill" style="width:${apPct}%"></div></div></div><div class="stat-bar-item">F ${s.focal}mm<div class="stat-bar-track"><div class="stat-bar-fill" style="width:${flPct}%;background:linear-gradient(90deg,#818cf8,#f472b6)"></div></div></div></div>`;
+        const cmpSel = (window._cmpScopeIds || []).includes(s.id);
+        const cmpBtn = `<button class="q-btn" data-cmpscope="${s.id}" style="padding:3px 7px;font-size:10px;margin-top:4px;${cmpSel ? 'border-color:#38bdf8;color:#7dd3fc;' : ''}" title="Сравнить">⚖️</button>`;
+        return `<div class="card item-row" style="${admStyle}"><div><div style="font-weight:800;font-size:13px;">🔭 ${s.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.desc[currentLang]}</div>${barsHtml}${reqNote}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">${btn}${cmpBtn}</div></div>`;
       }).join('');
 
       const maxOwnedTier = ownedScopes.reduce((mx, sid) => Math.max(mx, (TELESCOPES.find(t => t.id === sid) || {}).tier || 1), 1);
@@ -832,14 +988,76 @@
         return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">📍 ${loc.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${loc.desc[currentLang]}</div></div>${btn}</div>`;
       }).join('');
 
-      const shT = currentLang === 'en' ? ['🦾 Tripods & Mounts', '🔭 Telescopes', '🔍 Eyepieces & Filters', '💻 Astrophotography & Automation (CMOS, Laptop, GoTo)', '🌍 Observation Sites'] : ['🦾 Штативы и монтировки', '🔭 Телескопы', '🔍 Окуляры и фильтры', '💻 Астрофото и автоматика (CMOS, Ноутбук, GoTo)', '🌍 Локации наблюдения'];
-      el.innerHTML = formatAsIcons(adShopHtml + `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#38bdf8;">${shT[0]}</div>${trHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#7dd3fc;">${shT[1]}</div>${scHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">${shT[2]}</div>${opHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#34d399;">${currentLang === 'en' ? '🎨 Filter Wheel' : currentLang === 'ua' ? '🎨 Колесо фільтрів' : '🎨 Колесо астрофильтров'}</div>${fwHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#f472b6;">${shT[3]}</div>${EYEPIECES.filter(e => e.isGear).map(op => {
+      const shTabs = currentLang === 'en'
+        ? [['all','All'],['scopes','🔭 Scopes'],['tripods','🦾 Mounts'],['eyepieces','🔍 Optics'],['gear','💻 AstroGear'],['locations','🌍 Sites']]
+        : currentLang === 'ua'
+        ? [['all','Все'],['scopes','🔭 Телескопи'],['tripods','🦾 Штативи'],['eyepieces','🔍 Окуляри'],['gear','💻 Автоматика'],['locations','🌍 Локації']]
+        : [['all','Все'],['scopes','🔭 Телескопы'],['tripods','🦾 Штативы'],['eyepieces','🔍 Окуляры'],['gear','💻 Автоматика'],['locations','🌍 Локации']];
+      const tabsHtml = `<div class="shop-tabs">${shTabs.map(([id, lbl]) => `<button class="shop-tab-btn${shopFilterCat === id ? ' active' : ''}" data-shoptab="${id}">${lbl}</button>`).join('')}</div>`;
+      const showSec = (c) => shopFilterCat === 'all' || shopFilterCat === c;
+      const gearHtml = EYEPIECES.filter(e => e.isGear).map(op => {
         const owned = ownedOptics.includes(op.id);
         const btn = owned ? `<button class="buy-btn equipped" disabled>${currentLang === 'en' ? 'Owned' : 'Куплено'}</button>` : `<button class="buy-btn" data-buyop="${op.id}" ${points < op.cost ? 'disabled' : ''}>${op.cost} ✨</button>`;
         const opLbl = (op.labelI18n && op.labelI18n[currentLang]) || op.label;
         const opDesc = (op.desc && typeof op.desc === 'object') ? (op.desc[currentLang] || op.desc.en || op.desc.ru) : op.desc;
         return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">${asIco(op.icon || 'eyepiece', 15)} ${opLbl}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${opDesc}</div></div>${btn}</div>`;
-      }).join('')}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#4ade80;">${shT[4]}</div>${locHtml}`);
+      }).join('');
+      const shT = currentLang === 'en' ? ['🦾 Tripods & Mounts', '🔭 Telescopes', '🔍 Eyepieces & Filters', '💻 Astrophotography & Automation (CMOS, Laptop, GoTo)', '🌍 Observation Sites'] : ['🦾 Штативы и монтировки', '🔭 Телескопы', '🔍 Окуляры и фильтры', '💻 Астрофото и автоматика (CMOS, Ноутбук, GoTo)', '🌍 Локации наблюдения'];
+      const secParts = [
+        adShopHtml,
+        tabsHtml,
+        showSec('tripods') ? `<div style="font-weight:900;font-size:13px;margin-bottom:7px;color:#38bdf8;">${shT[0]}</div>${trHtml}` : '',
+        showSec('scopes') ? `<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#7dd3fc;">${shT[1]}</div>${scHtml}` : '',
+        showSec('eyepieces') ? `<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#fde047;">${shT[2]}</div>${opHtml}<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#34d399;">${currentLang === 'en' ? '🎨 Filter Wheel' : currentLang === 'ua' ? '🎨 Колесо фільтрів' : '🎨 Колесо астрофильтров'}</div>${fwHtml}` : '',
+        showSec('gear') ? `<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#f472b6;">${shT[3]}</div>${gearHtml}` : '',
+        showSec('locations') ? `<div style="font-weight:900;font-size:13px;margin:10px 0 7px;color:#4ade80;">${shT[4]}</div>${locHtml}` : ''
+      ].join('');
+      el.innerHTML = formatAsIcons(secParts);
+      el.querySelectorAll('[data-cmpscope]').forEach(cb => cb.addEventListener('click', () => {
+        const sid = cb.dataset.cmpscope;
+        window._cmpScopeIds = window._cmpScopeIds || [];
+        if (window._cmpScopeIds.includes(sid)) {
+          window._cmpScopeIds = window._cmpScopeIds.filter(x => x !== sid);
+        } else {
+          window._cmpScopeIds.push(sid);
+        }
+        if (window._cmpScopeIds.length >= 2) {
+          const s1 = TELESCOPES.find(x => x.id === window._cmpScopeIds[0]);
+          const s2 = TELESCOPES.find(x => x.id === window._cmpScopeIds[1]);
+          window._cmpScopeIds = [];
+          if (s1 && s2) {
+            const m1 = getMaxUsefulMag(s1), m2 = getMaxUsefulMag(s2);
+            document.getElementById('compareBody').innerHTML = `
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div style="padding:8px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.28);">
+                  <div style="font-weight:900;color:#7dd3fc;">${s1.name[currentLang]}</div>
+                  <div style="margin-top:5px;">D: <b>${s1.aperture} мм</b></div>
+                  <div>F: <b>${s1.focal} мм</b></div>
+                  <div>Макс. зум: <b>${m1}×</b></div>
+                  <div>Tier: <b>${s1.tier}</b></div>
+                  <div>Цена: <b>${s1.cost.toLocaleString('ru-RU')} ✨</b></div>
+                </div>
+                <div style="padding:8px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(168,85,247,0.32);">
+                  <div style="font-weight:900;color:#d8b4fe;">${s2.name[currentLang]}</div>
+                  <div style="margin-top:5px;">D: <b>${s2.aperture} мм</b></div>
+                  <div>F: <b>${s2.focal} мм</b></div>
+                  <div>Макс. зум: <b>${m2}×</b></div>
+                  <div>Tier: <b>${s2.tier}</b></div>
+                  <div>Цена: <b>${s2.cost.toLocaleString('ru-RU')} ✨</b></div>
+                </div>
+              </div>`;
+            document.getElementById('compareModal').classList.add('open');
+          }
+        } else {
+          showToast(currentLang === 'en' ? '⚖️ Pick a 2nd telescope to compare' : '⚖️ Выбери 2-й телескоп для сравнения');
+        }
+        renderShop();
+      }));
+      el.querySelectorAll('[data-shoptab]').forEach(tb => tb.addEventListener('click', () => {
+        shopFilterCat = tb.dataset.shoptab;
+        triggerHaptic('light');
+        renderShop();
+      }));
 
       const shopAdBtn = document.getElementById('watchShopAdBtn');
       if (shopAdBtn) {
@@ -961,7 +1179,7 @@
           </div>`;
         }).join('') + `</div>`;
       const renderAlbumCards = (items) => items.map((p, idx) => `<div style="background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;">
-              <img src="${p.img}" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#020617;" />
+              <img src="${p.img}" data-poster-idx="${idx}" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#020617;cursor:pointer;" title="Астропостер" />
               <div style="padding:6px 7px;">
                 <div style="font-weight:800;font-size:11px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
                 <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${p.mag}× • ${p.q}%</div>
@@ -972,7 +1190,23 @@
               </div>
             </div>`).join('');
       const recentPhotos = photoAlbum.slice(0, 2);
-      const albumHtml = `<div class="card">
+      const bestPick = CELESTIAL_OBJECTS
+        .filter(o => o.reqTier <= getScope().tier && getObjectCoords(o).alt > 12)
+        .sort((a, b) => ((atlas[a.id] ? 0 : 1000) + b.reward * 0.1 + getObjectCoords(b).alt) - ((atlas[b.id] ? 0 : 1000) + a.reward * 0.1 + getObjectCoords(a).alt))[0] || CELESTIAL_OBJECTS[0];
+      const pickCoords = bestPick ? getObjectCoords(bestPick) : { az: 0, alt: 0 };
+      const obsDayHtml = bestPick ? `<div class="card" style="border-color:rgba(250,204,21,0.35);background:linear-gradient(135deg,rgba(234,179,8,0.08),rgba(15,23,42,0.85));display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-weight:900;font-size:12px;color:#fde047;">🌟 ${currentLang === 'en' ? 'Target of the Night' : 'Наблюдение дня'}</div>
+          <div style="font-size:11.5px;color:#f8fafc;margin-top:2px;"><b>${bestPick.name[currentLang]}</b> • Alt ${pickCoords.alt.toFixed(0)}°</div>
+        </div>
+        <button class="q-btn" data-compass-id="${bestPick.id}" style="padding:5px 9px;font-size:11px;white-space:nowrap;">🧭 В компас</button>
+      </div>` : '';
+      const _tKey = new Date().toISOString().slice(0, 10);
+      let _dSt = { date: _tKey, count: 0, claimed: false };
+      try { const p = safeJsonParse(localStorage.getItem('ss_daily_streak'), null); if (p && p.date === _tKey) _dSt = p; } catch {}
+      const _stPct = Math.min(100, Math.round((_dSt.count / 3) * 100));
+      const streakHtml = `<div style="margin-bottom:8px;padding:7px 10px;border-radius:10px;background:rgba(15,23,42,0.72);border:1px solid rgba(250,204,21,0.28);"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#fde68a;margin-bottom:4px;"><span>${currentLang === 'en' ? `🔥 Daily Shot Streak: ${Math.min(3, _dSt.count)}/3` : `🔥 Серия дня: ${Math.min(3, _dSt.count)}/3 снимка`}</span><span>${_dSt.claimed ? '✅ +150 ✨' : '+150 ✨'}</span></div><div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;"><div style="height:100%;width:${_stPct}%;background:linear-gradient(90deg,#f59e0b,#4ade80);"></div></div></div>`;
+      const albumHtml = obsDayHtml + streakHtml + `<div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <span style="font-weight:900;font-size:13px;color:#7dd3fc;">${currentLang === 'en' ? `📸 Photo Album (${photoAlbum.length})` : `📸 Фотоальбом (${photoAlbum.length})`}</span>
           ${photoAlbum.length ? `<span style="font-size:10.5px;color:#94a3b8;">${currentLang === 'en' ? 'Latest 2' : '2 последних'}</span>` : ''}
@@ -981,8 +1215,33 @@
           ? `<div style="font-size:11.5px;color:#94a3b8;">${currentLang === 'en' ? 'Empty yet — capture a photo through the telescope or laptop!' : 'Пока пусто — сделайте снимок в телескопе или на ноутбуке!'}</div>`
           : `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">` + renderAlbumCards(recentPhotos) + `</div>` +
             (photoAlbum.length > 2 ? `<button class="q-btn" id="openFullAlbumBtn" style="width:100%;margin-top:8px;padding:7px;font-size:11.5px;color:#7dd3fc;border-color:rgba(56,189,248,0.35);">${currentLang === 'en' ? `🖼️ View All (${photoAlbum.length})` : `🖼️ Посмотреть все (${photoAlbum.length})`}</button>` : '')) + `</div>`;
-      el.innerHTML = formatAsIcons(questsHtml + albumHtml + `<div class="card" style="font-weight:800;font-size:13px;color:#7dd3fc;">${currentLang === 'en' ? `🌌 Objects Discovered: ${found} / ${CELESTIAL_OBJECTS.length}` : `🌌 Открыто объектов: ${found} / ${CELESTIAL_OBJECTS.length}`}</div>` +
-        CELESTIAL_OBJECTS.map(obj => {
+      const catTabs = [
+        { id: 'all', lbl: currentLang === 'en' ? '🌌 All' : '🌌 Все' },
+        { id: 'planets', lbl: currentLang === 'en' ? '🪐 Planets' : '🪐 Планеты' },
+        { id: 'deepsky', lbl: currentLang === 'en' ? '✨ Deep Sky' : '✨ Дип-скай' },
+        { id: 'stars', lbl: currentLang === 'en' ? '⭐ Stars' : '⭐ Звёзды' },
+        { id: 'special', lbl: currentLang === 'en' ? '🛰️ Special' : '🛰️ Особые' }
+      ];
+      const matchesCat = (o) => {
+        if (atlasFilterCat === 'planets') return !o.isNebula && !o.isGalaxy && !o.isBlackHole && !o.isStarTarget && !o.isMoonTarget && o.id !== 'sun' && o.id !== 'iss';
+        if (atlasFilterCat === 'deepsky') return !!(o.isNebula || o.isGalaxy || o.isBlackHole);
+        if (atlasFilterCat === 'stars') return !!(o.isStarTarget || o.id === 'sun');
+        if (atlasFilterCat === 'special') return !!(o.isMoonTarget || o.isExoplanetHost || o.isBlackHole || o.id === 'iss');
+        return true;
+      };
+      const qStr = (atlasSearchQuery || '').trim().toLowerCase();
+      const filteredObjs = CELESTIAL_OBJECTS.filter(o => matchesCat(o) && (!qStr || (o.name[currentLang] || '').toLowerCase().includes(qStr)));
+      const filterBarHtml = `<div class="card" style="display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;color:#7dd3fc;">
+          <span>${currentLang === 'en' ? `🌌 Objects Discovered: ${found} / ${CELESTIAL_OBJECTS.length}` : `🌌 Открыто объектов: ${found} / ${CELESTIAL_OBJECTS.length}`}</span>
+        </div>
+        <input id="atlasSearchInput" type="text" value="${escHtml(atlasSearchQuery)}" placeholder="${currentLang === 'en' ? '🔍 Search object...' : '🔍 Поиск объекта...'}" style="width:100%;box-sizing:border-box;padding:6px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.3);background:rgba(2,6,23,0.75);color:#f8fafc;font-size:12px;outline:none;" />
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          ${catTabs.map(t => `<button class="q-btn" data-atlas-cat="${t.id}" style="padding:4px 8px;font-size:11px;${atlasFilterCat === t.id ? 'border-color:#38bdf8;background:rgba(56,189,248,0.2);color:#e0f2fe;' : ''}">${t.lbl}</button>`).join('')}
+        </div>
+      </div>`;
+      el.innerHTML = formatAsIcons(questsHtml + albumHtml + filterBarHtml +
+        filteredObjs.map(obj => {
           const rec = atlas[obj.id];
           const oc = getObjectCoords(obj);
           const isPinned = window._pinnedCompassId === obj.id;
@@ -998,6 +1257,23 @@
             <div style="font-size:11px;color:#94a3b8;margin-top:5px;">${obj.fact[currentLang]}</div>
           </div>`;
         }).join(''));
+      el.querySelectorAll('[data-atlas-cat]').forEach(b => {
+        b.addEventListener('click', () => {
+          atlasFilterCat = b.dataset.atlasCat;
+          playMechClick(320, 0.03);
+          renderAtlas();
+        });
+      });
+      const sInp = document.getElementById('atlasSearchInput');
+      if (sInp) {
+        sInp.addEventListener('input', (e) => {
+          atlasSearchQuery = e.target.value || '';
+          const pos = e.target.selectionStart || atlasSearchQuery.length;
+          renderAtlas();
+          const ni = document.getElementById('atlasSearchInput');
+          if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+        });
+      }
     }
     function renderFullAlbumModal() {
       const cnt = document.getElementById('fullAlbumCount');
@@ -1006,7 +1282,7 @@
       if (!grid) return;
       grid.innerHTML = photoAlbum.length
         ? photoAlbum.map((p, idx) => `<div style="background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;">
-            <img src="${p.img}" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#020617;" />
+            <img src="${p.img}" data-poster-idx="${idx}" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#020617;cursor:pointer;" title="Астропостер" />
             <div style="padding:6px 7px;">
               <div style="font-weight:800;font-size:11px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
               <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${p.mag}× • ${p.q}%</div>
@@ -1023,6 +1299,12 @@
     if (_closeFaBtn && _faModal) _closeFaBtn.addEventListener('click', () => _faModal.classList.remove('open'));
     if (_faModal) _faModal.addEventListener('click', (e) => {
       if (e.target.id === 'fullAlbumModal') _faModal.classList.remove('open');
+      const postP = e.target.closest('[data-poster-idx]');
+      if (postP) {
+        const idx = parseInt(postP.dataset.posterIdx, 10);
+        if (!isNaN(idx) && typeof openAstroPoster === 'function') openAstroPoster(idx);
+        return;
+      }
       const delP = e.target.closest('[data-del-photo]');
       if (delP) {
         const idx = parseInt(delP.dataset.delPhoto, 10);
@@ -1043,6 +1325,12 @@
       if (e.target.closest('#openFullAlbumBtn')) {
         renderFullAlbumModal();
         if (_faModal) _faModal.classList.add('open');
+        return;
+      }
+      const postP = e.target.closest('[data-poster-idx]');
+      if (postP) {
+        const idx = parseInt(postP.dataset.posterIdx, 10);
+        if (!isNaN(idx) && typeof openAstroPoster === 'function') openAstroPoster(idx);
         return;
       }
       const delP = e.target.closest('[data-del-photo]');
@@ -1117,8 +1405,34 @@
           </div>
         </div>
         <div class="card">
+          <div style="font-weight:800;color:#fde047;margin-bottom:6px;">📊 ${currentLang === 'en' ? 'Observatory Stats' : 'Статистика наблюдателя'}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px;">
+            <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.75);">🔭 ${currentLang === 'en' ? 'Scope' : 'Телескоп'}: <b style="color:#7dd3fc;">${getScope().name[currentLang]}</b></div>
+            <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.75);">🔍 ${currentLang === 'en' ? 'Max Zoom' : 'Макс. зум'}: <b style="color:#4ade80;">${Math.max(maxMagEver, getMagnification())}×</b></div>
+            <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.75);">🎯 ${currentLang === 'en' ? 'Best Focus' : 'Лучший фокус'}: <b style="color:#fde047;">${Math.max(0, ...Object.values(atlas).map(x => x.bestQ || 0))}%</b></div>
+            <div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.75);">📸 ${currentLang === 'en' ? 'Total Shots' : 'Всего кадров'}: <b style="color:#f472b6;">${Math.max(totalShotsEver, photoAlbum.length, Object.values(atlas).reduce((s, r) => s + (r.count || 1), 0))}</b></div>
+          </div>
+        </div>
+        <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.44.4</strong> — Добавлен <code>safeJsonParse</code> для защиты от повреждённых сохранений в <code>localStorage</code> при запуске.<br>
+            <strong>v5.44.3</strong> — Исправлен баг <code>ReferenceError: rng is not defined</code> в <code>makePlanetMaps</code> и ограничена прорисовка микрократеров только карликовыми планетами.<br>
+            <strong>v5.44.2</strong> — Возвращено полное 2K-качество карт карликовых планет (<code>2048×1024</code> + 1400 микрократеров) без потери скорости запуска.<br>
+            <strong>v5.44.1</strong> — Ускорена загрузка игры и исправлена кнопка «Пропустить» (больше не открывает пустой экран с нулями до инициализации движка).<br>
+            <strong>v5.44</strong> — Фиксы <code>performCaptureShot</code> и <code>BULB</code>, улучшенная детализация туманностей/галактик и карликовых планет (кроме Плутона), а также 6 компактных UI-фич: удержание фильтра, быстрый слайдер времени по компасу, индикатор Seeing <code>S: X/10</code>, шкала фокуса, подписи на радаре и серия дня в Атласе.<br>
+            <strong>v5.43</strong> — Большой <strong>3D-апгрейд каждой модели телескопа</strong>: двухствольный бинокль, открытые фермы с 8 стойками на Добсоне 600 и RC, мениск Максутова, грелка росы, болты хомутов и индивидуальные анодированные акценты.<br>
+            <strong>v5.42.2</strong> — Исправлена кнопка «Пропустить →» при загрузке и обновлён безрамочный космический экран загрузки с созвездием и планетой.<br>
+            <strong>v5.42.1</strong> — Удобное скрытие/возврат HUD: кнопка <code>👁️ HUD</code> в шапке панели управления + полупрозрачная кнопка возврата в углу при чистом экране (и двойной тап/клик).<br>
+            <strong>v5.42</strong> — Новый минималистичный <strong>верхний HUD</strong>: компас, координаты, оптика и полоса суток объединены в одну аккуратную стеклянную панель, а баннеры по центру выровнены без наложений.<br>
+            <strong>v5.41.2</strong> — Убран сдвиг баннера цели на мини-радар, добавлен 2.5× суперсэмплинг кадра (720×720) и HD-постер 960×1185.<br>
+            <strong>v5.41.1</strong> — Исправлено наложение верхнего HUD, компаса и мини-радара; повышено разрешение фото в альбоме и астропостере до 576×576 HD.<br>
+            <strong>v5.41</strong> — Новый кинематографичный <strong>загрузочный фон</strong> (Млечный Путь, далёкая спиральная галактика, звёзды с дифракционными лучами) и ещё более реалистичная <strong>3D-модель телескопа</strong> (гид-телескоп с красной гид-камерой, зажим седла монтировки).<br>
+            <strong>v5.40</strong> — <strong>19 улучшений интерфейса без перегрузки экрана</strong>: мини-радар неба, сетка координат Alt-Az, паспорт объекта по тапу на баннер, свайп окуляров, быстрая полоса фильтров, 12V/CMOS-телеметрия, плавный счётчик ✨, счётчик Атласа и индикатор покупки в меню, сравнение телескопов ⚖️, цветные метки и избранное ★ в GoTo, «Наблюдение дня», полоска суток, двойной тап по небу для скрытия HUD, иней росы, захват EQ, статистика игрока и 3 темы оформления.<br>
+            <strong>v5.39</strong> — <strong>Мини-режим нижней панели</strong> (кнопки «В телескоп» и «Снять» при сворачивании меню), просмотр фото из Атласа в виде <strong>Астропостера</strong> со штампом телеметрии и экспортом PNG, а также <strong>пилюля редких событий</strong> в HUD с наведением в один тап.<br>
+            <strong>v5.38</strong> — <strong>Стеклянный HUD и лента-компас</strong> с классом неба Bortle, <strong>вспышка затвора + вылетающая награда ✨</strong>, статус <code>В атласе / Новый</code> и звёздная величина в прицеле; <strong>вкладки категорий и полоски характеристик</strong> в магазине «Оптика»; <strong>плавная загрузка 0%→100%</strong>; <strong>улучшенный 3D-реализм телескопов</strong> (карбон/эмаль, юстировка искателя, вентилятор ГЗ, Добсон) и <strong>исправленная горная карта</strong> (единый альпийский рельеф без конусов).<br>
+            <strong>v5.37</strong> — <strong>Оптический спектрометр</strong> в ноутбуке (+90 ✨ за анализ химсостава), <strong>Полярное сияние Kp 7</strong>, близкий пролёт <strong>астероида (99942) Апофис</strong>, <strong>WebAudio-сонофикация</strong> объектов (пульсар M1, Юпитер, Чёрные дыры) и <strong>фильтры + поиск в Атласе</strong>.<br>
+            <strong>v5.36</strong> — <strong>Гироскоп «Star Walk»</strong> (управление небом наклонами телефона), прогрессивный 12-кадровый <strong>Live Stacking</strong> в ноутбуке (+50% ✨), <strong>3 новых редких события</strong> (болид Персеид, поезд Starlink из 7 спутников, телескоп «Хаббл»), <strong>экзопланетная система TRAPPIST-1</strong> с живым графиком транзита, <strong>мигающий пульсар M1</strong> с джетами и пресет <strong>«Парад планет»</strong>.<br>
             <strong>v5.35</strong> — Детализированы <strong>все 4 локации</strong> (деревянный настил, 2-кольцевой лес и палатка на поляне; парапет и тех-будка на крыше; бетонная площадка, обсерватория с телескопом и метеомачта в горах; параболическая антенна, блоки MLI, 3-слойный экран и солнечные батареи на орбите L2) и <strong>3D-оборудование</strong> (опоры и лоток с 3 окулярами на штативах, искатель с линзой, полевой стол с кейсом и красным фонариком, ноутбук с красной подсветкой клавиш и станция 12V).<br>
             <strong>v5.34</strong> — Полностью переработана <strong>Земля с орбиты L2</strong>: реальная карта континентов 2048×1024 (Евразия, Африка, обе Америки, Австралия, Антарктида, внутренние моря и коралловые шельфы), фрактальные берега для зума, тени от облаков на поверхности, тёплый закат на терминаторе и ночные огни городов.<br>
             <strong>v5.33</strong> — <strong>15 Достижений</strong> (🏅 в Атласе и бейдж в топе), <strong>Грелка объектива (Dew Heater)</strong> против ночной росы, максимально разгруженный мобильный интерфейс и полная замена системных эмодзи на кастомные векторные SVG-иконки.<br>
@@ -1199,7 +1513,35 @@
 
     function updateAllUI() {
       build3DTelescopeModel();
-      document.getElementById('pointsPill').innerHTML = formatAsIcons(`✨ ${points.toLocaleString('ru-RU')}`);
+      if (typeof window._animPts === 'undefined') window._animPts = points;
+      if (window._animPts !== points) {
+        const startP = window._animPts, endP = points, t0P = performance.now();
+        if (window._ptsRaf) cancelAnimationFrame(window._ptsRaf);
+        const stepPts = (nowP) => {
+          const k = Math.min(1, (nowP - t0P) / 420);
+          const ease = 1 - Math.pow(1 - k, 3);
+          const val = Math.round(startP + (endP - startP) * ease);
+          window._animPts = val;
+          const pp = document.getElementById('pointsPill');
+          if (pp) pp.innerHTML = formatAsIcons(`✨ ${val.toLocaleString('ru-RU')}`);
+          if (k < 1) window._ptsRaf = requestAnimationFrame(stepPts);
+        };
+        window._ptsRaf = requestAnimationFrame(stepPts);
+      } else {
+        document.getElementById('pointsPill').innerHTML = formatAsIcons(`✨ ${points.toLocaleString('ru-RU')}`);
+      }
+      const navAtEl = document.getElementById('navAtlas');
+      if (navAtEl) {
+        const atCount = Object.keys(atlas).length;
+        navAtEl.textContent = (currentLang === 'en' ? 'Atlas' : 'Атлас') + ` · ${atCount}/${CELESTIAL_OBJECTS.length}`;
+      }
+      const shopDot = document.getElementById('shopAvailDot');
+      if (shopDot) {
+        const maxTr = getMaxTripodTier();
+        const canBuy = TELESCOPES.some(t => !t.adminOnly && !ownedScopes.includes(t.id) && maxTr >= t.tier && points >= t.cost)
+          || TRIPODS.some(tr => !ownedTripods.includes(tr.id) && points >= tr.cost);
+        shopDot.style.display = canBuy ? 'block' : 'none';
+      }
       renderEyepieceBar();
       updateScopeHUD();
       renderShop();
@@ -1258,6 +1600,28 @@
           : (currentLang === 'en' ? `🔥 Dew Heater: ${dewHeaterOn ? 'ON' : 'OFF'}` : `🔥 Грелка объектива: ${dewHeaterOn ? 'ВКЛ' : 'ВЫКЛ'}`));
         dhBtn.style.borderColor = (hasDew && dewHeaterOn) ? '#fb923c' : 'rgba(255,255,255,0.14)';
       }
+      const eafBtn = document.getElementById('toggleEafBtn');
+      if (eafBtn) {
+        const hasEaf = ownedOptics.includes('autofocus');
+        eafBtn.innerHTML = formatAsIcons(!hasEaf
+          ? (currentLang === 'en' ? '⚡ EAF Autofocus (Buy in Optics)' : '⚡ Автофокус EAF (Купить в Оптике)')
+          : (currentLang === 'en' ? `⚡ EAF Autofocus: ${eafEnabled ? 'ON' : 'OFF'}` : `⚡ Автофокус (EAF): ${eafEnabled ? 'ВКЛ' : 'ВЫКЛ'}`));
+        eafBtn.style.borderColor = (hasEaf && eafEnabled) ? '#38bdf8' : 'rgba(255,255,255,0.14)';
+      }
+      const gyroBtn = document.getElementById('toggleGyroBtn');
+      if (gyroBtn) {
+        gyroBtn.innerHTML = formatAsIcons(currentLang === 'en'
+          ? `📱 Gyroscope (Star Walk): ${gyroEnabled ? 'ON' : 'OFF'}`
+          : `📱 Гироскоп (Star Walk): ${gyroEnabled ? 'ВКЛ' : 'ВЫКЛ'}`);
+        gyroBtn.style.borderColor = gyroEnabled ? '#38bdf8' : 'rgba(255,255,255,0.14)';
+      }
+      ['tpParadeBtn', 'skyParadeBtn'].forEach(pid => {
+        const pb = document.getElementById(pid);
+        if (pb) {
+          pb.style.borderColor = planetParadeMode ? '#facc15' : 'rgba(250,204,21,0.4)';
+          pb.style.background = planetParadeMode ? 'rgba(250,204,21,0.18)' : '';
+        }
+      });
       const scBtn = document.getElementById('toggleScaleCompareBtn');
       if (scBtn) {
         scBtn.innerHTML = formatAsIcons(scaleCompareMode === 0 ? (currentLang === 'en' ? '📏 Scale' : '📏 Масштаб') : scaleCompareMode === 1 ? '📏 🌍' : '📏 🌕');
@@ -1276,6 +1640,16 @@
       }
       updateMotorAndAmbientAudio();
       document.body.classList.toggle('night-vision', nightVision);
+      document.body.classList.toggle('theme-violet', uiTheme === 'violet');
+      document.body.classList.toggle('theme-amber', uiTheme === 'amber');
+      const aagBtn = document.getElementById('toggleAltAzGridBtn');
+      if (aagBtn) aagBtn.textContent = currentLang === 'en'
+        ? `🌐 Alt-Az Grid: ${showAltAzGrid ? 'ON' : 'OFF'}`
+        : `🌐 Сетка координат (Alt-Az): ${showAltAzGrid ? 'ВКЛ' : 'ВЫКЛ'}`;
+      ['cyan', 'violet', 'amber'].forEach(th => {
+        const tb = document.getElementById('theme' + th[0].toUpperCase() + th.slice(1) + 'Btn');
+        if (tb) tb.style.borderColor = (uiTheme === th) ? '#38bdf8' : '';
+      });
       const nvBtn = document.getElementById('toggleNightVisionBtn');
       if (nvBtn) nvBtn.innerHTML = formatAsIcons(currentLang === 'en'
         ? `🔴 Night Vision (UI): ${nightVision ? 'ON' : 'OFF'}`
@@ -1632,7 +2006,7 @@
           scopeAlt = liveOc.alt;
           window._eqLockedRaDec = null;
           window._eqLockedObjId = (targetObj.id === 'iss' || (getLocation().id === 'orbit' && (targetObj.id === 'moon' || targetObj.id === 'earth_l2'))) ? targetObj.id : null;
-          if (ownedOptics.includes('autofocus')) {
+          if (isEafActive()) {
             window._eafLastKey = '';
             const autoF = getIdealFocusForObj(targetObj);
             focusVal = autoF > 50 ? Math.max(8, autoF - 24) : Math.min(92, autoF + 24);
@@ -1681,7 +2055,7 @@
       stopGoToSlew(true);
       scopeAz = oc.az;
       scopeAlt = oc.alt;
-      if (ownedOptics.includes('autofocus') && window._gotoTargetObj) {
+      if (isEafActive() && window._gotoTargetObj) {
         window._eafLastKey = '';
         const autoF = getIdealFocusForObj(window._gotoTargetObj);
         focusVal = autoF > 50 ? Math.max(8, autoF - 24) : Math.min(92, autoF + 24);
@@ -1727,10 +2101,14 @@
         const low = !isOrbitLoc && o.id !== 'sun' && alt < 3;
         const tag = low ? ` <span style="opacity:0.75;font-size:10px;">(🌅 ${alt.toFixed(0)}°)</span>` : '';
         const dim = low ? 'opacity:0.55;' : '';
-        return `<button class="q-btn" data-gotoid="${o.id}" style="text-align:left;padding:7px 9px;font-size:11.5px;${extraStyle}${dim}">${o.name[currentLang]}${tag}</button>`;
+        const dotCol = o.isSunTarget || o.isStarTarget ? '#fde047' : (o.isNebula || o.isGalaxy || o.isBlackHole) ? '#c084fc' : o.isRare ? '#4ade80' : '#38bdf8';
+        const isFav = favTargets.includes(o.id);
+        return `<div style="display:flex;gap:3px;align-items:stretch;${dim}"><button class="q-btn" data-gotoid="${o.id}" style="flex:1;text-align:left;padding:7px 8px;font-size:11.5px;${extraStyle}"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dotCol};margin-right:5px;"></span>${o.name[currentLang]}${tag}</button><button class="q-btn" data-favid="${o.id}" style="padding:0 7px;font-size:11px;color:${isFav ? '#fde047' : '#64748b'};">${isFav ? '★' : '☆'}</button></div>`;
       };
-      const mainHtml = [sunGoToObj, ...(rareTarget ? [...mainObjects, rareTarget] : mainObjects)]
-        .map(o => fmtGoToBtn(o)).join('');
+      const allMain = [sunGoToObj, ...(rareTarget ? [...mainObjects, rareTarget] : mainObjects)];
+      const favObjs = targets.filter(o => favTargets.includes(o.id));
+      const favHtml = favObjs.length ? `<div style="grid-column:1/-1;font-size:11px;font-weight:800;color:#fde047;margin-bottom:2px;">★ Избранное</div>` + favObjs.map(o => fmtGoToBtn(o, 'border-color:rgba(250,204,21,0.45);')).join('') : '';
+      const mainHtml = favHtml + allMain.map(o => fmtGoToBtn(o)).join('');
       const starsHtml = starObjects
         .map(o => fmtGoToBtn(o, 'border-color:rgba(250,204,21,0.28);')).join('');
       list.innerHTML = `
@@ -1747,6 +2125,15 @@
           starsToggle.innerHTML = formatAsIcons(`${open ? '▶' : '▼'} ⭐ ${currentLang === 'en' ? 'Stars' : currentLang === 'ua' ? 'Зорі' : 'Звёзды'} (${starObjects.length})`);
         });
       }
+      list.querySelectorAll('[data-favid]').forEach(fb => fb.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const fid = fb.dataset.favid;
+        if (favTargets.includes(fid)) favTargets = favTargets.filter(x => x !== fid);
+        else favTargets.push(fid);
+        saveState();
+        triggerHaptic('light');
+        document.getElementById('openGoToBtn').click();
+      }));
       list.querySelectorAll('[data-gotoid]').forEach(b => b.addEventListener('click', () => {
         const t = targets.find(x => x.id === b.dataset.gotoid);
         gotoModal.classList.remove('open');
@@ -1820,6 +2207,109 @@
         if (tvBtn) tvBtn.click();
       });
     }
+    const miniViewBtn = document.getElementById('miniViewModeBtn');
+    if (miniViewBtn) miniViewBtn.addEventListener('click', () => {
+      const tvBtn = document.getElementById('toggleViewModeBtn');
+      if (tvBtn) tvBtn.click();
+    });
+    const miniCapBtn = document.getElementById('miniCaptureBtn');
+    if (miniCapBtn) miniCapBtn.addEventListener('click', () => {
+      if (typeof performCaptureShot === 'function') performCaptureShot();
+    });
+    const rarePillEl = document.getElementById('rareEventPill');
+    if (rarePillEl) rarePillEl.addEventListener('click', () => {
+      const ev = rarePillEl._evObj;
+      if (!ev) return;
+      triggerHaptic('light');
+      window._pinnedCompassId = ev.id;
+      if (ownedOptics.includes('goto_mount') && !blindSearchMode && typeof startGoToSlew === 'function') {
+        startGoToSlew(ev);
+      } else {
+        const oc = getObjectCoords(ev);
+        updateScopeHUD();
+        showToast(`🧭 ${ev.name[currentLang]}: Az ${oc.az.toFixed(1)}° / Alt ${oc.alt.toFixed(1)}°`);
+      }
+    });
+    window._lastPosterDataUrl = '';
+    window._lastPosterName = 'agentscope_poster.png';
+    function openAstroPoster(idx) {
+      const item = photoAlbum[idx];
+      if (!item || !item.img) return;
+      triggerHaptic('light');
+      const im = new Image();
+      im.onload = () => {
+        const cv = document.createElement('canvas');
+        cv.width = 960; cv.height = 1185;
+        const g = cv.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        const bg = g.createLinearGradient(0, 0, 0, 1185);
+        bg.addColorStop(0, '#040814');
+        bg.addColorStop(1, '#0b142a');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 960, 1185);
+        g.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        g.lineWidth = 3;
+        g.strokeRect(24, 24, 912, 1137);
+        g.drawImage(im, 48, 48, 864, 864);
+        g.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+        g.lineWidth = 2;
+        g.strokeRect(48, 48, 864, 864);
+        g.fillStyle = '#f8fafc';
+        g.font = 'bold 42px system-ui, -apple-system, sans-serif';
+        g.fillText(item.name || 'Target', 51, 975);
+        g.fillStyle = '#7dd3fc';
+        g.font = '600 27px system-ui, -apple-system, sans-serif';
+        const scopeTxt = item.scope || (getScope().name[currentLang] || 'Telescope');
+        const epTxt = item.ep || 'Eyepiece';
+        g.fillText(`${scopeTxt} • ${epTxt} • ${item.mag}×`, 51, 1026);
+        g.fillStyle = '#86efac';
+        g.font = 'bold 25px system-ui, -apple-system, sans-serif';
+        const dtStr = item.ts ? new Date(item.ts).toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ru-RU') : '';
+        const locTxt = item.loc ? ` • ${item.loc}` : '';
+        g.fillText(`Sharpness: ${item.q}%${locTxt}${dtStr ? ' • ' + dtStr : ''}`, 51, 1074);
+        g.fillStyle = '#64748b';
+        g.font = 'bold 21px system-ui, -apple-system, sans-serif';
+        g.fillText('AGENTSCOPE 3D • OBSERVATORY POSTER', 51, 1128);
+        const url = cv.toDataURL('image/png');
+        window._lastPosterDataUrl = url;
+        window._lastPosterName = `agentscope_${item.id || 'shot'}_poster.png`;
+        const pImg = document.getElementById('posterPreviewImg');
+        if (pImg) pImg.src = url;
+        const pTit = document.getElementById('posterModalTitle');
+        if (pTit) pTit.textContent = `🖼️ ${item.name || 'Астропостер'}`;
+        const pMod = document.getElementById('posterModal');
+        if (pMod) pMod.classList.add('open');
+      };
+      im.src = item.img;
+    }
+    const _pMod = document.getElementById('posterModal');
+    const _closePBtn = document.getElementById('closePosterBtn');
+    if (_closePBtn && _pMod) _closePBtn.addEventListener('click', () => _pMod.classList.remove('open'));
+    if (_pMod) _pMod.addEventListener('click', (e) => { if (e.target.id === 'posterModal') _pMod.classList.remove('open'); });
+    const _dlPBtn = document.getElementById('posterDownloadBtn');
+    if (_dlPBtn) _dlPBtn.addEventListener('click', () => {
+      if (!window._lastPosterDataUrl) return;
+      const a = document.createElement('a');
+      a.href = window._lastPosterDataUrl;
+      a.download = window._lastPosterName;
+      a.click();
+      showToast(currentLang === 'en' ? '💾 Poster saved!' : '💾 Астропостер сохранён!');
+    });
+    const _shPBtn = document.getElementById('posterShareBtn');
+    if (_shPBtn) _shPBtn.addEventListener('click', async () => {
+      if (!window._lastPosterDataUrl) return;
+      try {
+        const res = await fetch(window._lastPosterDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], window._lastPosterName, { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: 'AgentScope 3D', files: [file] });
+          return;
+        }
+      } catch {}
+      if (_dlPBtn) _dlPBtn.click();
+    });
     if (ctrlToggleBtn && ctrlDockEl) {
       ctrlToggleBtn.addEventListener('click', () => {
         controlsCollapsed = !controlsCollapsed;
@@ -1827,11 +2317,9 @@
         ctrlToggleBtn.textContent = controlsCollapsed
           ? (currentLang === 'en' ? '▲ Menu' : '▲ Меню')
           : (currentLang === 'en' ? '▼ Hide menu' : '▼ Скрыть меню');
-        const quickCleanEl = document.getElementById('quickCleanUiBtn');
-        if (quickCleanEl) quickCleanEl.style.display = (controlsCollapsed && !laptopViewMode && !window._cleanUiMode) ? 'flex' : 'none';
+
         if (quickViewBtn) {
-          quickViewBtn.style.display = (controlsCollapsed && !laptopViewMode) ? 'flex' : 'none';
-          quickViewBtn.innerHTML = formatAsIcons(nakedEyeMode ? '🔭' : '👁️');
+          quickViewBtn.style.display = 'none';
         }
         triggerHaptic('light');
       });
@@ -1858,22 +2346,55 @@
       const { obj } = getNearestObjectInView();
       if (!obj) { showToast(currentLang === 'en' ? '🔭 Point telescope at a target first!' : '🔭 Сначала наведите телескоп на объект!'); return; }
       window._stackingBusy = true;
+      window._liveStackProgress = 0;
+      const sBar = document.getElementById('liveStackStatusBar');
+      const sTxt = document.getElementById('liveStackText');
+      const sSnr = document.getElementById('liveStackSnr');
+      if (sBar) sBar.style.display = 'flex';
       let step = 0;
       const timer = setInterval(() => {
         step++;
-        lapStackEl.innerHTML = formatAsIcons(`🧬 ${step}/20`);
-        if (step >= 20) {
+        window._liveStackProgress = step / 12;
+        const snr = (1.0 + step * 0.25).toFixed(1);
+        const noiseDrop = Math.round((1 - 1 / Math.sqrt(step)) * 100);
+        lapStackEl.innerHTML = formatAsIcons(`🧬 ${step}/12`);
+        if (sTxt) sTxt.innerHTML = formatAsIcons(`🧬 Live Stack: ${step}/12 • шумы -${noiseDrop}%`);
+        if (sSnr) sSnr.textContent = `SNR ${snr}×`;
+        if (step >= 12) {
           clearInterval(timer);
           window._stackingBusy = false;
           window._stackedTargetId = obj.id;
           window._stackedAtMs = Date.now();
-          lapStackEl.innerHTML = formatAsIcons('🧬 +35% ✨');
+          lapStackEl.innerHTML = formatAsIcons('🧬 +50% ✨');
+          if (sTxt) sTxt.innerHTML = formatAsIcons(`🧬 Готово: 12/12 • +50% ✨`);
           markQuestDone('q_stack'); if (typeof unlockAchievement === 'function') unlockAchievement('ach_stack');
           triggerHaptic('success');
-          showToast(currentLang === 'en' ? `🧬 20-frame stacking complete! +35% ✨ on ${obj.name[currentLang]}` : `🧬 Стекинг 20 кадров завершён! Резкость и +35% ✨ на ${obj.name[currentLang]}`);
-          setTimeout(() => { if (!window._stackingBusy) lapStackEl.innerHTML = formatAsIcons(currentLang === 'en' ? '🧬 Stacking' : '🧬 Стекинг'); }, 4000);
+          showToast(currentLang === 'en' ? `🧬 12-frame Live Stack complete! +50% ✨ on ${obj.name[currentLang]}` : `🧬 Live Stacking 12 кадров завершён! +50% ✨ на ${obj.name[currentLang]}`);
+          setTimeout(() => {
+            if (!window._stackingBusy) {
+              lapStackEl.innerHTML = formatAsIcons(currentLang === 'en' ? '🧬 Stacking' : '🧬 Стекинг');
+              if (sBar) sBar.style.display = 'none';
+            }
+          }, 4500);
         }
-      }, 110);
+      }, 340);
+    });
+    function togglePlanetParade() {
+      planetParadeMode = !planetParadeMode;
+      if (planetParadeMode) {
+        setSkyTimeMinutes(1290, true); // 21:30
+        showToast(currentLang === 'en'
+          ? '🪐 Planet Parade! Venus, Mars, Jupiter & Saturn aligned in the evening sky!'
+          : '🪐 Парад планет! Венера, Марс, Юпитер и Сатурн выстроились на вечернем небе!');
+      } else {
+        showToast(currentLang === 'en' ? '🪐 Real planetary positions restored' : '🪐 Возвращены реальные позиции планет');
+      }
+      triggerHaptic('light');
+      updateAllUI();
+    }
+    ['tpParadeBtn', 'skyParadeBtn'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener('click', togglePlanetParade);
     });
         document.querySelectorAll('.time-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1904,6 +2425,11 @@
     const quickCleanBtn = document.getElementById('quickCleanUiBtn');
     if (quickCleanBtn) quickCleanBtn.addEventListener('click', () => {
       setCleanUiMode(true);
+      triggerHaptic('light');
+    });
+    const restoreUiBtn = document.getElementById('restoreUiBtn');
+    if (restoreUiBtn) restoreUiBtn.addEventListener('click', () => {
+      setCleanUiMode(false);
       triggerHaptic('light');
     });
     const skyCanvasEl = document.getElementById('skyCanvas');
@@ -2558,10 +3084,10 @@
     const FB_AS_URL = 'https://agenttap-9600c-default-rtdb.europe-west1.firebasedatabase.app';
     let currentIdeaTab = 'voting';
     let currentBugTab = 'new';
-    let cachedIdeas = JSON.parse(localStorage.getItem('ss_ideas_cache') || '[]');
-    let cachedBugs = JSON.parse(localStorage.getItem('ss_bugs_cache') || '[]');
-    let votedIdeas = JSON.parse(localStorage.getItem('ss_voted_ideas') || '[]');
-    let votedBugs = JSON.parse(localStorage.getItem('ss_voted_bugs') || '[]');
+    let cachedIdeas = safeJsonParse(localStorage.getItem('ss_ideas_cache'), []);
+    let cachedBugs = safeJsonParse(localStorage.getItem('ss_bugs_cache'), []);
+    let votedIdeas = safeJsonParse(localStorage.getItem('ss_voted_ideas'), []);
+    let votedBugs = safeJsonParse(localStorage.getItem('ss_voted_bugs'), []);
 
     function getTgAuthor() {
       try {
@@ -2584,7 +3110,7 @@
       }
       return uid;
     }
-    let cachedHiddenUids = JSON.parse(localStorage.getItem('ss_hidden_uids_cache') || '{}');
+    let cachedHiddenUids = safeJsonParse(localStorage.getItem('ss_hidden_uids_cache'), {});
     let cachedBannedUids = {};
     function isHiddenLeaderRecord(rec) {
       if (!rec) return true;
@@ -2973,7 +3499,226 @@
       const btn = e.target.closest('[data-vote-bug]');
       if (btn) toggleBoardVote('bug', btn.dataset.voteBug);
     });
-    const WHATS_NEW_VERSION = '5.35';
+    // 1. Object Passport Modal on #targetBanner tap
+    const tBannerEl = document.getElementById('targetBanner');
+    if (tBannerEl) tBannerEl.addEventListener('click', () => {
+      const o = tBannerEl._targetObj;
+      if (!o) return;
+      triggerHaptic('light');
+      const oc = getObjectCoords(o);
+      const isSav = !!atlas[o.id];
+      document.getElementById('passportTitle').textContent = `🔭 ${o.name[currentLang]}`;
+      document.getElementById('passportBody').innerHTML = `
+        <div style="margin-bottom:6px;">${o.desc ? (o.desc[currentLang] || o.desc.ru) : ''}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;">
+          <div style="padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.8);">Az / Alt: <b>${oc.az.toFixed(1)}° / ${oc.alt.toFixed(1)}°</b></div>
+          <div style="padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.8);">Награда: <b style="color:#fde047;">+${o.reward} ✨</b></div>
+          <div style="padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.8);">Статус: <b style="color:${isSav ? '#4ade80' : '#38bdf8'};">${isSav ? '✓ В атласе' : '★ Не снят'}</b></div>
+          <div style="padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.8);">Класс: <b>Tier ${o.reqTier}+</b></div>
+        </div>`;
+      const pMod = document.getElementById('passportModal');
+      pMod._obj = o;
+      pMod.classList.add('open');
+    });
+    const _cpBtn = document.getElementById('closePassportBtn');
+    const _pModEl = document.getElementById('passportModal');
+    if (_cpBtn && _pModEl) _cpBtn.addEventListener('click', () => _pModEl.classList.remove('open'));
+    if (_pModEl) _pModEl.addEventListener('click', (e) => { if (e.target.id === 'passportModal') _pModEl.classList.remove('open'); });
+    const _pAtBtn = document.getElementById('passportAtlasBtn');
+    if (_pAtBtn && _pModEl) _pAtBtn.addEventListener('click', () => {
+      const o = _pModEl._obj;
+      _pModEl.classList.remove('open');
+      if (o) {
+        atlasSearchQuery = o.name[currentLang] || '';
+        const atTab = document.querySelector('.nav-btn[data-tab="atlas"]');
+        if (atTab) atTab.click();
+      }
+    });
+    const _pCmpBtn = document.getElementById('passportCompassBtn');
+    if (_pCmpBtn && _pModEl) _pCmpBtn.addEventListener('click', () => {
+      const o = _pModEl._obj;
+      _pModEl.classList.remove('open');
+      if (o) { window._pinnedCompassId = o.id; updateScopeHUD(); showToast(`🧭 ${o.name[currentLang]}`); }
+    });
+    const _cmpMod = document.getElementById('compareModal');
+    const _cCmpBtn = document.getElementById('closeCompareBtn');
+    if (_cCmpBtn && _cmpMod) _cCmpBtn.addEventListener('click', () => _cmpMod.classList.remove('open'));
+    if (_cmpMod) _cmpMod.addEventListener('click', (e) => { if (e.target.id === 'compareModal') _cmpMod.classList.remove('open'); });
+
+    // 2. Eyepiece swipe left/right
+    const epBarSwipe = document.getElementById('eyepieceBar');
+    if (epBarSwipe) {
+      let _epSwipeX = 0;
+      epBarSwipe.addEventListener('touchstart', (e) => { if (e.touches[0]) _epSwipeX = e.touches[0].clientX; }, { passive: true });
+      epBarSwipe.addEventListener('touchend', (e) => {
+        if (!e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - _epSwipeX;
+        if (Math.abs(dx) < 38) return;
+        const ownedEps = EYEPIECES.filter(op => !op.isBarlow && !op.isGear && !op.isFilter && ownedOptics.includes(op.id));
+        if (ownedEps.length < 2) return;
+        const curIdx = Math.max(0, ownedEps.findIndex(x => x.id === equippedEp));
+        const nextIdx = (curIdx + (dx < 0 ? 1 : -1) + ownedEps.length) % ownedEps.length;
+        equippedEp = ownedEps[nextIdx].id;
+        triggerHaptic('light');
+        saveState(); updateAllUI();
+        showToast(`🔍 ${ownedEps[nextIdx].label}`);
+      }, { passive: true });
+      skyCanvas.addEventListener('dblclick', () => {
+        setCleanUiMode(!window._cleanUiMode);
+      });
+    }
+
+    // 3. Double-tap empty sky for Clean UI
+    let _lastSkyTapMs = 0;
+    if (typeof skyCanvas !== 'undefined' && skyCanvas) {
+      skyCanvas.addEventListener('touchend', (e) => {
+        if (window._userDragging || e.touches.length > 0) return;
+        const nowT = Date.now();
+        if (nowT - _lastSkyTapMs < 290) {
+          _lastSkyTapMs = 0;
+          setCleanUiMode(!window._cleanUiMode);
+        } else {
+          _lastSkyTapMs = nowT;
+        }
+      }, { passive: true });
+    }
+
+    // 4. Settings: Alt-Az Grid & UI Themes
+    const _aagBtn = document.getElementById('toggleAltAzGridBtn');
+    if (_aagBtn) _aagBtn.addEventListener('click', () => {
+      showAltAzGrid = !showAltAzGrid;
+      triggerHaptic('light');
+      saveState(); updateAllUI();
+    });
+    [['cyan', 'themeCyanBtn'], ['violet', 'themeVioletBtn'], ['amber', 'themeAmberBtn']].forEach(([th, bid]) => {
+      const b = document.getElementById(bid);
+      if (b) b.addEventListener('click', () => {
+        uiTheme = th;
+        triggerHaptic('light');
+        saveState(); updateAllUI();
+      });
+    });
+
+    // 5. Mini Radar toggle & Alt-Az Grid + Radar Renderer
+    const _radarEl = document.getElementById('miniRadarCanvas');
+    if (_radarEl) _radarEl.addEventListener('click', () => {
+      _radarEl.classList.toggle('big');
+      triggerHaptic('light');
+    });
+    let _lastHudDrawMs = 0;
+    function updateAltAzGridAndRadar() {
+      const now = performance.now();
+      if (now - _lastHudDrawMs < 85) return;
+      _lastHudDrawMs = now;
+      // Alt-Az Grid
+      const gCv = document.getElementById('altAzGridCanvas');
+      if (gCv) {
+        const showG = showAltAzGrid && !window._cleanUiMode && !laptopViewMode;
+        if (!showG) {
+          if (gCv.style.display !== 'none') gCv.style.display = 'none';
+        } else {
+          if (gCv.style.display !== 'block') gCv.style.display = 'block';
+          const w = gCv.clientWidth || window.innerWidth;
+          const h = gCv.clientHeight || window.innerHeight;
+          if (gCv.width !== w || gCv.height !== h) { gCv.width = w; gCv.height = h; }
+          const ctx = gCv.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          const fovY = camera.fov || 58;
+          const fovX = fovY * (w / Math.max(1, h));
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
+          ctx.font = '600 10px sans-serif';
+          ctx.lineWidth = 1;
+          for (let alt = -15; alt <= 90; alt += 15) {
+            const dy = ((camAlt - alt) / fovY) * h;
+            const py = h * 0.5 + dy;
+            if (py >= 0 && py <= h) {
+              ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
+              ctx.fillText(alt + '°', 6, py - 3);
+            }
+          }
+          for (let az = 0; az < 360; az += 30) {
+            const dAz = shortestAzDiff(az, camAz);
+            const px = w * 0.5 + (dAz / fovX) * w;
+            if (px >= 0 && px <= w) {
+              ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+              const lbl = az === 0 ? 'N' : az === 90 ? 'E' : az === 180 ? 'S' : az === 270 ? 'W' : az + '°';
+              ctx.fillText(lbl, px + 3, h - 8);
+            }
+          }
+        }
+      }
+      // Mini 2D Planisphere Radar
+      const rCv = document.getElementById('miniRadarCanvas');
+      if (rCv) {
+        const showR = !window._cleanUiMode && !laptopViewMode;
+        rCv.style.display = showR ? 'block' : 'none';
+        if (showR) {
+          const ctx = rCv.getContext('2d');
+          const W = rCv.width, H = rCv.height, cx = W * 0.5, cy = H * 0.5, R = W * 0.44;
+          ctx.clearRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.stroke();
+          const radAz = (camAz * Math.PI) / 180;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, R, radAz - Math.PI * 0.5 - 0.35, radAz - Math.PI * 0.5 + 0.35);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('N', cx - 4, 13);
+          const isBigR = rCv.classList.contains('big');
+          let labeledCnt = 0;
+          CELESTIAL_OBJECTS.slice(0, 12).forEach(o => {
+            const c = getObjectCoords(o);
+            if (c.alt < 0) return;
+            const r = R * (1 - Math.min(90, c.alt) / 90);
+            const a = (c.az * Math.PI) / 180 - Math.PI * 0.5;
+            const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+            ctx.fillStyle = o.id === 'moon' ? '#f8fafc' : (o.isNebula || o.isGalaxy) ? '#c084fc' : '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(px, py, o.id === 'moon' ? 3 : 2, 0, Math.PI * 2);
+            ctx.fill();
+            if (isBigR && labeledCnt < 4) {
+              labeledCnt++;
+              const shortLbl = (o.name[currentLang] || o.name.ru || o.id).split(' ')[0].slice(0, 6);
+              ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+              ctx.font = 'bold 8px sans-serif';
+              ctx.fillText(shortLbl, px + 3, py - 2);
+            }
+          });
+        }
+      }
+    }
+
+    const _compRib = document.getElementById('compassRibbon');
+    if (_compRib) _compRib.addEventListener('click', () => {
+      const tb = document.getElementById('skyTimeBar');
+      const ne = document.getElementById('nakedEyeControls');
+      if (tb) {
+        const show = tb.style.display === 'none' || !tb.style.display;
+        if (ne && !nakedEyeMode && show) ne.style.display = 'flex';
+        tb.style.display = show ? 'flex' : 'none';
+        triggerHaptic('light');
+      }
+    });
+    let _focusGaugeTimer = null;
+    const _fSlider = document.getElementById('focuserSlider');
+    if (_fSlider) _fSlider.addEventListener('input', () => {
+      const fg = document.getElementById('focusMiniGauge');
+      const ff = document.getElementById('focusMiniFill');
+      if (fg && ff) {
+        const qPct = typeof getFocusSharpnessPct === 'function' ? getFocusSharpnessPct() : parseInt(_fSlider.value, 10);
+        ff.style.width = `${Math.max(4, Math.min(100, qPct))}%`;
+        fg.classList.add('show');
+        if (_focusGaugeTimer) clearTimeout(_focusGaugeTimer);
+        _focusGaugeTimer = setTimeout(() => fg.classList.remove('show'), 1400);
+      }
+    });
+    const WHATS_NEW_VERSION = '5.44';
     function dismissWhatsNew() {
       localStorage.setItem('ss_seen_major_ver', WHATS_NEW_VERSION);
       document.getElementById('whatsNewModal').classList.remove('open');
@@ -2987,9 +3732,9 @@
       if (localStorage.getItem('ss_seen_major_ver') === WHATS_NEW_VERSION) return;
       document.getElementById('whatsNewTitle').innerHTML = formatAsIcons(`🚀 Что нового в v${WHATS_NEW_VERSION}`);
       document.getElementById('whatsNewBody').innerHTML = formatAsIcons(`
-        • <strong>🔭 Детализированные локации:</strong> поляна с настилом и палаткой, крыша с парапетом, горная обсерватория с телескопом в щели и орбита L2 с антенной, 3-слойным экраном JWST и солнечными крыльями.<br>
-        • <strong>💻 Телескоп, штативы, стол и ноутбук:</strong> опоры и 3 окуляра в лотке штатива, рифлёный стол с кейсом и красным фонариком, ноутбук с подсветкой клавиш и вольтметр на 12V-станции.<br>
-        • <strong>🌍 Фотореалистичная Земля с L2:</strong> спутниковый микрорельеф гор, пустынь и облаков + исправлено отображение Земли и DSO на экране ноутбука.
+        • <strong>🌌 Улучшенные туманности, галактики и карликовые планеты:</strong> больше звёздных россыпей и H-II узлов, глубже рельеф кратеров на Церере, Хаумеа, Макемаке и Эриде.<br>
+        • <strong>🎛️ Умный мини-интерфейс:</strong> удержание фильтра для сравнения «до/после», тап по компасу открывает полосу времени, индикатор атмосферы <code>S: X/10</code> и шкала фокуса.<br>
+        • <strong>🔥 Серия дня в Атласе + подписи на радаре:</strong> +150 ✨ за 3 снимка в день и подписи ярких объектов на увеличенном радаре.
       `);
       document.getElementById('whatsNewModal').classList.add('open');
     }
@@ -2997,6 +3742,13 @@
       setTimeout(showWhatsNewIfNeeded, 350);
     } else {
       window._onBootSplashClosed = () => setTimeout(showWhatsNewIfNeeded, 350);
+      const _wnGuard = setInterval(() => {
+        if (window._bootSplashDone) {
+          clearInterval(_wnGuard);
+          setTimeout(showWhatsNewIfNeeded, 400);
+        }
+      }, 500);
+      setTimeout(() => clearInterval(_wnGuard), 20000);
     }
     document.getElementById('closeTechLogBtn').addEventListener('click', () => {
       document.getElementById('techLogModal').classList.remove('open');
@@ -3220,7 +3972,185 @@
             lbl.style.color = phdGuidingOn ? '#4ade80' : '#fbbf24';
           }
         }
+        const tBox = document.getElementById('transitCurveBox');
+        const tCv = document.getElementById('transitCurveCanvas');
+        const tLbl = document.getElementById('transitCurveLabel');
+        const nearNow = getNearestObjectInView();
+        if (tBox && nearNow && nearNow.obj && nearNow.obj.id === 'trappist1' && typeof getTrappistTransitState === 'function') {
+          tBox.style.display = 'flex';
+          const ts = getTrappistTransitState(now);
+          if (tLbl) {
+            tLbl.textContent = ts.inTransit ? `${ts.flux.toFixed(2)}% (${ts.planetName}!)` : `${ts.flux.toFixed(2)}%`;
+            tLbl.style.color = ts.inTransit ? '#f87171' : '#4ade80';
+          }
+          if (tCv && tCv.getContext) {
+            window._transitHist = window._transitHist || [];
+            window._transitHist.push(ts.flux + (Math.random() - 0.5) * 0.08);
+            if (window._transitHist.length > 48) window._transitHist.shift();
+            const tg = tCv.getContext('2d');
+            tg.clearRect(0, 0, tCv.width, tCv.height);
+            tg.strokeStyle = 'rgba(148,163,184,0.22)';
+            tg.beginPath(); tg.moveTo(0, 8); tg.lineTo(tCv.width, 8); tg.stroke();
+            tg.strokeStyle = ts.inTransit ? '#f87171' : '#38bdf8';
+            tg.lineWidth = 1.8; tg.beginPath();
+            window._transitHist.forEach((fv, idx) => {
+              const x = (idx / 47) * tCv.width;
+              const y = Math.max(4, Math.min(36, 8 + (100.0 - fv) * 18));
+              if (idx === 0) tg.moveTo(x, y); else tg.lineTo(x, y);
+            });
+            tg.stroke();
+          }
+        } else if (tBox) {
+          tBox.style.display = 'none';
+        }
+        const sBox = document.getElementById('spectrumBox');
+        const sCv = document.getElementById('spectrumCanvas');
+        const sLbl = document.getElementById('spectrumChemLabel');
+        const sBtn = document.getElementById('analyzeSpectrumBtn');
+        if (sBox && nearNow && nearNow.obj && typeof getObjectSpectrum === 'function') {
+          const sp = getObjectSpectrum(nearNow.obj);
+          if (sp) {
+            sBox.style.display = 'flex';
+            if (sLbl) sLbl.textContent = sp.chem[currentLang] || sp.chem.ru;
+            if (sBtn) {
+              const done = !!analyzedSpectra[nearNow.obj.id];
+              sBtn.textContent = done ? (currentLang === 'en' ? '✅ Analyzed' : '✅ Изучен') : '📊 +90✨';
+              sBtn.style.opacity = done ? '0.65' : '1.0';
+            }
+            if (sCv && sCv.getContext) {
+              const sg = sCv.getContext('2d');
+              const sw = sCv.width, sh = sCv.height;
+              const grad = sg.createLinearGradient(0, 0, sw, 0);
+              grad.addColorStop(0.0, '#4c1d95');
+              grad.addColorStop(0.18, '#2563eb');
+              grad.addColorStop(0.36, '#06b6d4');
+              grad.addColorStop(0.54, '#22c55e');
+              grad.addColorStop(0.72, '#eab308');
+              grad.addColorStop(0.86, '#f97316');
+              grad.addColorStop(1.0, '#dc2626');
+              sg.fillStyle = (nearNow.obj.isNebula || nearNow.obj.id === 'aurora') ? '#060a14' : grad;
+              sg.fillRect(0, 0, sw, sh);
+              sp.lines.forEach(ln => {
+                const lx = ((ln.nm - 400) / 300) * sw;
+                const jitter = (Math.random() - 0.5) * 1.4;
+                if (ln.type === 'em') {
+                  sg.fillStyle = ln.nm < 495 ? '#60a5fa' : (ln.nm < 540 ? '#34d399' : (ln.nm < 600 ? '#fde047' : '#f87171'));
+                  sg.fillRect(lx - 1.5 + jitter, 0, 3, sh);
+                } else {
+                  sg.fillStyle = 'rgba(2, 6, 23, 0.85)';
+                  sg.fillRect(lx - 1.2 + jitter, 0, 2.4, sh);
+                }
+                sg.fillStyle = '#f8fafc';
+                sg.font = 'bold 8px sans-serif';
+                sg.fillText(ln.lbl, Math.max(2, Math.min(sw - 20, lx + 2)), 9);
+              });
+            }
+          }
+        } else if (sBox) {
+          sBox.style.display = 'none';
+        }
       }
+    }
+
+    function playCosmicSonification(obj) {
+      if (!obj) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = window._cosmicAudioCtx || (window._cosmicAudioCtx = new AC());
+        if (ctx.state === 'suspended') ctx.resume();
+        const nowT = ctx.currentTime;
+        if (obj.id === 'crab') {
+          for (let i = 0; i < 16; i++) {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(190 + (i % 2) * 35, nowT + i * 0.075);
+            g.gain.setValueAtTime(0.001, nowT + i * 0.075);
+            g.gain.exponentialRampToValueAtTime(0.14, nowT + i * 0.075 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.001, nowT + i * 0.075 + 0.055);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(nowT + i * 0.075); o.stop(nowT + i * 0.075 + 0.06);
+          }
+        } else if (obj.id === 'sag_a' || obj.id === 'm87') {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(52, nowT);
+          o.frequency.exponentialRampToValueAtTime(38, nowT + 1.4);
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'lowpass'; flt.frequency.value = 180;
+          g.gain.setValueAtTime(0.001, nowT);
+          g.gain.exponentialRampToValueAtTime(0.18, nowT + 0.25);
+          g.gain.exponentialRampToValueAtTime(0.001, nowT + 1.5);
+          o.connect(flt); flt.connect(g); g.connect(ctx.destination);
+          o.start(nowT); o.stop(nowT + 1.55);
+        } else if (obj.id === 'jupiter') {
+          [220, 227].forEach(freq => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, nowT);
+            o.frequency.exponentialRampToValueAtTime(freq * 1.45, nowT + 0.7);
+            o.frequency.exponentialRampToValueAtTime(freq * 0.85, nowT + 1.3);
+            g.gain.setValueAtTime(0.001, nowT);
+            g.gain.exponentialRampToValueAtTime(0.09, nowT + 0.2);
+            g.gain.exponentialRampToValueAtTime(0.001, nowT + 1.35);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(nowT); o.stop(nowT + 1.4);
+          });
+        } else {
+          const freqs = obj.isNebula ? [261.6, 329.6, 392.0, 493.8] : [220, 277.2, 329.6];
+          freqs.forEach((f, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(f, nowT + idx * 0.08);
+            g.gain.setValueAtTime(0.001, nowT + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.06, nowT + idx * 0.08 + 0.15);
+            g.gain.exponentialRampToValueAtTime(0.001, nowT + 1.3);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(nowT + idx * 0.08); o.stop(nowT + 1.35);
+          });
+        }
+      } catch (_) {}
+    }
+
+    const analyzeSpecBtn = document.getElementById('analyzeSpectrumBtn');
+    if (analyzeSpecBtn) {
+      analyzeSpecBtn.addEventListener('click', () => {
+        const nearNow = getNearestObjectInView();
+        if (!nearNow || !nearNow.obj) return;
+        const oid = nearNow.obj.id;
+        if (analyzedSpectra[oid]) {
+          showToast(currentLang === 'en' ? '🔬 Spectrum already logged!' : '🔬 Спектр этого объекта уже изучен!');
+          return;
+        }
+        analyzedSpectra[oid] = Date.now();
+        localStorage.setItem('ss_spectra_v1', JSON.stringify(analyzedSpectra));
+        points += 90;
+        saveState();
+        playChimeSound();
+        updateAllUI();
+        updateScopeHUD();
+        if (Object.keys(analyzedSpectra).length >= 3 && typeof unlockAchievement === 'function') {
+          unlockAchievement('ach_spectrum');
+        }
+        showToast(currentLang === 'en' ? `🔬 Spectrum analyzed: ${nearNow.obj.name.en} (+90 ✨)` : `🔬 Спектр изучен: ${nearNow.obj.name[currentLang]} (+90 ✨)`);
+      });
+    }
+
+    const lapSonifyBtn = document.getElementById('lapSonifyBtn');
+    if (lapSonifyBtn) {
+      lapSonifyBtn.addEventListener('click', () => {
+        const nearNow = getNearestObjectInView();
+        if (!nearNow || !nearNow.obj) {
+          showToast(currentLang === 'en' ? '🎯 Aim at an object first!' : '🎯 Сначала наведите телескоп на объект!');
+          return;
+        }
+        playCosmicSonification(nearNow.obj);
+        showToast(currentLang === 'en' ? `🔊 Radio sonification: ${nearNow.obj.name.en}` : `🔊 Радиоэфир: ${nearNow.obj.name[currentLang]}`);
+      });
     }
 
     const toggleScaleBtn = document.getElementById('toggleScaleCompareBtn');
@@ -3256,6 +4186,62 @@
         if (dewHeaterOn) dewLevel = 0;
         playMechClick(270, 0.045);
         saveState(); updateAllUI(); updateScopeHUD();
+      });
+    }
+
+    const toggleEafBtn = document.getElementById('toggleEafBtn');
+    if (toggleEafBtn) {
+      toggleEafBtn.addEventListener('click', () => {
+        if (!ownedOptics.includes('autofocus')) {
+          return showToast(currentLang === 'en' ? '⚡ Buy EAF Autofocus in Optics!' : '⚡ Купи автофокус EAF в «Оптике»!');
+        }
+        eafEnabled = !eafEnabled;
+        if (!eafEnabled) window._eafAnim = null;
+        playMechClick(290, 0.045);
+        saveState(); updateAllUI(); updateScopeHUD();
+      });
+    }
+
+    let _gyroListenerBound = false;
+    function onDeviceOrientation(ev) {
+      if (!gyroEnabled) return;
+      if (typeof ev.beta !== 'number' || typeof ev.alpha !== 'number') return;
+      const heading = (typeof ev.webkitCompassHeading === 'number')
+        ? ev.webkitCompassHeading
+        : (360 - ev.alpha);
+      window._gyroTargetAz = wrapAz(heading);
+      window._gyroTargetAlt = Math.max(-12, Math.min(89, ev.beta - 90));
+    }
+    const toggleGyroBtn = document.getElementById('toggleGyroBtn');
+    if (toggleGyroBtn) {
+      toggleGyroBtn.addEventListener('click', async () => {
+        if (!gyroEnabled) {
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            try {
+              const perm = await DeviceOrientationEvent.requestPermission();
+              if (perm !== 'granted') {
+                return showToast(currentLang === 'en' ? '📱 Gyroscope permission denied' : '📱 Доступ к гироскопу отклонён');
+              }
+            } catch (e) {
+              return showToast(currentLang === 'en' ? '📱 Gyroscope unavailable' : '📱 Гироскоп недоступен');
+            }
+          }
+          if (!_gyroListenerBound) {
+            window.addEventListener('deviceorientation', onDeviceOrientation, true);
+            _gyroListenerBound = true;
+          }
+          gyroEnabled = true;
+          if (!nakedEyeMode) {
+            nakedEyeMode = true;
+            if (typeof toggleViewMode === 'function') {} // keep state synced below
+          }
+          showToast(currentLang === 'en' ? '📱 Star Walk Gyro ON — tilt phone at the sky!' : '📱 Гироскоп «Star Walk» ВКЛ — наводите телефон на небо!');
+        } else {
+          gyroEnabled = false;
+          showToast(currentLang === 'en' ? '📱 Gyroscope OFF' : '📱 Гироскоп ВЫКЛ');
+        }
+        playMechClick(300, 0.045);
+        updateAllUI(); updateScopeHUD();
       });
     }
 

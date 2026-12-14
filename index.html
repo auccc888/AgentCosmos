@@ -66,8 +66,10 @@
       justify-content: space-between;
       gap: 6px;
       padding: 8px 11px;
-      background: rgba(5, 9, 20, 0.94);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(5, 9, 20, 0.74);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.16);
       z-index: 10;
       flex-shrink: 0;
     }
@@ -211,45 +213,71 @@
     .reticle::before { left: 50%; top: 0; bottom: 0; width: 1px; }
     .reticle::after { top: 50%; left: 0; right: 0; height: 1px; }
 
-    /* HUD over Sky */
-    .scope-hud-top {
+    /* HUD over Sky — Unified Compact Glass Bar */
+    .scope-hud-unified {
       position: absolute;
       top: 8px;
-      left: 10px;
-      right: 10px;
+      left: 8px;
+      right: 8px;
+      z-index: 6;
+      background: rgba(5, 10, 24, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 5px 10px;
+      pointer-events: none;
+    }
+    body.clean-ui .scope-hud-unified { display: none !important; }
+    .scope-hud-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      pointer-events: none;
-      gap: 6px;
+      gap: 8px;
     }
 
     .hud-box {
-      background: rgba(5, 9, 20, 0.8);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 10px;
-      padding: 5px 8px;
       font-family: 'Exo 2', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
       font-size: 10px;
-      line-height: 1.35;
+      line-height: 1.32;
       color: #cbd5e1;
       pointer-events: auto;
+      max-width: 49%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .target-banner {
+    .hud-center-pills {
       position: absolute;
-      top: 54px;
-      left: 50%;
-      transform: translateX(-50%);
+      top: 74px;
+      left: 60px;
+      right: 60px;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    body.clean-ui .hud-center-pills { display: none !important; }
+
+    .target-banner {
       background: rgba(15, 23, 42, 0.88);
       border: 1px solid rgba(74, 222, 128, 0.45);
       border-radius: 999px;
       padding: 4px 12px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       color: #86efac;
       white-space: nowrap;
-      pointer-events: none;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: auto;
+      cursor: pointer;
       display: none;
     }
 
@@ -259,8 +287,11 @@
       left: 8px;
       right: 8px;
       bottom: 8px;
-      background: rgba(7, 12, 26, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(6, 11, 26, 0.66);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.20);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       border-radius: 14px;
       padding: 6px 10px 8px;
       display: flex;
@@ -328,6 +359,298 @@
     body.clean-ui .bottom-nav {
       display: none !important;
     }
+    .restore-ui-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 14px;
+      z-index: 35;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.2s, transform 0.15s;
+      padding: 0;
+    }
+    .restore-ui-btn:active { transform: scale(0.92); opacity: 1; }
+    body.clean-ui .restore-ui-btn { display: flex; }
+    .compass-ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #bae6fd;
+      font-variant-numeric: tabular-nums;
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .compass-dir { color: #fde047; font-weight: 900; }
+    .compass-bortle { color: #86efac; font-size: 9.5px; padding: 1px 5px; border-radius: 999px; background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.3); }
+    body.clean-ui .compass-ribbon { display: none !important; }
+    .shutter-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.85), rgba(186, 230, 253, 0.35));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .shutter-flash.fire { animation: shutterPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes shutterPop {
+      0% { opacity: 0.78; }
+      100% { opacity: 0; }
+    }
+    .float-reward {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%) scale(0.8);
+      z-index: 31;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.7);
+      color: #fde047;
+      font-size: 15px;
+      font-weight: 900;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.45);
+    }
+    .float-reward.show { animation: floatRewardUp 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes floatRewardUp {
+      0% { opacity: 0; transform: translate(-50%, -30%) scale(0.75); }
+      20% { opacity: 1; transform: translate(-50%, -55%) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -140%) scale(0.95); }
+    }
+    .shop-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .shop-tabs::-webkit-scrollbar { display: none; }
+    .shop-tab-btn {
+      flex: 0 0 auto;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .shop-tab-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.26));
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #f0f9ff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+    }
+    .stat-bars {
+      display: flex;
+      gap: 8px;
+      margin-top: 5px;
+    }
+    .stat-bar-item {
+      flex: 1;
+      font-size: 9.5px;
+      color: #94a3b8;
+    }
+    .stat-bar-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .stat-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+    }
+    .controls-dock-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .mini-dock-actions {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+    .scope-controls.collapsed .controls-dock-head {
+      justify-content: space-between;
+    }
+    .scope-controls.collapsed .mini-dock-actions {
+      display: flex;
+    }
+    .mini-dock-btn {
+      flex: 1;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-dock-btn.cap {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.32), rgba(99, 102, 241, 0.32));
+      border-color: rgba(129, 140, 248, 0.55);
+    }
+    .mini-dock-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .rare-event-pill {
+      display: none;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: auto;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(30, 16, 48, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: #fde68a;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.25);
+      animation: rarePulse 2.2s ease-in-out infinite;
+    }
+    @keyframes rarePulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(250, 204, 21, 0.22); }
+      50% { box-shadow: 0 0 22px rgba(250, 204, 21, 0.55); }
+    }
+    body.clean-ui .rare-event-pill { display: none !important; }
+    #altAzGridCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      display: none;
+    }
+    .mini-radar {
+      position: absolute;
+      top: 74px;
+      left: 8px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(4, 10, 24, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      z-index: 5;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .mini-radar.big { transform: scale(1.45); transform-origin: top left; }
+    body.clean-ui .mini-radar, body.clean-ui #altAzGridCanvas { display: none !important; }
+    .time-mini-strip {
+      position: relative;
+      width: 54px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #020617 0%, #1e1b4b 20%, #f59e0b 28%, #38bdf8 50%, #fb923c 78%, #1e1b4b 86%, #020617 100%);
+      overflow: visible;
+      margin-left: 2px;
+    }
+    .time-mini-dot {
+      position: absolute;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      margin-top: -2.5px;
+      margin-left: -2.5px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px #fde047;
+    }
+    .quick-filter-bar {
+      display: none;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .quick-filter-bar::-webkit-scrollbar { display: none; }
+    .qf-pill {
+      flex: 0 0 auto;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qf-pill.active {
+      border-color: rgba(52, 211, 153, 0.7);
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+    .eyepiece-mask.dew-frost {
+      box-shadow: inset 0 0 42px 14px rgba(186, 230, 253, 0.28) !important;
+    }
+    .reticle.eq-locked::before, .reticle.eq-locked::after {
+      background: rgba(56, 189, 248, 0.92);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+    }
+    .nav-btn { position: relative; }
+    .shop-dot {
+      display: none;
+      position: absolute;
+      top: 5px;
+      right: 18%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+    }
+    body.theme-violet { --accent: #c084fc; }
+    body.theme-violet .hud-box, body.theme-violet .scope-controls, body.theme-violet .compass-ribbon, body.theme-violet .mini-radar { border-color: rgba(192, 132, 252, 0.34); }
+    body.theme-violet .primary-btn { background: linear-gradient(135deg, #7c3aed, #db2777); }
+    body.theme-amber { --accent: #fbbf24; }
+    body.theme-amber .hud-box, body.theme-amber .scope-controls, body.theme-amber .compass-ribbon, body.theme-amber .mini-radar { border-color: rgba(251, 191, 36, 0.34); }
+    body.theme-amber .primary-btn { background: linear-gradient(135deg, #d97706, #ea580c); }
     .controls-collapse-btn {
       align-self: center;
       background: rgba(255, 255, 255, 0.06);
@@ -586,8 +909,8 @@
       transition: background 0.24s ease, border-color 0.24s ease, opacity 0.24s ease;
     }
     @keyframes bannerPopIn {
-      from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.96); }
-      to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .target-banner {
       animation: bannerPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -714,10 +1037,8 @@
       pointer-events: none;
     }
     .cmos-hud {
-      position: absolute;
-      top: 98px;
-      left: 12px;
       padding: 4px 9px;
+      max-width: 100%;
       border-radius: 8px;
       background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(244, 63, 94, 0.65);
@@ -733,6 +1054,30 @@
     .eyepiece-mask.tunnel-in {
       transform: scale(0.28);
       opacity: 0.98;
+    }
+    .focus-mini-gauge {
+      position: absolute;
+      left: 50%;
+      top: 56%;
+      transform: translateX(-50%);
+      width: 116px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 7;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .focus-mini-gauge.show { opacity: 1; }
+    .focus-mini-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #4ade80);
+      transition: width 0.1s linear;
     }
     .reticle { transition: opacity 0.25s ease; }
     .reticle.hidden-reticle { opacity: 0 !important; }
@@ -850,21 +1195,22 @@
       z-index: 9999;
       overflow: hidden;
       background:
-        radial-gradient(ellipse 85% 60% at 22% 18%, rgba(56, 189, 248, 0.18) 0%, transparent 62%),
-        radial-gradient(ellipse 75% 55% at 82% 76%, rgba(168, 85, 247, 0.16) 0%, transparent 64%),
-        radial-gradient(circle at 50% 42%, #0e1b3c 0%, #050a18 55%, #02040a 100%);
+        radial-gradient(ellipse 90% 65% at 20% 16%, rgba(56, 189, 248, 0.22) 0%, transparent 60%),
+        radial-gradient(ellipse 80% 60% at 84% 78%, rgba(168, 85, 247, 0.20) 0%, transparent 62%),
+        radial-gradient(ellipse 65% 50% at 50% 50%, rgba(14, 165, 233, 0.08) 0%, transparent 70%),
+        radial-gradient(circle at 50% 42%, #0c1836 0%, #050a18 58%, #02040a 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 24px;
       text-align: center;
-      transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1), transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: opacity, transform;
     }
     #bootSplash.hide {
       opacity: 0;
-      transform: scale(1.035);
+      transform: scale(1.04);
       pointer-events: none;
     }
     #splashSkyCanvas {
@@ -877,29 +1223,40 @@
     }
     .splash-nebula {
       position: absolute;
-      width: 320px;
-      height: 320px;
+      width: 340px;
+      height: 340px;
       border-radius: 50%;
-      filter: blur(58px);
-      opacity: 0.42;
+      filter: blur(64px);
+      opacity: 0.44;
       pointer-events: none;
       z-index: 0;
-      animation: nebulaDrift 9s ease-in-out infinite alternate;
+      animation: nebulaDrift 10s ease-in-out infinite alternate;
     }
     .splash-nebula.n1 {
-      top: 8%;
-      left: -12%;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.55), rgba(99, 102, 241, 0.12) 70%, transparent);
+      top: 6%;
+      left: -14%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.58), rgba(99, 102, 241, 0.14) 70%, transparent);
     }
     .splash-nebula.n2 {
-      bottom: 6%;
+      bottom: 4%;
       right: -14%;
-      background: radial-gradient(circle, rgba(236, 72, 153, 0.40), rgba(139, 92, 246, 0.14) 70%, transparent);
-      animation-delay: -4.5s;
+      background: radial-gradient(circle, rgba(236, 72, 153, 0.42), rgba(139, 92, 246, 0.16) 70%, transparent);
+      animation-delay: -5s;
+    }
+    .splash-nebula.n3 {
+      top: 42%;
+      left: 50%;
+      width: 260px;
+      height: 260px;
+      margin-left: -130px;
+      margin-top: -130px;
+      opacity: 0.25;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.36), rgba(129, 140, 248, 0.10) 70%, transparent);
+      animation-duration: 13s;
     }
     @keyframes nebulaDrift {
       0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(18px, -14px) scale(1.12); }
+      100% { transform: translate(20px, -16px) scale(1.14); }
     }
     .splash-content {
       position: relative;
@@ -907,75 +1264,201 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      width: min(340px, 90vw);
+      padding: 12px 10px;
+      background: transparent;
+    }
+    .splash-glass-panel {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px 16px 13px;
+      border-radius: 18px;
+      background: rgba(6, 12, 28, 0.56);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     .splash-ring-wrap {
       position: relative;
-      width: 108px;
-      height: 108px;
+      width: 112px;
+      height: 112px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
-    .splash-ring-outer {
+    .splash-ring-ticks {
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      border: 1px dashed rgba(125, 211, 252, 0.35);
-      animation: splashSpinRev 10s linear infinite;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(125, 211, 252, 0.42) 0deg 2deg,
+        transparent 2deg 15deg
+      );
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      animation: splashSpinRev 22s linear infinite;
+    }
+    .splash-ring-outer {
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      border: 1px dashed rgba(129, 140, 248, 0.42);
+      animation: splashSpin 12s linear infinite;
+    }
+    .splash-orbit-dot {
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      animation: splashSpin 3.2s linear infinite;
+      pointer-events: none;
+    }
+    .splash-orbit-dot::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      box-shadow: 0 0 10px #38bdf8, 0 0 18px #818cf8;
     }
     .splash-ring {
-      width: 90px;
-      height: 90px;
+      width: 82px;
+      height: 82px;
       border-radius: 50%;
-      border: 2.5px solid rgba(56, 189, 248, 0.18);
+      border: 2px solid rgba(56, 189, 248, 0.16);
       border-top-color: #38bdf8;
       border-right-color: #818cf8;
-      border-bottom-color: rgba(244, 114, 182, 0.6);
+      border-bottom-color: rgba(244, 114, 182, 0.65);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 40px;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(15, 23, 42, 0.55) 70%);
-      box-shadow: 0 0 42px rgba(56, 189, 248, 0.32), inset 0 0 18px rgba(129, 140, 248, 0.2);
-      animation: splashSpin 2.4s linear infinite;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(10, 18, 38, 0.78) 72%);
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.28), inset 0 0 18px rgba(129, 140, 248, 0.22);
+      animation: splashSpin 2.6s linear infinite;
     }
-    .splash-ring > span {
-      animation: splashSpinRev 2.4s linear infinite;
-      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
+    .splash-ico-core {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.65));
+      animation: splashPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes splashPulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.07); opacity: 1; }
     }
     @keyframes splashSpin { to { transform: rotate(360deg); } }
     @keyframes splashSpinRev { to { transform: rotate(-360deg); } }
+    .splash-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 55%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(56, 189, 248, 0.3));
+    }
+    .splash-bar-outer {
+      position: relative;
+      width: 100%;
+      margin: 0 0 9px;
+    }
     .splash-bar-wrap {
-      width: min(280px, 78vw);
-      height: 6px;
-      background: rgba(255, 255, 255, 0.08);
+      position: relative;
+      width: 100%;
+      height: 8px;
+      background: rgba(15, 23, 42, 0.85);
       border-radius: 999px;
       overflow: hidden;
-      margin: 14px 0 10px;
-      border: 1px solid rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65);
     }
     .splash-bar-fill {
+      position: relative;
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #818cf8, #e879f9);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
       will-change: width;
     }
+    .splash-bar-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.42) 50%, transparent 100%);
+      animation: splashShimmer 1.6s ease-in-out infinite;
+    }
+    @keyframes splashShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .splash-bar-glow {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 12px;
+      height: 12px;
+      margin-top: -6px;
+      margin-left: -6px;
+      border-radius: 50%;
+      background: #f0f9ff;
+      box-shadow: 0 0 10px #38bdf8, 0 0 20px #818cf8;
+      pointer-events: none;
+      opacity: 0;
+      will-change: left, opacity;
+    }
+    .splash-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    #splashStatus {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      text-align: left;
+      min-height: 16px;
+      line-height: 1.35;
+      flex: 1;
+    }
+    #splashPct {
+      font-size: 12.5px;
+      color: #7dd3fc;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
     .splash-skip {
-      margin-top: 22px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #94a3b8;
+      margin-top: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      color: #cbd5e1;
       border-radius: 999px;
-      padding: 5px 14px;
-      font-size: 11px;
+      padding: 7px 18px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.3s;
+      opacity: 0.78;
+      transition: opacity 0.25s, background 0.2s, color 0.2s, transform 0.12s;
+      position: relative;
+      z-index: 5;
+      touch-action: manipulation;
     }
-    .splash-skip.show { opacity: 1; }
+    .splash-skip:hover, .splash-skip.show { opacity: 1; background: rgba(56, 189, 248, 0.18); color: #f8fafc; }
+    .splash-skip:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
@@ -993,16 +1476,27 @@
     <canvas id="splashSkyCanvas"></canvas>
     <div class="splash-nebula n1"></div>
     <div class="splash-nebula n2"></div>
+    <div class="splash-nebula n3"></div>
     <div class="splash-content">
       <div class="splash-ring-wrap">
+        <div class="splash-ring-ticks"></div>
         <div class="splash-ring-outer"></div>
-        <div class="splash-ring"><svg class="as-ico" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></div>
+        <div class="splash-orbit-dot"></div>
+        <div class="splash-ring"></div>
+        <div class="splash-ico-core"><svg class="as-ico" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></div>
       </div>
-      <div style="font-size:24px;font-weight:900;letter-spacing:0.6px;color:#f8fafc;text-shadow:0 2px 18px rgba(56,189,248,0.35);">AgentScope 3D</div>
-      <div id="splashSub" style="font-size:11.5px;color:#7dd3fc;font-weight:700;margin-top:4px;">Симулятор телескопов и реального неба • v5.33.4</div>
-      <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
-      <div id="splashStatus" style="font-size:12px;color:#cbd5e1;min-height:18px;">Инициализация небесной сферы J2000...</div>
-      <div id="splashPct" style="font-size:11px;color:#94a3b8;margin-top:4px;font-weight:700;">0%</div>
+      <div class="splash-title">AgentScope 3D</div>
+      <div id="splashSub" style="font-size:11px;color:#7dd3fc;font-weight:700;margin-top:4px;letter-spacing:0.2px;">Симулятор телескопов и реального неба • v5.44.4</div>
+      <div class="splash-glass-panel">
+        <div class="splash-bar-outer">
+          <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
+          <div class="splash-bar-glow" id="splashBarGlow"></div>
+        </div>
+        <div class="splash-meta-row">
+          <div id="splashStatus">Инициализация небесной сферы J2000...</div>
+          <div id="splashPct">0%</div>
+        </div>
+      </div>
       <button class="splash-skip" id="splashSkipBtn">Пропустить →</button>
     </div>
   </div>
@@ -1013,55 +1507,141 @@
       let splashAnimAlive = true;
       if (sCanvas && sCanvas.getContext) {
         const ctx = sCanvas.getContext('2d');
+        let mwLayer = null;
+        const buildMwLayer = (w, h) => {
+          const off = document.createElement('canvas');
+          off.width = Math.max(1, w); off.height = Math.max(1, h);
+          const g = off.getContext('2d');
+          g.save();
+          g.translate(w * 0.5, h * 0.5);
+          g.rotate(-0.58);
+          const band = g.createLinearGradient(0, -h * 0.36, 0, h * 0.36);
+          band.addColorStop(0, 'rgba(15, 23, 42, 0)');
+          band.addColorStop(0.28, 'rgba(56, 189, 248, 0.08)');
+          band.addColorStop(0.50, 'rgba(129, 140, 248, 0.16)');
+          band.addColorStop(0.68, 'rgba(232, 121, 249, 0.09)');
+          band.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          g.fillStyle = band;
+          g.fillRect(-w, -h * 0.38, w * 2, h * 0.76);
+          // Galactic dust clouds & micro-star belt
+          for (let i = 0; i < 420; i++) {
+            const mx = (Math.random() - 0.5) * w * 1.8;
+            const my = (Math.random() - 0.5) * h * 0.42 * (0.4 + Math.random() * 0.8);
+            const r = 0.4 + Math.random() * 1.1;
+            g.globalAlpha = 0.12 + Math.random() * 0.45;
+            g.fillStyle = Math.random() < 0.35 ? '#bae6fd' : (Math.random() < 0.35 ? '#e9d5ff' : '#fde68a');
+            g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.fill();
+          }
+          g.restore();
+          // Distant glowing spiral galaxy in upper right
+          const gx = w * 0.78, gy = h * 0.22;
+          g.save();
+          g.translate(gx, gy);
+          g.rotate(-0.42);
+          g.scale(1.8, 0.75);
+          const gg = g.createRadialGradient(0, 0, 2, 0, 0, Math.min(w, h) * 0.18);
+          gg.addColorStop(0, 'rgba(254, 243, 199, 0.55)');
+          gg.addColorStop(0.25, 'rgba(147, 197, 253, 0.24)');
+          gg.addColorStop(0.65, 'rgba(167, 139, 250, 0.08)');
+          gg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          g.fillStyle = gg;
+          g.beginPath(); g.arc(0, 0, Math.min(w, h) * 0.18, 0, Math.PI * 2); g.fill();
+          g.restore();
+          mwLayer = off;
+        };
         const resizeSplash = () => {
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          sCanvas.width = Math.floor(window.innerWidth * dpr);
-          sCanvas.height = Math.floor(window.innerHeight * dpr);
+          const w = window.innerWidth, h = window.innerHeight;
+          sCanvas.width = Math.floor(w * dpr);
+          sCanvas.height = Math.floor(h * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          buildMwLayer(w, h);
         };
         resizeSplash();
-        const sStars = Array.from({ length: 95 }, () => ({
+        window.addEventListener('resize', resizeSplash);
+        const sStars = Array.from({ length: 145 }, (_, idx) => ({
           x: Math.random() * window.innerWidth,
           y: Math.random() * window.innerHeight,
-          r: 0.5 + Math.random() * 1.5,
+          r: idx < 10 ? (1.6 + Math.random() * 1.1) : (0.4 + Math.random() * 1.45),
+          vx: (0.04 + Math.random() * 0.08) * (idx < 10 ? 1.5 : 0.7),
+          vy: (0.02 + Math.random() * 0.04),
           ph: Math.random() * Math.PI * 2,
-          sp: 0.015 + Math.random() * 0.03,
-          hue: Math.random() < 0.25 ? '#bae6fd' : (Math.random() < 0.25 ? '#fde68a' : '#f8fafc')
+          sp: 0.015 + Math.random() * 0.032,
+          spike: idx < 8,
+          hue: Math.random() < 0.30 ? '#bae6fd' : (Math.random() < 0.25 ? '#fde68a' : (Math.random() < 0.15 ? '#e9d5ff' : '#f8fafc'))
         }));
-        let meteor = null, nextMeteorAt = performance.now() + 900;
+        let meteor = null, nextMeteorAt = performance.now() + 600;
         const drawSplashSky = (now) => {
           if (!splashAnimAlive) return;
           const w = window.innerWidth, h = window.innerHeight;
           ctx.clearRect(0, 0, w, h);
+          if (mwLayer) ctx.drawImage(mwLayer, 0, 0, w, h);
           for (let i = 0; i < sStars.length; i++) {
             const s = sStars[i];
             s.ph += s.sp;
-            const a = 0.25 + 0.72 * (0.5 + 0.5 * Math.sin(s.ph));
+            s.x = (s.x + s.vx) % w;
+            s.y = (s.y + s.vy) % h;
+            const a = 0.24 + 0.74 * (0.5 + 0.5 * Math.sin(s.ph));
             ctx.globalAlpha = a;
             ctx.fillStyle = s.hue;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
             ctx.fill();
+            if (s.spike) {
+              ctx.strokeStyle = s.hue;
+              ctx.lineWidth = 0.7;
+              ctx.globalAlpha = a * 0.55;
+              const spL = s.r * 3.8;
+              ctx.beginPath();
+              ctx.moveTo(s.x - spL, s.y); ctx.lineTo(s.x + spL, s.y);
+              ctx.moveTo(s.x, s.y - spL); ctx.lineTo(s.x, s.y + spL);
+              ctx.stroke();
+            }
           }
           if (!meteor && now >= nextMeteorAt) {
-            meteor = { x: w * (0.2 + Math.random() * 0.7), y: h * (0.05 + Math.random() * 0.25), vx: -6.5, vy: 3.4, life: 1.0 };
+            meteor = { x: w * (0.22 + Math.random() * 0.7), y: h * (0.05 + Math.random() * 0.22), vx: -7.6, vy: 3.8, life: 1.0 };
           }
           if (meteor) {
-            ctx.globalAlpha = meteor.life * 0.85;
-            const grad = ctx.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.vx * 10, meteor.y - meteor.vy * 10);
-            grad.addColorStop(0, '#e0f2fe');
+            ctx.globalAlpha = meteor.life * 0.92;
+            const grad = ctx.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.vx * 12, meteor.y - meteor.vy * 12);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.35, '#38bdf8');
             grad.addColorStop(1, 'rgba(56,189,248,0)');
             ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = 2.0;
             ctx.beginPath();
             ctx.moveTo(meteor.x, meteor.y);
-            ctx.lineTo(meteor.x - meteor.vx * 10, meteor.y - meteor.vy * 10);
+            ctx.lineTo(meteor.x - meteor.vx * 12, meteor.y - meteor.vy * 12);
             ctx.stroke();
             meteor.x += meteor.vx;
             meteor.y += meteor.vy;
-            meteor.life -= 0.032;
-            if (meteor.life <= 0) { meteor = null; nextMeteorAt = now + 1800 + Math.random() * 1400; }
+            meteor.life -= 0.03;
+            if (meteor.life <= 0) { meteor = null; nextMeteorAt = now + 1400 + Math.random() * 1400; }
           }
+          // Subtle constellation asterism lines (Cassiopeia-like W & Dipper)
+          ctx.save();
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+          ctx.lineWidth = 1;
+          const ast1 = [[0.14,0.22],[0.21,0.27],[0.27,0.20],[0.34,0.26],[0.41,0.19]];
+          ctx.beginPath();
+          ast1.forEach((p, idx) => { const x = p[0]*w, y = p[1]*h; if (idx===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+          ctx.stroke();
+          ast1.forEach((p) => {
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+            ctx.beginPath(); ctx.arc(p[0]*w, p[1]*h, 1.8, 0, Math.PI*2); ctx.fill();
+          });
+          // Distant ringed planet silhouette in lower-left sky
+          const px = w * 0.16, py = h * 0.78;
+          const pg = ctx.createRadialGradient(px - 4, py - 4, 2, px, py, 16);
+          pg.addColorStop(0, 'rgba(253, 230, 138, 0.42)');
+          pg.addColorStop(0.65, 'rgba(148, 163, 184, 0.16)');
+          pg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.fillStyle = pg;
+          ctx.beginPath(); ctx.arc(px, py, 15, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.28)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.ellipse(px, py, 28, 7, -0.32, 0, Math.PI*2); ctx.stroke();
+          ctx.restore();
           ctx.globalAlpha = 1;
           requestAnimationFrame(drawSplashSky);
         };
@@ -1087,35 +1667,37 @@
       };
       const bootLang = detectBootLang();
       const subEl = document.getElementById('splashSub');
-      if (subEl) subEl.textContent = (bootLang === 'en' ? '3D Telescope & Real Sky Simulator • v5.33.4' : bootLang === 'ua' ? 'Симулятор телескопів та реального неба • v5.33.4' : 'Симулятор телескопов и реального неба • v5.33.4');
+      if (subEl) subEl.textContent = (bootLang === 'en' ? '3D Telescope & Real Sky Simulator • v5.44.4' : bootLang === 'ua' ? 'Симулятор телескопів та реального неба • v5.44.4' : 'Симулятор телескопов и реального неба • v5.44.4');
       document.title = bootLang === 'en' ? 'AgentScope 3D — Telescope Simulator' : bootLang === 'ua' ? 'AgentScope 3D — Симулятор телескопа' : 'AgentScope 3D — Симулятор телескопа';
       const fill = document.getElementById('splashBarFill');
+      const glow = document.getElementById('splashBarGlow');
       const st = document.getElementById('splashStatus');
       const pctEl = document.getElementById('splashPct');
       const skip = document.getElementById('splashSkipBtn');
       if (skip) skip.textContent = bootLang === 'en' ? 'Skip →' : bootLang === 'ua' ? 'Пропустити →' : 'Пропустить →';
       const steps = bootLang === 'en' ? [
-        [18, 'Initializing J2000 celestial sphere...'],
-        [42, 'Calibrating 24 constellations & Milky Way...'],
-        [68, 'Computing planet & 20 moon ephemerides...'],
-        [88, 'Warming up telescope optics & shaders...'],
+        [16, 'Initializing J2000 celestial sphere...'],
+        [36, 'Calibrating 24 constellations & Milky Way...'],
+        [58, 'Computing planet & 20 moon ephemerides...'],
+        [82, 'Warming up telescope optics & shaders...'],
         [100, 'Ready for observation']
       ] : bootLang === 'ua' ? [
-        [18, 'Ініціалізація небесної сфери J2000...'],
-        [42, 'Калібрування 24 сузір’їв і Чумацького Шляху...'],
-        [68, 'Розрахунок ефемерид планет і 20 супутників...'],
-        [88, 'Прогрів оптики та шейдерів телескопа...'],
+        [16, 'Ініціалізація небесної сфери J2000...'],
+        [36, 'Калібрування 24 сузір’їв і Чумацького Шляху...'],
+        [58, 'Розрахунок ефемерид планет і 20 супутників...'],
+        [82, 'Прогрів оптики та шейдерів телескопа...'],
         [100, 'Готово до спостережень']
       ] : [
-        [18, 'Инициализация небесной сферы J2000...'],
-        [42, 'Калибровка 24 созвездий и Млечного Пути...'],
-        [68, 'Расчёт эфемерид планет и 20 спутников...'],
-        [88, 'Прогрев оптики и шейдеров телескопа...'],
+        [16, 'Инициализация небесной сферы J2000...'],
+        [36, 'Калибровка 24 созвездий и Млечного Пути...'],
+        [58, 'Расчёт эфемерид планет и 20 спутников...'],
+        [82, 'Прогрев оптики и шейдерів телескопа...'.replace('шейдерів','шейдеров')],
         [100, 'Готово к наблюдениям']
       ];
       if (st) st.textContent = steps[0][1];
-      let targetPct = (typeof THREE !== 'undefined') ? 16 : 5;
+      let targetPct = (typeof THREE !== 'undefined') ? 14 : 6;
       let displayPct = 0;
+      let lastShownPct = 0;
       let stageIdx = 0;
       let bootReady = false;
       let done = false;
@@ -1125,24 +1707,36 @@
       window._setBootProgress = function(pct, idx) {
         if (done) return;
         if (typeof pct === 'number' && pct > targetPct) {
-          targetPct = Math.min(98, pct);
+          targetPct = Math.min(97, pct);
         }
         if (typeof idx === 'number' && idx > stageIdx) {
           stageIdx = Math.min(steps.length - 1, idx);
         }
       };
+      let skipQueued = false;
       window._markBootReady = function() {
         if (done) return;
         bootReady = true;
         targetPct = 100;
         stageIdx = steps.length - 1;
+        if (skipQueued) closeSplash();
       };
 
-      function closeSplash() {
-        splashAnimAlive = false;
+      function closeSplash(e) {
+        if (e && e.preventDefault) e.preventDefault();
         if (done || !splash) return;
+        if (!bootReady) {
+          skipQueued = true;
+          if (skip) {
+            skip.textContent = bootLang === 'en' ? 'Almost ready...' : bootLang === 'ua' ? 'Майже готово...' : 'Почти готово...';
+            skip.style.opacity = '0.6';
+          }
+          return;
+        }
+        splashAnimAlive = false;
         done = true;
         window._bootSplashDone = true;
+        splash.style.pointerEvents = 'none';
         splash.classList.add('hide');
         setTimeout(() => {
           splash.style.display = 'none';
@@ -1150,30 +1744,46 @@
             window._onBootSplashClosed();
             window._onBootSplashClosed = null;
           }
-        }, 800);
+        }, 280);
       }
-      if (skip) skip.addEventListener('click', closeSplash);
-      setTimeout(() => { if (skip && !done) skip.classList.add('show'); }, 1500);
+      if (skip) {
+        skip.addEventListener('pointerdown', closeSplash);
+        skip.addEventListener('click', closeSplash);
+      }
+      setTimeout(() => { if (skip && !done) skip.classList.add('show'); }, 400);
       setTimeout(() => { if (!done && !bootReady) window._markBootReady(); }, 14000);
 
       function tick(now) {
         if (done) return;
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
         lastTickMs = now;
-        const diff = targetPct - displayPct;
-        if (diff > 0.01) {
-          const maxSpeed = bootReady ? 105 : 68;
-          const step = Math.min(diff, Math.max(diff * Math.min(1, dt * 6.5), 14 * dt), maxSpeed * dt);
-          displayPct = Math.min(targetPct, displayPct + step);
+        if (bootReady) {
+          const rem = 100 - displayPct;
+          const speed = Math.max(20, Math.min(58, rem * 4.4));
+          displayPct = Math.min(100, displayPct + speed * dt);
+        } else {
+          const softCap = Math.min(97, targetPct + 6);
+          if (displayPct < targetPct) {
+            const diff = targetPct - displayPct;
+            const speed = Math.max(16, Math.min(44, diff * 5.2));
+            displayPct = Math.min(targetPct, displayPct + speed * dt);
+          } else if (displayPct < softCap) {
+            displayPct = Math.min(softCap, displayPct + 2.6 * dt);
+          }
         }
-        const shownPct = Math.min(100, Math.round(displayPct));
+        const shownPct = Math.max(lastShownPct, Math.min(100, Math.round(displayPct)));
+        lastShownPct = shownPct;
         if (fill) fill.style.width = displayPct.toFixed(2) + '%';
+        if (glow) {
+          glow.style.left = displayPct.toFixed(2) + '%';
+          glow.style.opacity = (displayPct > 1.5 && displayPct < 99.6) ? '1' : '0';
+        }
         if (pctEl) pctEl.textContent = shownPct + '%';
         if (st) {
           let activeStep = stageIdx;
           if (!bootReady) {
             for (let i = steps.length - 2; i >= 0; i--) {
-              if (shownPct >= steps[i][0] - 10) { activeStep = Math.max(activeStep, i); break; }
+              if (shownPct >= steps[i][0] - 8) { activeStep = Math.max(activeStep, i); break; }
             }
           } else if (shownPct >= 99) {
             activeStep = steps.length - 1;
@@ -1181,9 +1791,10 @@
           const nextTxt = steps[Math.min(activeStep, steps.length - 1)][1];
           if (st.textContent !== nextTxt) st.textContent = nextTxt;
         }
-        if (bootReady && displayPct >= 99.85) {
+        if (bootReady && displayPct >= 99.88) {
           displayPct = 100;
           if (fill) fill.style.width = '100%';
+          if (glow) glow.style.opacity = '0';
           if (pctEl) pctEl.textContent = '100%';
           if (st) st.textContent = steps[steps.length - 1][1];
           if (!closingScheduled) {
@@ -1202,7 +1813,7 @@
       <div class="brand">
         <div class="brand-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.35.5</span>
+        <span class="ver-pill" id="appVersionBadge">v5.44.4</span>
       </div>
       <div class="wallet-row">
 <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;" title="Leaderboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></button>
@@ -1215,10 +1826,13 @@
       <!-- 1. TELESCOPE 3D VIEW -->
       <div class="tab-pane active" id="tab-scope">
         <canvas id="skyCanvas"></canvas>
+        <canvas id="altAzGridCanvas"></canvas>
+        <canvas class="mini-radar" id="miniRadarCanvas" width="116" height="116" title="Радар неба"></canvas>
         <div id="constellationLabelsLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;"></div>
 
         <div class="eyepiece-mask wide" id="eyepieceMask"></div>
         <div class="reticle"></div>
+        <div class="focus-mini-gauge" id="focusMiniGauge"><div class="focus-mini-fill" id="focusMiniFill"></div></div>
         <div id="telradOverlay" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:4;align-items:center;justify-content:center;">
           <svg width="210" height="210" viewBox="0 0 210 210" style="opacity:0.86;filter:drop-shadow(0 0 4px rgba(239,68,68,0.85));">
             <circle cx="105" cy="105" r="88" fill="none" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="6 4"/>
@@ -1240,24 +1854,31 @@
           </div>
           <div id="scaleCompText" style="font-size:9.5px;color:#cbd5e1;line-height:1.3;">—</div>
         </div>
-        <div id="bulbExposureHud" style="display:none;position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:9;background:rgba(15,23,42,0.92);border:1px solid rgba(244,63,94,0.65);border-radius:12px;padding:7px 14px;min-width:210px;text-align:center;">
-          <div id="bulbHudText" style="font-size:11.5px;font-weight:800;color:#fda4af;margin-bottom:5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M12 14l4-4"/><circle cx="12" cy="14" r="8"/></svg> BULB 10.0s • Ждём метеор...</div>
-          <div style="height:5px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;"><div id="bulbProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#f43f5e,#facc15);"></div></div>
-        </div>
         <div id="plateSolveOverlay" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:6;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(14,165,233,0.12),rgba(2,6,23,0.45));">
           <div style="width:130px;height:130px;border:2px dashed #38bdf8;border-radius:50%;animation:splashSpin 1.2s linear infinite;display:flex;align-items:center;justify-content:center;">
             <div style="width:70px;height:70px;border:1.5px solid #4ade80;border-radius:50%;"></div>
           </div>
           <div id="plateSolveStatus" style="margin-top:12px;font-size:12px;font-weight:900;color:#7dd3fc;letter-spacing:0.6px;text-shadow:0 2px 8px #000;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg> ASTROMETRY PLATE SOLVING...</div>
         </div>
-        <div class="cmos-hud" id="cmosHud"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.35"/></svg> LIVE CMOS • GAIN 180 • +45% <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg></div>
-
-        <div class="scope-hud-top">
-          <div class="hud-box" id="hudCoords">Az: 0° • Alt: 25°<br>50mm • 12x</div>
-          <div class="hud-box" id="hudOptics" style="text-align:right;">FOV: 4.5°<br>Фокус: 50%</div>
+        <div class="shutter-flash" id="shutterFlash"></div>
+        <div class="float-reward" id="floatRewardBadge">+0 ✨</div>
+        <div class="scope-hud-unified" id="scopeHudUnified">
+          <div class="scope-hud-top">
+            <div class="hud-box" id="hudCoords">Az: 0° • Alt: 25°<br>50mm • 12x</div>
+            <div class="hud-box" id="hudOptics" style="text-align:right;">FOV: 4.5°<br>Фокус: 50%</div>
+          </div>
+          <div class="compass-ribbon" id="compassRibbon"><span id="compassText"><span class="compass-dir">N</span> • <span>0°</span> <span class="compass-bortle">B4</span></span><span class="time-mini-strip" id="timeMiniStrip"><span class="time-mini-dot" id="timeMiniDot" style="left:90%;"></span></span></div>
         </div>
 
-        <div class="target-banner" id="targetBanner"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/></svg> Сатурн • Фокус 98%</div>
+        <div class="hud-center-pills" id="hudCenterPills">
+          <div class="target-banner" id="targetBanner"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/></svg> Сатурн • Фокус 98%</div>
+          <button class="rare-event-pill" id="rareEventPill">✨ Событие на небе</button>
+          <div class="cmos-hud" id="cmosHud"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.35"/></svg> LIVE CMOS • GAIN 180 • +45% <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg></div>
+          <div id="bulbExposureHud" style="display:none;background:rgba(15,23,42,0.92);border:1px solid rgba(244,63,94,0.65);border-radius:12px;padding:6px 12px;min-width:190px;max-width:100%;text-align:center;pointer-events:auto;">
+            <div id="bulbHudText" style="font-size:11px;font-weight:800;color:#fda4af;margin-bottom:4px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M12 14l4-4"/><circle cx="12" cy="14" r="8"/></svg> BULB 10.0s • Ждём метеор...</div>
+            <div style="height:4px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;"><div id="bulbProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#f43f5e,#facc15);"></div></div>
+          </div>
+        </div>
 
         <div class="optic-swap-overlay" id="opticSwapOverlay">
           <div class="focuser-rig">
@@ -1269,7 +1890,14 @@
         </div>
 
         <div class="scope-controls" id="scopeControlsDock">
-          <button class="controls-collapse-btn" id="toggleControlsPanelBtn">▼ Скрыть меню</button>
+          <div class="controls-dock-head">
+            <button class="controls-collapse-btn" id="toggleControlsPanelBtn">▼ Скрыть меню</button>
+            <button class="controls-collapse-btn" id="quickCleanUiBtn" title="Скрыть интерфейс" style="padding:2px 9px;display:inline-flex;align-items:center;gap:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> HUD</button>
+            <div class="mini-dock-actions">
+              <button class="mini-dock-btn" id="miniViewModeBtn">🔭 В телескоп</button>
+              <button class="mini-dock-btn cap" id="miniCaptureBtn" disabled>📸 Снять</button>
+            </div>
+          </div>
           <div class="scope-controls-body" id="scopeControlsBody">
           <div id="nakedEyeControls" style="display:flex;flex-direction:column;gap:6px;">
             <div style="display:flex;gap:6px;align-items:center;width:100%;">
@@ -1293,6 +1921,7 @@
                 <button class="q-btn time-preset-btn" data-mins="780" style="flex:1;padding:5px 4px;font-size:10.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73-1.41 1.41"/></svg> 13:00</button>
                 <button class="q-btn time-preset-btn" data-mins="1140" style="flex:1;padding:5px 4px;font-size:10.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m16 6-4 4-4-4"/></svg> 19:00</button>
                 <button class="q-btn time-preset-btn" data-mins="1320" style="flex:1;padding:5px 4px;font-size:10.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> 22:00</button>
+                <button class="q-btn" id="skyParadeBtn" style="flex:0 0 auto;padding:5px 8px;font-size:10.5px;border-color:rgba(250,204,21,0.45);color:#fde68a;">🪐 Парад</button>
                 <button class="q-btn" id="toggleTimeWarpBtn" style="flex:0 0 auto;padding:5px 8px;font-size:10.5px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg> 1×</button>
               </div>
             </div>
@@ -1304,16 +1933,38 @@
               <input type="range" class="focus-slider" id="lapZoomSlider" min="5" max="400" value="16" />
               <button class="q-btn" id="lapZoomInBtn" style="padding:4px 10px;font-weight:900;">+</button>
             </div>
+            <div id="lapBatteryLine" style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#94a3b8;padding:0 2px;"><span>🔋 12V: 96%</span><span>❄️ CMOS: -12.0°C</span></div>
+            <div id="liveStackStatusBar" style="display:none;align-items:center;justify-content:space-between;padding:5px 9px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.45);border-radius:10px;font-size:11px;font-weight:800;color:#6ee7b7;">
+              <span id="liveStackText">🧬 Live Stack: 0/12</span>
+              <span id="liveStackSnr" style="color:#fde68a;">SNR 1.0×</span>
+            </div>
+            <div id="transitCurveBox" style="display:none;flex-direction:column;gap:4px;padding:6px 9px;background:rgba(15,23,42,0.88);border:1px solid rgba(248,113,113,0.42);border-radius:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;">
+                <span style="color:#fca5a5;">📉 Фотометрия TRAPPIST-1</span>
+                <span id="transitCurveLabel" style="color:#4ade80;">100.0%</span>
+              </div>
+              <canvas id="transitCurveCanvas" width="260" height="40" style="width:100%;height:40px;border-radius:6px;background:rgba(2,6,23,0.75);"></canvas>
+            </div>
+            <div id="spectrumBox" style="display:none;flex-direction:column;gap:4px;padding:6px 9px;background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.38);border-radius:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;font-weight:800;">
+                <span style="color:#7dd3fc;">🔬 Спектрометр</span>
+                <span id="spectrumChemLabel" style="color:#fde68a;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Hα / OIII</span>
+                <button class="q-btn" id="analyzeSpectrumBtn" style="padding:2px 7px;font-size:10px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;flex:0 0 auto;">📊 +90✨</button>
+              </div>
+              <canvas id="spectrumCanvas" width="260" height="28" style="width:100%;height:28px;border-radius:6px;background:#020617;"></canvas>
+            </div>
             <div class="shoot-row">
               <button class="primary-btn" id="lapCaptureBtn" style="flex:1;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> Снять кадр</button>
               <button class="sec-btn" id="lapStackBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Стекинг</button>
               <button class="sec-btn" id="lapVideoEpBtn" style="flex:0 0 auto;padding:9px 9px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="10" x="2" y="7" rx="2"/><path d="m16 10 6-3v10l-6-3Z"/></svg> CMOS</button>
               <button class="sec-btn" id="lapWarpBtn" style="flex:0 0 auto;padding:9px 8px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg> 1×</button>
+              <button class="sec-btn" id="lapSonifyBtn" style="flex:0 0 auto;padding:9px 8px;font-size:11.5px;border-color:rgba(167,139,250,0.5);color:#c4b5fd;" title="Радиосонофикация объекта">🔊</button>
               <button class="sec-btn" id="exitLaptopViewBtn" style="flex:0 0 auto;padding:9px 11px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg> Выйти</button>
             </div>
           </div>
           <button class="view-mode-btn" id="toggleViewModeBtn"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg> Смотреть в телескоп</button>
           <div id="scopeOnlyControls" style="display:flex;flex-direction:column;gap:7px;">
+            <div class="quick-filter-bar" id="quickFilterBar"></div>
             <div class="eyepiece-row" id="eyepieceBar"></div>
 
             <div class="focuser-row" id="focuserRow">
@@ -1337,7 +1988,7 @@
           </div>
           </div>
         </div>
-        <button class="quick-view-square" id="quickCleanUiBtn" style="left:12px;right:auto;" title="Hide UI"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg></button>
+        <button class="restore-ui-btn" id="restoreUiBtn" title="Показать интерфейс"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
           <button class="quick-view-square" id="quickViewSquareBtn" title="Смотреть в телескоп"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
       </div>
 
@@ -1371,6 +2022,7 @@
             <button class="q-btn time-preset-btn" id="tpDawn" data-mins="360" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m8 6 4-4 4 4"/></svg> Рассвет</button>
             <button class="q-btn time-preset-btn" id="tpDay" data-mins="780" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73-1.41 1.41"/></svg> День</button>
             <button class="q-btn time-preset-btn" id="tpSunset" data-mins="1140" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h20M17.66 12.34l1.41-1.41M16 18a4 4 0 0 0-8 0"/><path d="m16 6-4 4-4-4"/></svg> Закат</button>
+            <button class="q-btn" id="tpParadeBtn" style="flex:1;padding:7px 4px;font-size:11px;border-color:rgba(250,204,21,0.4);color:#fde68a;">🪐 Парад</button>
             <button class="q-btn time-preset-btn" id="tpNight" data-mins="1320" style="flex:1;padding:7px 4px;font-size:11px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg> Ночь</button>
           </div>
         </div>
@@ -1379,12 +2031,20 @@
           <button class="q-btn" id="toggleGuideBtn" style="width:100%;padding:9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Подсказка: ВКЛ</button>
           <button class="q-btn" id="toggleBlindSearchBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="m7 12 2-6h6l2 6"/><circle cx="8" cy="17" r="3"/><circle cx="16" cy="17" r="3"/><path d="M11 17h2"/></svg> Слепой поиск (×2 <svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg>): ВЫКЛ</button>
           <button class="q-btn" id="toggleDewHeaterBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> Грелка объектива: ВКЛ</button>
+          <button class="q-btn" id="toggleEafBtn" style="width:100%;padding:9px;margin-top:6px;">Автофокус (EAF): ВКЛ</button>
+          <button class="q-btn" id="toggleGyroBtn" style="width:100%;padding:9px;margin-top:6px;">📱 Гироскоп (Star Walk): ВЫКЛ</button>
           <button class="q-btn" id="toggleReticleBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Прицел в центре: ВКЛ</button>
           <button class="q-btn" id="toggleConstellationsBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg> Созвездия: ВКЛ</button>
           <button class="q-btn" id="toggleWeatherBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg> Погода: Ясно</button>
           <div style="display:flex;gap:6px;margin-top:6px;">
             <button class="q-btn" id="toggleLunarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Лунное затмение</button>
             <button class="q-btn" id="toggleSolarEclipseBtn" style="flex:1;padding:9px 6px;font-size:11.5px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18 7 7 0 0 1 0-18Z" fill="currentColor" opacity="0.35"/></svg> Солнечное затмение</button>
+          </div>
+          <button class="q-btn" id="toggleAltAzGridBtn" style="width:100%;padding:9px;margin-top:6px;">🌐 Сетка координат (Alt-Az): ВЫКЛ</button>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button class="q-btn" id="themeCyanBtn" style="flex:1;padding:7px 4px;font-size:11px;">💎 Cyan</button>
+            <button class="q-btn" id="themeVioletBtn" style="flex:1;padding:7px 4px;font-size:11px;">🔮 Violet</button>
+            <button class="q-btn" id="themeAmberBtn" style="flex:1;padding:7px 4px;font-size:11px;">🌟 Amber</button>
           </div>
           <button class="q-btn" id="toggleNightVisionBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.35"/></svg> Ночной режим (UI): ВЫКЛ</button>
           <button class="q-btn" id="toggleCleanUiBtn" style="width:100%;padding:9px;margin-top:6px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg> Скрыть весь интерфейс: ВЫКЛ</button>
@@ -1412,7 +2072,7 @@
 
     <div class="nav">
       <button class="nav-btn active" data-tab="scope"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg><span id="navScope">Небо</span></button>
-      <button class="nav-btn" data-tab="shop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="m12 4 3 5M20 12l-5 3M12 20l-3-5M4 12l5-3"/></svg><span id="navShop">Оптика</span></button>
+      <button class="nav-btn" data-tab="shop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="m12 4 3 5M20 12l-5 3M12 20l-3-5M4 12l5-3"/></svg><span class="shop-dot" id="shopAvailDot"></span><span id="navShop">Оптика</span></button>
       <button class="nav-btn" data-tab="atlas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="19" cy="6" r="1" fill="currentColor"/></svg><span id="navAtlas">Атлас</span></button>
       <button class="nav-btn" data-tab="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span id="navSet">Настройки</span></button>
       <button class="nav-btn" data-tab="about"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span id="navAbout">Об игре</span></button>
@@ -1576,6 +2236,49 @@
     </div>
   </div>
 
+
+  <!-- Astrophoto Poster Modal -->
+  <div class="modal-bg" id="posterModal">
+    <div class="modal-card" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div id="posterModalTitle" style="font-weight:900;color:#7dd3fc;">🖼️ Астропостер</div>
+        <button class="q-btn" id="closePosterBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <img id="posterPreviewImg" alt="Астропостер" style="width:100%;max-width:310px;border-radius:14px;border:1px solid rgba(56,189,248,0.4);display:block;margin:0 auto 10px;box-shadow:0 10px 32px rgba(0,0,0,0.65);" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-main" id="posterShareBtn" style="padding:10px;font-size:12.5px;">📤 Поделиться</button>
+        <button class="q-btn" id="posterDownloadBtn" style="padding:10px;font-size:12.5px;">💾 Сохранить PNG</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Object Passport Modal -->
+  <div class="modal-bg" id="passportModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div id="passportTitle" style="font-weight:900;font-size:15px;color:#7dd3fc;">🔭 Паспорт объекта</div>
+        <button class="q-btn" id="closePassportBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div id="passportBody" style="font-size:12px;color:#cbd5e1;line-height:1.5;"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-main" id="passportAtlasBtn" style="flex:1;padding:9px;font-size:12px;">📖 В Атлас</button>
+        <button class="q-btn" id="passportCompassBtn" style="flex:1;padding:9px;font-size:12px;">🧭 В компас</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Telescope Compare Modal -->
+  <div class="modal-bg" id="compareModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:900;font-size:14px;color:#7dd3fc;">⚖️ Сравнение телескопов</div>
+        <button class="q-btn" id="closeCompareBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div id="compareBody" style="font-size:11.5px;color:#cbd5e1;line-height:1.45;"></div>
+    </div>
+  </div>
+
   <!-- Player Ideas Modal -->
   <div class="modal-bg" id="ideasModal">
     <div class="modal-card" style="max-width:420px;width:92%;">
@@ -1668,7 +2371,60 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
-        <strong>v5.35.5</strong> — Обновлён cache-buster <code>?v=5.35.5</code> для всех 6 модулей в <code>index.html</code> (исправлено застревание старого кэша <code>?v=5.33.5</code>).<br>
+        <strong>v5.44.4</strong> — Добавлена защита <code>safeJsonParse</code> для всех чтений из <code>localStorage</code>, чтобы битый кэш не ломал старт игры.<br>
+        <strong>v5.44.3</strong> — Исправлена ошибка <code>ReferenceError: rng is not defined</code> при генерации текстур планет; микрократеры и реголит применяются только к карликовым планетам.<br>
+        <strong>v5.44.2</strong> — Возвращено полное 2K-разрешение (<code>2048×1024</code>) и 1400 микрократеров для карликовых планет (Церера, Хаумеа, Макемаке, Эрида) при сохранении быстрого загрузчика без пауз <code>rAF</code>.<br>
+        <strong>v5.44.1</strong> — Исправлен преждевременный пропуск загрузки (если нажать «Пропустить» до готовности движка, экран ждёт инициализацию и не показывает нули) + ускорена загрузка (убраны задержки <code>rAF</code> между предзагруженными скриптами и оптимизирована генерация карт карликовых планет).<br>
+        <strong>v5.44.0</strong> — <b>Фиксы, качество Deep-Sky/карликов и 6 UI-улучшений:</b> 1) <code>try...finally</code> для безопасного сброса 2.5× суперсэмплинга при съёмке и перенос <code>#bulbExposureHud</code> в <code>#hudCenterPills</code>; 2) удержание активного фильтра (Hold-to-Bypass); 3) быстрый тап по компасу/полосе суток для открытия слайдера времени из любого режима; 4) индикатор атмосферы <code>S: X/10</code> (Seeing); 5) исчезающая шкала фокуса <code>#focusMiniGauge</code>; 6) подписи ярких объектов при увеличении мини-радара + ежедневная серия снимков в Атласе (<code>+150 ✨</code>); 7) усилена детализация туманностей, галактик и карликовых планет (Церера, Хаумеа, Макемаке, Эрида; Плутон не тронут).<br>
+        <strong>v5.43.0</strong> — <b>3D-апгрейд каждой модели телескопа:</b> бинокль получил настоящий двухствольный корпус на L-адаптере; <code>dob600</code>, <code>rc500</code>, <code>rc800</code> и гипер-телескоп переведены на открытые фермы с 8 стойками; у <code>mak127</code> добавлен мениск с алюминированным пятном и задняя ручка фокусировки; на все модели добавлены болты хомутов, цветные анодированные акценты и грелка росы с красной окантовкой.<br>
+        <strong>v5.42.2</strong> — Исправлена кнопка «Пропустить →» на экране загрузки (моментальный отклик по <code>pointerdown</code>/<code>click</code> и быстрый переход 320мс) + безрамочный космический экран загрузки с созвездием и далёкой планетой с кольцами.<br>
+        <strong>v5.42.1</strong> — Улучшено скрытие/возврат интерфейса: кнопка <code>👁️ HUD</code> встроена прямо в шапку нижней панели (работает в любом состоянии меню), а при скрытом интерфейсе в правом нижнем углу остаётся полупрозрачная кнопка возврата <code>#restoreUiBtn</code> (плюс двойной тап/клик по небу).<br>
+        <strong>v5.42.0</strong> — <b>Редизайн верхнего HUD:</b> координаты, оптика, компас, класс Bortle и полоса суток объединены в одну компактную стеклянную панель <code>.scope-hud-unified</code>; мини-радар уменьшен до 46px, а центральные пилюли отцентрированы с симметричными отступами 60px.<br>
+        <strong>v5.41.2</strong> — Убран остаточный сдвиг <code>translateX(-50%)</code> в анимации <code>bannerPopIn</code> (баннер цели больше не наезжает на мини-радар), добавлен суперсэмплинг WebGL 2.5× при захвате кадра (720×720) и повышенное разрешение холста астропостера (960×1185).<br>
+        <strong>v5.41.1</strong> — Исправлено наложение верхнего HUD (компас вынесен в верхнюю строку, а цель, редкое событие и LIVE CMOS сгруппированы в <code>#hudCenterPills</code> справа от мини-радара); разрешение сохраняемых кадров увеличено с 200×200 до 576×576 (качество 0.88).<br>
+        <strong>v5.41.0</strong> — Переработан загрузочный фон (полоса Млечного Пути, далёкая спиральная галактика, параллакс-звёзды с дифракционными лучами) и добавлена детализация 3D-телескопа (гид-телескоп с красной гид-камерой на верхней планке, зажим седла монтировки, кольца жёсткости и болты на хомутах).<br>
+        <strong>v5.41.0</strong> — Большой пакет интерфейса (19 улучшений без загромождения экрана): мини-радар планисфера 60px, сетка координат Alt-Az, паспорт объекта по тапу на баннер, свайп окуляров, быстрая полоса фильтров, 12V/CMOS телеметрия, анимация ✨, счётчик Атласа и точка доступной покупки на навигации, сравнение телескопов ⚖️, цветные метки и избранное ★ в GoTo, «Наблюдение дня», полоска суток на компасе, двойной тап по небу для чистого кадра, иней росы, бирюзовый захват EQ, статистика игрока и 3 темы оформления.<br>
+        <strong>v5.41.0</strong> — Исправлено наложение угловых кнопок (<code>quickViewSquareBtn</code> / <code>quickCleanUiBtn</code>) на мини-режим нижней панели и добавлены SVG-иконки на мини-кнопки.<br>
+        <strong>v5.41.0</strong> — Мини-режим нижней панели (быстрые кнопки «В телескоп» и «Снять» при сворачивании), просмотр снимков в Атласе как полноценный <strong>Астропостер</strong> со штампом телеметрии и экспортом PNG, а также пульсирующая пилюля редких событий в HUD с быстрым наведением.<br>
+        <strong>v5.41.0</strong> — Убрана кнопка Ночного режима с главного экрана (переключатель остался в Настройках) и добавлена новая 3D-детализация телескопов (искатель полюса с подсветкой, стопорный винт штанги противовесов, хромированный тубус фокусера с латунным кольцом и диагональ 2").<br>
+        <strong>v5.41.0</strong> — Добавлен полный список изменений <code>v5.38</code> в «Историю обновлений» (раздел «Об игре») и усилен надёжный показ окна «Что нового» после закрытия экрана загрузки.<br>
+        <strong>v5.41.0</strong> — Исправлен баг <code>renderSettings is not defined</code> при быстром переключении Ночного режима 🔴 и баг <code>formatAsIcons</code>, ломавший строку поиска в Атласе.<br>
+        <strong>v5.41.0</strong> — Большой апгрейд интерфейса и 3D: 1) Стеклянный HUD с размытием + лента-компас с классом неба Bortle + кнопка быстрого Ночного режима 🔴; 2) Вспышка затвора и вылетающая награда ✨; 3) Магазин «Оптика» с вкладками категорий и полосками характеристик телескопов; 4) Улучшенный реализм телескопов (карбоновая/эмалевая фактура, искатель с винтами юстировки, вентилятор ГЗ, основание Добсона); 5) Исправлена горная карта (единый альпийский рельеф без угловатых конусов и ровное плато под обсерваторией).<br>
+        <strong>v5.41.0</strong> — Обновлён экран загрузки: плавная поэтапная прогрузка 0%→100% без зависаний и резких скачков, стеклянный HUD-прогрессбар со световым импульсом, астеризмы и орбитальный эмблем-индикатор.<br>
+        <strong>v5.37.0</strong> — Большое обновление: 1) Оптический спектрометр в ноутбуке (анализ химсостава за +90 ✨); 2) Полярное сияние Kp 7 (GLSL-ленты); 3) Астероид (99942) Апофис на сближении; 4) WebAudio-сонофикация объектов (пульсар M1, Юпитер, Чёрные дыры); 5) Фильтры категорий + поиск в Атласе и расширенные подписи ярких звёзд.<br>
+        <strong>v5.36.30</strong> — Апскейл карты Плутона до <code>2048×1024</code> с расширенной микродетализацией рельефа для сверхвысокого зума (9000×).<br>
+        <strong>v5.36.29</strong> — Добавлена микродетализация рельефа на восточный край Плутона (справа), чтобы убрать мыло дальнего пролёта NASA.<br>
+        <strong>v5.36.28</strong> — Убран цветовой порог на Плутоне (исчез прямоугольник в области Ктулху и волнистый шов снизу), заменён на плавный широтный переход <code>0.58–0.70</code>.<br>
+        <strong>v5.36.27</strong> — Перекрыта размытая полоса на юге карты NASA (чёткий рельеф начинается на 22px выше с коротким 10px переходом).<br>
+        <strong>v5.36.26</strong> — Плутон снова полностью круглый (фаза ~90% как на снимке New Horizons: свет <code>-0.36, +0.20, +0.91</code>) + чистое заполнение неснятого полюса без чёрной обрезки снизу.<br>
+        <strong>v5.36.25</strong> — Опущена граница тени Плутона (<code>0.65–0.76</code>), чтобы не обрезать сердце снизу, и усилен правый терминатор.<br>
+        <strong>v5.36.24</strong> — Установлена фаза освещения Плутона под снимок New Horizons (солнечный свет сверху-слева, чёткий терминатор справа-снизу).<br>
+        <strong>v5.36.23</strong> — Поднята граница ночной тени Плутона (<code>0.56–0.68</code>), полностью скрыт волнистый край неснятого южного полюса.<br>
+        <strong>v5.36.22</strong> — Карта Плутона NASA оставлена на 100% чёткой без артефактов, а неснятый южный полюс снизу плавно уходит в естественную ночную тень планеты.<br>
+        <strong>v5.36.21</strong> — Бесшовный подбор цвета и рельефа для южного полюса Плутона (цвет берётся из соседнего участка карты NASA с размытием по горизонтали + 3D-рельеф кратеров, убран резкий переход).<br>
+        <strong>v5.36.20</strong> — Финальная чёткость южного края Плутона: наклон <code>-0.64</code>, 38-пиксельный плавный переход и микродетализация рельефа в южной зоне мозаики NASA.<br>
+        <strong>v5.36.19</strong> — Увеличен наклон Плутона (<code>rotation.x = -0.46</code>), чтобы скрыть мыльную границу дальнего южного края мозаики NASA + добавлено мягкое 18-пиксельное размытие стыка.<br>
+        <strong>v5.36.18</strong> — Исправлен знак наклона Плутона (<code>rotation.x = -0.32</code> скрывает южный край) и убраны полосы на полюсе (плавное смешивание с процедурным рельефом).<br>
+        <strong>v5.36.17</strong> — Исправлен порядок Эйлера <code>YXZ</code> для наклона Плутона (южный край спрятан вниз, как на снимке New Horizons) и добавлено бесшовное продолжение рельефа вместо резкой границы.<br>
+        <strong>v5.36.16</strong> — Убран чёрный «вырез» на южном полюсе мозаики Плутона New Horizons (автозаполнение неснятых пикселей), скорректирован наклон сферы и синхронизирован <code>bumpMap</code> с реальным снимком.<br>
+        <strong>v5.36.15</strong> — Подключена оригинальная глобальная мозаика Плутона от NASA New Horizons (<code>Pluto_color_mapmosaic.jpg</code>) + доработана форма сердца в офлайн-заглушке.<br>
+        <strong>v5.36.14</strong> — Отключено наложение лунных кратеров поверх Плутона, увеличено сердце Tombaugh Regio и область Ктулху до левого края, добавлена гладкая кремовая северная шапка под снимок New Horizons.<br>
+        <strong>v5.36.13</strong> — Переработан силуэт «сердца» Плутона (Tombaugh Regio): две чёткие доли (гладкая Равнина Спутника + восточная доля с выемкой сверху), острые берега и обрамление Krun Macula снизу справа.<br>
+        <strong>v5.36.12</strong> — Углублён тёмно-шоколадный контраст области Ктулху с морозными хребтами, добавлена тёплая золотистая северная шапка и лёгкое затенение правого терминатора Плутона.<br>
+        <strong>v5.36.11</strong> — Двухпроходный рельеф Плутона с направленным теневым затенением гор, хребтов и 85 кратеров (под снимок New Horizons даже при 100% фазе) + глубокий контраст области Ктулху.<br>
+        <strong>v5.36.10</strong> — Реалистичная двойная стенка бленды телескопа с закруглённой металлической кромкой (убран «бумажный» острый край), 48-сегментная геометрия трубы и аккуратное внешнее анодированное кольцо.<br>
+        <strong>v5.36.9</strong> — Усилен контраст Плутона: глубокая тёмно-шоколадная область Ктулху, золотисто-охристая северная шапка, чёткая граница ледника Равнина Спутника, 56 кратеров и усиленный 3D-рельеф (<code>bumpScale: 0.12</code>).<br>
+        <strong>v5.36.8</strong> — Фотореалистичный Плутон под снимок New Horizons: 3D-фрактальный рельеф с настоящей картой высот (<code>bumpMap</code>), органический ледник Равнина Спутника, тёмная область Ктулху и горные хребты с кратерами без «горошка».<br>
+        <strong>v5.36.7</strong> — Плутон повёрнут к зрителю знаменитым «сердцем» Томбо и областью Ктулху (вместо южного полюса) и смягчена контрастность кратеров под стиль New Horizons.<br>
+        <strong>v5.36.6</strong> — Убран пересвет ядра Крабовидной туманности (M1) на большом увеличении (600×+): добавлен мягкий tone-mapping, теперь в центре чётко видны мигающий пульсар, кольцо-тор и полярные джеты.<br>
+        <strong>v5.36.5</strong> — Добавлена отсутствующая декларация <code>uniform float uTime;</code> в GLSL-шейдер <code>m1Mat</code> (Крабовидная туманность M1 теперь компилируется и отображается).<br>
+        <strong>v5.36.4</strong> — Полностью убраны вызовы <code>pow()</code> в шейдере Крабовидной туманности (M1), добавлены <code>frustumCulled = false</code> и повышенная яркость волокон/пульсара для мобильных GPU.<br>
+        <strong>v5.36.3</strong> — Исправлен <code>pow(negative, 2.0)</code> → <code>NaN</code> в GLSL-шейдере Крабовидной туманности (M1) и TRAPPIST-1 на мобильных GPU (M1 снова видна в телескопе и на ноутбуке).<br>
+        <strong>v5.36.2</strong> — Исправлено сплющивание объектов на готовых фото с ноутбука (временная синхронизация <code>laptopCam.aspect</code> с экраном при съёмке).<br>
+        <strong>v5.36.1</strong> — Реалистичная кипящая фотосфера красного карлика TRAPPIST-1 (грануляция, тёмные магнитные пятна) и шейдерный транзит экзопланет с плавным входом/выходом за лимб и атмосферным ореолом.<br>
+        <strong>v5.36.0</strong> — Гироскоп «Star Walk» (<code>DeviceOrientation</code> в настройках), прогрессивный 12-кадровый <strong>Live Stacking</strong> в ноутбуке (+50% ✨), 3 новых редких события (болид Персеид, поезд Starlink, телескоп «Хаббл»), система экзопланет <strong>TRAPPIST-1</strong> с живым графиком транзита, мигающий пульсар в Крабовидной туманности (M1) и пресет времени <strong>«Парад планет»</strong>.<br>
+        <strong>v5.35.6</strong> — Добавлен переключатель <strong>Автофокуса (EAF) ВКЛ/ВЫКЛ</strong> в «Настройках» (при выключении возвращается ручной ползунок фокуса) и обновлена версия на экране загрузки.<br>
+        <strong>v5.35.5</strong> — Обновлён cache-buster <code>?v=5.35.6</code> для всех 6 модулей в <code>index.html</code> (исправлено застревание старого кэша <code>?v=5.35.6</code>).<br>
         <strong>v5.35.4</strong> — Исправлен клиппинг головы монтировки и USB-кабеля внутрь полой трубы, добавлена глухая задняя стенка оправы зеркала, 6 диафрагм и многослойный градиент просветления линз.<br>
         <strong>v5.35.3</strong> — Исправлен глухой торец переднего кольца <code>frontRing</code> и хомутов <code>ringClamp</code> (закрывавших вход в трубу) и усилено отражение на главном зеркале и просветлённых линзах объектива.<br>
         <strong>v5.35.2</strong> — Исправлен порядок объявления <code>isNewt</code> в <code>textures_rig.js</code> (устранён <code>ReferenceError</code> при сборке 3D-телескопа).<br>
@@ -1698,7 +2454,7 @@
         <strong>v5.30.1</strong> — Исправлена съёмка фото в режиме ноутбука (<code>performCaptureShot</code> больше не блокируется состоянием кнопки окуляра).<br>
         <strong>v5.30.0</strong> — Добавлены пролёт МКС и Комета C/2026 A1 с двойным хвостом; улучшены атмосферы Венеры/Юпитера/Нептуна, вращение облаков Юпитера и ледяные трещины Европы; в Атласе теперь показываются 2 последних фото с кнопкой «Посмотреть все»; исправлена плавная анимация меню без скругления в таблетку.<br>
         <strong>v5.29.6</strong> — Устранён z-fighting (рваные пятна) на кольцах Сатурна при взгляде с ребра на большом увеличении (<code>logarithmicDepthBuffer</code> + <code>polygonOffset</code>).<br>
-        <strong>v5.29.5</strong> — Обновлён сброс кеша скриптов (<code>?v=5.35.5</code>) и исправлен сброс стартовой локации (<code>meadow</code>) при вайпе из админки.<br>
+        <strong>v5.29.5</strong> — Обновлён сброс кеша скриптов (<code>?v=5.35.6</code>) и исправлен сброс стартовой локации (<code>meadow</code>) при вайпе из админки.<br>
         <strong>v5.29.4</strong> — Исправлена ошибка <code>Cannot access 'frag' before initialization</code> при отрисовке колец Сатурна.<br>
         <strong>v5.29.3</strong> — Аккаунты администратора скрыты из общего топа; добавлена расширенная панель управления игроками в админке (очки, выдача/изъятие оптики, Атлас, уведомления, бан, вайп и глобальные объявления).<br>
         <strong>v5.29.2</strong> — Устранена тряска и рывки при перетаскивании неба с включённым EQ-трекингом, добавлено аналитическое GLSL-сглаживание колец Сатурна без пикселизации на 6400× и плавная анимация сворачивания/открытия нижней панели управления.<br>
@@ -1808,11 +2564,42 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="data_astro.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(28,0)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:data_astro.js';}"></script>
-  <script src="sky_env.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(46,1)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:sky_env.js';}"></script>
-  <script src="textures_rig.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(66,2)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:textures_rig.js';}"></script>
-  <script src="celestial.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(82,3)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:celestial.js';}"></script>
-  <script src="ui.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(92,4)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:ui.js';}"></script>
-  <script src="engine.js?v=5.35.5" onload="window._setBootProgress&&window._setBootProgress(96,4)" onerror="var b=document.getElementById('bootDiagBox');if(b){b.style.display='block';b.textContent+=' 404:engine.js';}"></script>
+  <link rel="preload" as="script" href="data_astro.js?v=5.44.4" />
+  <link rel="preload" as="script" href="sky_env.js?v=5.44.4" />
+  <link rel="preload" as="script" href="textures_rig.js?v=5.44.4" />
+  <link rel="preload" as="script" href="celestial.js?v=5.44.4" />
+  <link rel="preload" as="script" href="ui.js?v=5.44.4" />
+  <link rel="preload" as="script" href="engine.js?v=5.44.4" />
+  <script>
+    (function(){
+      var ver = '5.44.4';
+      var queue = [
+        ['data_astro.js', 22, 0],
+        ['sky_env.js', 38, 1],
+        ['textures_rig.js', 56, 2],
+        ['celestial.js', 74, 3],
+        ['ui.js', 88, 3],
+        ['engine.js', 95, 4]
+      ];
+      function loadNext(idx) {
+        if (idx >= queue.length) return;
+        var item = queue[idx];
+        var sc = document.createElement('script');
+        sc.src = item[0] + '?v=' + ver;
+        sc.async = false;
+        sc.onload = function() {
+          if (window._setBootProgress) window._setBootProgress(item[1], item[2]);
+          loadNext(idx + 1);
+        };
+        sc.onerror = function() {
+          var b = document.getElementById('bootDiagBox');
+          if (b) { b.style.display = 'block'; b.textContent += ' 404:' + item[0]; }
+          loadNext(idx + 1);
+        };
+        document.body.appendChild(sc);
+      }
+      loadNext(0);
+    })();
+  </script>
 </body>
 </html>

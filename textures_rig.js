@@ -24,10 +24,45 @@
         rc800: 0x18181b,
         admin_hyper: 0x0f172a
       };
+      const isCarbonScope = (sc.id === 'mak127' || sc.id === 'astro350' || sc.id === 'rc500' || sc.id === 'rc800' || sc.id === 'admin_hyper');
+      if (!window._carbonTubeTex) {
+        const cc = document.createElement('canvas'); cc.width = 256; cc.height = 256;
+        const cg = cc.getContext('2d');
+        cg.fillStyle = '#d4d8e0'; cg.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 8) {
+          for (let x = 0; x < 256; x += 8) {
+            const alt = ((x + y) / 8) % 2 === 0;
+            cg.fillStyle = alt ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.28)';
+            cg.fillRect(x, y, 4, 4);
+            cg.fillRect(x + 4, y + 4, 4, 4);
+          }
+        }
+        const ct = new THREE.CanvasTexture(cc);
+        ct.wrapS = ct.wrapT = THREE.RepeatWrapping;
+        ct.repeat.set(6, 4);
+        window._carbonTubeTex = ct;
+      }
+      if (!window._enamelTubeTex) {
+        const ec = document.createElement('canvas'); ec.width = 256; ec.height = 256;
+        const eg = ec.getContext('2d');
+        eg.fillStyle = '#f8fafc'; eg.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 2) {
+          eg.fillStyle = (y % 4 === 0) ? 'rgba(15,23,42,0.035)' : 'rgba(255,255,255,0.04)';
+          eg.fillRect(0, y, 256, 1);
+        }
+        eg.fillStyle = 'rgba(15,23,42,0.12)';
+        eg.fillRect(0, 126, 256, 3);
+        const et = new THREE.CanvasTexture(ec);
+        et.wrapS = et.wrapT = THREE.RepeatWrapping;
+        window._enamelTubeTex = et;
+      }
       const tubeMat = new THREE.MeshStandardMaterial({
         color: tubeColors[sc.id] || 0x94a3b8,
-        roughness: 0.34,
-        metalness: 0.48
+        map: isCarbonScope ? window._carbonTubeTex : window._enamelTubeTex,
+        bumpMap: isCarbonScope ? window._carbonTubeTex : window._enamelTubeTex,
+        bumpScale: isCarbonScope ? 0.008 : 0.003,
+        roughness: isCarbonScope ? 0.28 : 0.26,
+        metalness: isCarbonScope ? 0.56 : 0.42
       });
 
       const isDob = (sc.id === 'dob250' || sc.id === 'dob600') && tripod.tier < 5;
@@ -36,12 +71,20 @@
       const mountWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.24, metalness: 0.18 });
       const mountGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.32, metalness: 0.45 });
       if (isDob) {
-        const dobBase = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.28, 0.31, 0.78, 24),
-          new THREE.MeshStandardMaterial({ color: 0x3b1c0a, roughness: 0.82 })
-        );
+        const dobWoodMat = new THREE.MeshStandardMaterial({ color: 0x3b1c0a, roughness: 0.78 });
+        const dobBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.78, 24), dobWoodMat);
         dobBase.position.y = 0.39;
-        scopeRig.add(dobBase);
+        const dobGroundBoard = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.035, 24), metalDark);
+        dobGroundBoard.position.y = 0.018;
+        [-0.24, 0.24].forEach(dx => {
+          const sideCheek = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.44, 0.36), dobWoodMat);
+          sideCheek.position.set(dx, 0.78, 0);
+          const trunnion = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.036, 20), metalDark);
+          trunnion.rotation.z = Math.PI / 2;
+          trunnion.position.set(dx * 0.92, 0.94, 0);
+          scopeRig.add(sideCheek, trunnion);
+        });
+        scopeRig.add(dobBase, dobGroundBoard);
       } else if (isPier) {
         // Heavy observatory pier (Tier 5 EQ-6R)
         const pierMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.28, metalness: 0.82 });
@@ -149,7 +192,21 @@
           cwWeight.position.y = wy;
           cwGroup.add(cwWeight);
         });
-        window.scopeMountHeadPivot.add(cwGroup);
+        const cwCap = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.018, 12), metalOrange);
+        cwCap.position.y = isOmni ? 0.48 : 0.42;
+        cwGroup.add(cwCap);
+        const polarHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.045, 14), metalDark);
+        polarHousing.position.set(0, 1.01, -0.078);
+        polarHousing.rotation.x = 0.68;
+        const polarCap = new THREE.Mesh(new THREE.CircleGeometry(0.015, 12), new THREE.MeshBasicMaterial({ color: 0x991b1b }));
+        polarCap.position.set(0, 0.992, -0.095);
+        polarCap.rotation.x = Math.PI - 0.68;
+        const latBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.065, 10), metalSilver);
+        latBolt.position.set(0, 0.99, 0.078);
+        latBolt.rotation.x = -0.55;
+        const latKnob = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.010, 0.010), metalDark);
+        latKnob.position.set(0, 0.972, 0.096);
+        window.scopeMountHeadPivot.add(cwGroup, polarHousing, polarCap, latBolt, latKnob);
       }
 
       const tRadius = Math.min(0.155, 0.040 + (sc.aperture / 380) * 0.085);
@@ -158,187 +215,345 @@
       scopeTubePivot = new THREE.Group();
       scopeTubePivot.position.y = (isDob ? 0.90 : (tripod.tier >= 3 ? 1.21 : 1.07)) + tRadius + 0.024;
       scopeRig.add(scopeTubePivot);
-      // Hollow open-ended optical tube + matte black velvet interior + internal light-baffle rings
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(tRadius, tRadius, tLen, 28, 1, true), tubeMat);
-      tube.rotation.x = Math.PI / 2;
-      const innerTube = new THREE.Mesh(
-        new THREE.CylinderGeometry(tRadius * 0.96, tRadius * 0.96, tLen * 0.99, 28, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x030508, roughness: 0.98, metalness: 0.02, side: THREE.BackSide })
-      );
-      innerTube.rotation.x = Math.PI / 2;
+      const isBinoc = (sc.id === 'binoc');
+      const isMak = (sc.id === 'mak127');
+      const isTruss = (sc.id === 'dob600' || sc.id === 'rc500' || sc.id === 'rc800' || sc.id === 'admin_hyper');
+      const isReflector = (sc.id === 'newt130' || sc.id === 'newt150' || isDob || sc.id === 'dob600' || sc.id === 'rc500' || sc.id === 'rc800' || sc.id === 'admin_hyper');
+      const isNewt = (sc.id === 'newt130' || sc.id === 'newt150' || isDob || sc.id === 'dob600');
+      const accentColorMap = {
+        binoc: 0x38bdf8, f30070m: 0x38bdf8, ref70: 0xf59e0b, ref90: 0xe11d48,
+        newt130: 0x14b8a6, newt150: 0x3b82f6, mak127: 0xf97316,
+        dob250: 0x94a3b8, dob600: 0xf59e0b, astro350: 0x38bdf8,
+        rc500: 0xf59e0b, rc800: 0xe11d48, admin_hyper: 0x22d3ee
+      };
+      const accentMat = new THREE.MeshStandardMaterial({ color: accentColorMap[sc.id] || 0xf97316, roughness: 0.25, metalness: 0.78 });
       const baffleMat = new THREE.MeshStandardMaterial({ color: 0x020305, roughness: 0.96, metalness: 0.05 });
-      [-0.36, -0.22, -0.08, 0.06, 0.20, 0.34].forEach(frac => {
-        const baf = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 0.925, 0.0045, 6, 28), baffleMat);
-        baf.position.z = tLen * frac;
-        scopeTubePivot.add(baf);
-      });
-      const rearSeal = new THREE.Mesh(
-        new THREE.CircleGeometry(tRadius * 0.96, 28),
-        new THREE.MeshStandardMaterial({ color: 0x020306, roughness: 0.98, side: THREE.DoubleSide })
-      );
-      rearSeal.position.z = tLen * 0.46;
-      scopeTubePivot.add(tube, innerTube, rearSeal);
 
-      // Anodized accent rings + tube clamps + dovetail rail
-      [-tLen * 0.20, tLen * 0.20].forEach(zPos => {
-        const ringClamp = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.06, tRadius * 1.06, 0.026, 24, 1, true), metalSilver);
-        ringClamp.rotation.x = Math.PI / 2;
-        ringClamp.position.z = zPos;
-        scopeTubePivot.add(ringClamp);
-      });
-      const dovetail = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.024, tLen * 0.46), metalOrange);
-      dovetail.position.set(0, -tRadius - 0.01, 0);
-      scopeTubePivot.add(dovetail);
-
-      // Top carry handle / accessory rail + brass dovetail locking knobs
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, tLen * 0.42), metalDark);
-      topRail.position.set(0, tRadius + 0.032, 0);
-      scopeTubePivot.add(topRail);
-      [-tLen * 0.16, tLen * 0.16].forEach(rz => {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.028, 8), metalSilver);
-        post.position.set(0, tRadius + 0.016, rz);
-        scopeTubePivot.add(post);
-      });
-      const brassKnobMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.85 });
-      [-0.08, 0.08].forEach(kz => {
-        const lockKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.032, 10), brassKnobMat);
-        lockKnob.rotation.z = Math.PI / 2;
-        lockKnob.position.set(0.036, -tRadius - 0.01, kz);
-        scopeTubePivot.add(lockKnob);
-      });
-
-      // Realistic Dew Shield (Бленда) + recessed orange accent ring
-      const dewLen = tLen * 0.22;
-      const dewShield = new THREE.Mesh(
-        new THREE.CylinderGeometry(tRadius * 1.05, tRadius * 1.02, dewLen, 28, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.55, metalness: 0.4, side: THREE.DoubleSide })
-      );
-      dewShield.rotation.x = Math.PI / 2;
-      dewShield.position.z = -tLen * 0.5 - dewLen * 0.45;
-      scopeTubePivot.add(dewShield);
-
-      const frontRing = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 1.02, 0.016, 10, 28), metalOrange);
-      frontRing.position.z = -tLen * 0.5;
-      scopeTubePivot.add(frontRing);
-
-      const isReflector = (sc.id === 'newt130' || sc.id === 'newt150' || isDob || sc.id === 'rc500' || sc.id === 'rc800' || sc.id === 'admin_hyper');
-      const isNewt = (sc.id === 'newt130' || sc.id === 'newt150' || isDob);
-
-      if (isReflector) {
-        // Real recessed Primary Parabolic Mirror at the back of the open tube
-        if (!window._primaryMirrorTex) {
-          const mc = document.createElement('canvas'); mc.width = 256; mc.height = 256;
-          const mg = mc.getContext('2d');
-          const g = mg.createRadialGradient(128, 128, 8, 128, 128, 126);
-          g.addColorStop(0, '#94a3b8');
-          g.addColorStop(0.35, '#cbd5e1');
-          g.addColorStop(0.75, '#475569');
-          g.addColorStop(1, '#1e293b');
-          mg.fillStyle = g; mg.fillRect(0, 0, 256, 256);
-          // Subtle reflected sky glint + central collimation donut ring
-          mg.fillStyle = 'rgba(186,230,253,0.35)';
-          for (let s = 0; s < 28; s++) {
-            mg.beginPath(); mg.arc((s * 53) % 220 + 18, (s * 97) % 220 + 18, 1.4, 0, Math.PI * 2); mg.fill();
-          }
-          mg.strokeStyle = 'rgba(255,255,255,0.85)'; mg.lineWidth = 3;
-          mg.beginPath(); mg.arc(128, 128, 11, 0, Math.PI * 2); mg.stroke();
-          window._primaryMirrorTex = new THREE.CanvasTexture(mc);
-        }
-        const mirrorMat = new THREE.MeshStandardMaterial({
-          map: window._primaryMirrorTex,
-          emissive: 0xcbd5e1,
-          emissiveMap: window._primaryMirrorTex,
-          emissiveIntensity: 0.48,
-          roughness: 0.06,
-          metalness: 0.85,
-          side: THREE.DoubleSide
+      if (isBinoc) {
+        // Real Twin-Barrel 10x50 Binoculars on L-bracket tripod adapter
+        const bMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
+        const bLensMat = new THREE.MeshStandardMaterial({ color: 0x065f46, emissive: 0x10b981, emissiveIntensity: 0.55, roughness: 0.06, metalness: 0.88, side: THREE.DoubleSide });
+        const lAdapter = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.065, 0.032), metalDark);
+        lAdapter.position.set(0, -0.025, 0);
+        const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.075, 12), metalDark);
+        bridge.rotation.z = Math.PI / 2;
+        const focusWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.028, 14), metalSilver);
+        focusWheel.rotation.x = Math.PI / 2;
+        focusWheel.position.set(0, 0.005, 0.02);
+        scopeTubePivot.add(lAdapter, bridge, focusWheel);
+        [-0.038, 0.038].forEach(bx => {
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.19, 18), bMat);
+          barrel.rotation.x = Math.PI / 2;
+          barrel.position.set(bx, 0, -0.01);
+          const prismHousing = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.042, 0.065), bMat);
+          prismHousing.position.set(bx * 0.85, 0, 0.05);
+          const objRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.004, 8, 18), accentMat);
+          objRing.position.set(bx, 0, -0.105);
+          const objLens = new THREE.Mesh(new THREE.CircleGeometry(0.026, 16), bLensMat);
+          objLens.rotation.y = Math.PI;
+          objLens.position.set(bx, 0, -0.104);
+          const eyecup = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.024, 14), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 }));
+          eyecup.rotation.x = Math.PI / 2;
+          eyecup.position.set(bx * 0.72, 0, 0.11);
+          scopeTubePivot.add(barrel, prismHousing, objRing, objLens, eyecup);
         });
-        const primaryMirror = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.90, 28), mirrorMat);
-        primaryMirror.rotation.y = Math.PI;
-        primaryMirror.position.z = tLen * 0.44;
-        scopeTubePivot.add(primaryMirror);
+      } else if (isTruss) {
+        // Open Truss-Tube Observatory / Giant Truss Dobsonians (dob600, rc500, rc800, admin_hyper)
+        const rearCageLen = tLen * 0.24;
+        const frontCageLen = tLen * 0.18;
+        const rearCage = new THREE.Mesh(new THREE.CylinderGeometry(tRadius, tRadius, rearCageLen, 32, 1, true), tubeMat);
+        rearCage.rotation.x = Math.PI / 2;
+        rearCage.position.z = tLen * 0.5 - rearCageLen * 0.5;
+        const rearInner = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.96, tRadius * 0.96, rearCageLen, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x030508, roughness: 0.98, side: THREE.BackSide }));
+        rearInner.rotation.x = Math.PI / 2;
+        rearInner.position.z = rearCage.position.z;
+        const frontCage = new THREE.Mesh(new THREE.CylinderGeometry(tRadius, tRadius, frontCageLen, 32, 1, true), tubeMat);
+        frontCage.rotation.x = Math.PI / 2;
+        frontCage.position.z = -tLen * 0.5 + frontCageLen * 0.5;
+        const frontInner = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.96, tRadius * 0.96, frontCageLen, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x030508, roughness: 0.98, side: THREE.BackSide }));
+        frontInner.rotation.x = Math.PI / 2;
+        frontInner.position.z = frontCage.position.z;
+        const rearSeal = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.96, 28), new THREE.MeshStandardMaterial({ color: 0x020306, roughness: 0.98, side: THREE.DoubleSide }));
+        rearSeal.position.z = tLen * 0.48;
+        scopeTubePivot.add(rearCage, rearInner, frontCage, frontInner, rearSeal);
 
-        // 3 mirror-cell retaining clips around primary mirror edge
-        for (let c = 0; c < 3; c++) {
-          const ca = (c / 3) * Math.PI * 2 + 0.4;
-          const clip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.012), metalDark);
-          clip.position.set(Math.cos(ca) * tRadius * 0.88, Math.sin(ca) * tRadius * 0.88, tLen * 0.432);
-          scopeTubePivot.add(clip);
+        // 8 Carbon/Aluminum Truss Struts connecting rear mirror box to upper cage
+        const zA = rearCage.position.z - rearCageLen * 0.45;
+        const zB = frontCage.position.z + frontCageLen * 0.45;
+        const trussMat = new THREE.MeshStandardMaterial({ color: sc.id === 'dob600' ? 0x1e293b : 0x0f172a, roughness: 0.35, metalness: 0.72 });
+        for (let t = 0; t < 8; t++) {
+          const a1 = (Math.floor(t / 2) / 4) * Math.PI * 2 + 0.38;
+          const a2 = a1 + (t % 2 === 0 ? 0.36 : -0.36);
+          const p1 = new THREE.Vector3(Math.cos(a1) * tRadius * 0.96, Math.sin(a1) * tRadius * 0.96, zA);
+          const p2 = new THREE.Vector3(Math.cos(a2) * tRadius * 0.96, Math.sin(a2) * tRadius * 0.96, zB);
+          const dist = p1.distanceTo(p2);
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, dist, 8), trussMat);
+          strut.position.copy(p1).add(p2).multiplyScalar(0.5);
+          strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+          scopeTubePivot.add(strut);
         }
-
-        // Secondary spider vanes + secondary mirror recessed inside front
-        const spiderMat = new THREE.MeshStandardMaterial({ color: 0x05080f, roughness: 0.5 });
-        const v1 = new THREE.Mesh(new THREE.BoxGeometry(tRadius * 1.88, 0.0035, 0.018), spiderMat);
-        const v2 = new THREE.Mesh(new THREE.BoxGeometry(0.0035, tRadius * 1.88, 0.018), spiderMat);
-        const secZ = isNewt ? (-tLen * 0.34) : (-tLen * 0.38);
-        v1.position.z = v2.position.z = secZ;
-        scopeTubePivot.add(v1, v2);
-
-        if (isNewt) {
-          const secHolder = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.21, tRadius * 0.21, 0.022, 16), metalDark);
-          secHolder.rotation.x = Math.PI / 2;
-          secHolder.position.z = secZ;
-          const secFace = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.19, 16), mirrorMat);
-          secFace.position.set(-0.004, 0, secZ + 0.012);
-          secFace.rotation.y = -Math.PI / 4;
-          scopeTubePivot.add(secHolder, secFace);
-        } else {
-          // Ritchey-Chretien Cassegrain central primary baffle cone + front hyperbolic secondary
-          const casBaffle = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.12, tRadius * 0.18, tLen * 0.28, 16), baffleMat);
-          casBaffle.rotation.x = Math.PI / 2;
-          casBaffle.position.z = tLen * 0.30;
-          const sec = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.25, tRadius * 0.27, 0.032, 18), metalDark);
-          sec.rotation.x = Math.PI / 2;
-          sec.position.z = secZ;
-          scopeTubePivot.add(casBaffle, sec);
+        // Admin Hyper Laser Guide Star Projector
+        if (sc.id === 'admin_hyper') {
+          const lgsBox = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.028, 0.09), metalDark);
+          lgsBox.position.set(tRadius + 0.024, 0, -tLen * 0.32);
+          const lgsLens = new THREE.Mesh(new THREE.CircleGeometry(0.009, 10), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+          lgsLens.rotation.y = Math.PI;
+          lgsLens.position.set(tRadius + 0.024, 0, -tLen * 0.32 - 0.046);
+          scopeTubePivot.add(lgsBox, lgsLens);
         }
       } else {
-        // Multi-coated Refractor Doublet Objective Lenses with curved AR reflection texture
-        if (!window._refractorLensTex) {
-          const lc = document.createElement('canvas'); lc.width = 256; lc.height = 256;
-          const lg = lc.getContext('2d');
-          const g = lg.createRadialGradient(96, 92, 10, 128, 128, 126);
-          g.addColorStop(0, 'rgba(52, 211, 153, 0.85)');
-          g.addColorStop(0.35, 'rgba(16, 185, 129, 0.45)');
-          g.addColorStop(0.70, 'rgba(99, 102, 241, 0.45)');
-          g.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
-          lg.fillStyle = g; lg.fillRect(0, 0, 256, 256);
-          lg.strokeStyle = 'rgba(255,255,255,0.28)'; lg.lineWidth = 4;
-          lg.beginPath(); lg.arc(128, 128, 106, -0.9, -0.2); lg.stroke();
-          window._refractorLensTex = new THREE.CanvasTexture(lc);
-        }
-        const frontGlassMat = new THREE.MeshStandardMaterial({
-          map: window._refractorLensTex,
-          emissiveMap: window._refractorLensTex,
-          color: 0x065f46,
-          emissive: 0x10b981,
-          emissiveIntensity: 0.55,
-          roughness: 0.05,
-          metalness: 0.82,
-          transparent: true,
-          opacity: 0.62,
-          side: THREE.DoubleSide
+        // Hollow open-ended optical tube + matte black velvet interior + internal light-baffle rings
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(tRadius, tRadius, tLen, 48, 1, true), tubeMat);
+        tube.rotation.x = Math.PI / 2;
+        const innerTube = new THREE.Mesh(
+          new THREE.CylinderGeometry(tRadius * 0.96, tRadius * 0.96, tLen * 0.99, 48, 1, true),
+          new THREE.MeshStandardMaterial({ color: 0x030508, roughness: 0.98, metalness: 0.02, side: THREE.BackSide })
+        );
+        innerTube.rotation.x = Math.PI / 2;
+        [-0.36, -0.22, -0.08, 0.06, 0.20, 0.34].forEach(frac => {
+          const baf = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 0.925, 0.0045, 6, 28), baffleMat);
+          baf.position.z = tLen * frac;
+          scopeTubePivot.add(baf);
         });
-        const innerGlassMat = new THREE.MeshStandardMaterial({
-          color: 0x312e81,
-          emissive: 0x4f46e5,
-          emissiveIntensity: 0.32,
-          roughness: 0.06,
-          metalness: 0.88,
-          transparent: true,
-          opacity: 0.72
-        });
-        const frontLens = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.90, 28), frontGlassMat);
-        frontLens.rotation.y = Math.PI;
-        frontLens.position.z = -tLen * 0.47;
-        const innerLens = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.88, 28), innerGlassMat);
-        innerLens.rotation.y = Math.PI;
-        innerLens.position.z = -tLen * 0.44;
-        const retainRing = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 0.90, 0.008, 8, 28), metalDark);
-        retainRing.position.z = -tLen * 0.475;
-        scopeTubePivot.add(frontLens, innerLens, retainRing);
+        const rearSeal = new THREE.Mesh(
+          new THREE.CircleGeometry(tRadius * 0.96, 28),
+          new THREE.MeshStandardMaterial({ color: 0x020306, roughness: 0.98, side: THREE.DoubleSide })
+        );
+        rearSeal.position.z = tLen * 0.46;
+        scopeTubePivot.add(tube, innerTube, rearSeal);
       }
 
+      if (!isBinoc) {
+        // Anodized CNC tube rings with top hinge bolts + dovetail rail
+        const ringZs = sc.id === 'astro350' ? [-tLen * 0.26, 0, tLen * 0.26] : (isTruss ? [-tLen * 0.40, tLen * 0.38] : [-tLen * 0.20, tLen * 0.20]);
+        ringZs.forEach(zPos => {
+          const ringClamp = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.06, tRadius * 1.06, 0.026, 24, 1, true), metalSilver);
+          ringClamp.rotation.x = Math.PI / 2;
+          ringClamp.position.z = zPos;
+          const ringBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.020, 8), accentMat);
+          ringBolt.position.set(tRadius * 1.04, 0.015, zPos);
+          scopeTubePivot.add(ringClamp, ringBolt);
+        });
+        // Decorative anodized accent stripe ring near front cell
+        const stripeRing = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 1.015, 0.004, 8, 36), accentMat);
+        stripeRing.position.z = -tLen * 0.41;
+        scopeTubePivot.add(stripeRing);
+
+        const dovetail = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.024, tLen * 0.46), accentMat);
+        dovetail.position.set(0, -tRadius - 0.01, 0);
+        scopeTubePivot.add(dovetail);
+
+        // Top carry handle / accessory rail + brass dovetail locking knobs
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, tLen * 0.44), metalDark);
+        topRail.position.set(0, tRadius + 0.032, 0);
+        scopeTubePivot.add(topRail);
+        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.022, 0.11), metalDark);
+        saddle.position.set(0, -tRadius - 0.022, 0);
+        scopeTubePivot.add(saddle);
+
+        // Dew Heater Strap around front OTA for Tier 3+ or Carbon/Mak/Astrograph models
+        if (tripod.tier >= 3 || isCarbonScope || sc.id === 'ref90') {
+          const dewStrap = new THREE.Mesh(
+            new THREE.CylinderGeometry(tRadius * 1.022, tRadius * 1.022, 0.028, 28, 1, true),
+            new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.85 })
+          );
+          dewStrap.rotation.x = Math.PI / 2;
+          dewStrap.position.z = -tLen * 0.46;
+          const strapTrim = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 1.024, 0.0025, 6, 28), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+          strapTrim.position.z = -tLen * 0.448;
+          scopeTubePivot.add(dewStrap, strapTrim);
+        }
+
+        // Mini 32mm Guide Scope + red anodized guide camera on top rail for Tier 3+ or GoTo/Laptop rigs
+        if (tripod.tier >= 3 || ownedOptics.includes('laptop') || ownedOptics.includes('goto_mount')) {
+          const gY = tRadius + 0.070;
+          const gTube = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 14), metalDark);
+          gTube.rotation.x = Math.PI / 2;
+          gTube.position.set(0, gY, -0.02);
+          const gDew = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.017, 0.045, 14), metalSilver);
+          gDew.rotation.x = Math.PI / 2;
+          gDew.position.set(0, gY, -0.11);
+          const gLens = new THREE.Mesh(new THREE.CircleGeometry(0.014, 12), new THREE.MeshStandardMaterial({ color: 0x065f46, emissive: 0x10b981, emissiveIntensity: 0.45, metalness: 0.9, roughness: 0.1 }));
+          gLens.rotation.y = Math.PI;
+          gLens.position.set(0, gY, -0.133);
+          const gCam = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.042, 14), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.28, metalness: 0.72 }));
+          gCam.rotation.x = Math.PI / 2;
+          gCam.position.set(0, gY, 0.075);
+          [-0.06, 0.02].forEach(gz => {
+            const gRing = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.004, 8, 16), metalSilver);
+            gRing.position.set(0, gY, gz);
+            const gPost = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.028, 8), metalDark);
+            gPost.position.set(0, tRadius + 0.048, gz);
+            scopeTubePivot.add(gRing, gPost);
+          });
+          scopeTubePivot.add(gTube, gDew, gLens, gCam);
+        }
+        ringZs.slice(0, 2).forEach(rz => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.028, 8), metalSilver);
+          post.position.set(0, tRadius + 0.016, rz * 0.8);
+          scopeTubePivot.add(post);
+        });
+        const brassKnobMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.85 });
+        [-0.08, 0.08].forEach(kz => {
+          const lockKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.032, 10), brassKnobMat);
+          lockKnob.rotation.z = Math.PI / 2;
+          lockKnob.position.set(0.036, -tRadius - 0.01, kz);
+          scopeTubePivot.add(lockKnob);
+        });
+
+        // Realistic Dew Shield (Бленда) with double-walled thickness, machined rounded front lip & exterior anodized trim
+        const dewLen = isMak ? tLen * 0.14 : tLen * 0.22;
+        const dewZ = -tLen * 0.5 - dewLen * 0.45;
+        const dewFrontZ = -tLen * 0.5 - dewLen * 0.95;
+        const dewOuterMat = new THREE.MeshStandardMaterial({ color: (sc.id === 'ref70' || sc.id === 'ref90' || sc.id === 'dob250') ? 0xf1f5f9 : 0x162032, roughness: 0.34, metalness: 0.52 });
+        const dewInnerMat = new THREE.MeshStandardMaterial({ color: 0x03050a, roughness: 0.96, metalness: 0.04, side: THREE.BackSide });
+        const dewShield = new THREE.Mesh(
+          new THREE.CylinderGeometry(tRadius * 1.055, tRadius * 1.025, dewLen, 48, 1, true),
+          dewOuterMat
+        );
+        dewShield.rotation.x = Math.PI / 2;
+        dewShield.position.z = dewZ;
+        const dewInner = new THREE.Mesh(
+          new THREE.CylinderGeometry(tRadius * 1.002, tRadius * 0.985, dewLen, 48, 1, true),
+          dewInnerMat
+        );
+        dewInner.rotation.x = Math.PI / 2;
+        dewInner.position.z = dewZ;
+        const dewLipMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.28, metalness: 0.80 });
+        const dewFrontLip = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 1.028, Math.max(0.008, tRadius * 0.026), 14, 48), dewLipMat);
+        dewFrontLip.position.z = dewFrontZ;
+        const dewFrontWall = new THREE.Mesh(new THREE.RingGeometry(tRadius * 1.002, tRadius * 1.055, 48), dewLipMat);
+        dewFrontWall.position.z = dewFrontZ;
+        dewFrontWall.rotation.y = Math.PI;
+        scopeTubePivot.add(dewShield, dewInner, dewFrontLip, dewFrontWall);
+
+        const frontRing = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 1.032, Math.max(0.006, tRadius * 0.018), 12, 48), accentMat);
+        frontRing.position.z = -tLen * 0.5;
+        scopeTubePivot.add(frontRing);
+
+        if (isReflector) {
+          // Real recessed Primary Parabolic Mirror at the back of the open tube
+          if (!window._primaryMirrorTex) {
+            const mc = document.createElement('canvas'); mc.width = 256; mc.height = 256;
+            const mg = mc.getContext('2d');
+            const g = mg.createRadialGradient(128, 128, 8, 128, 128, 126);
+            g.addColorStop(0, '#94a3b8');
+            g.addColorStop(0.35, '#cbd5e1');
+            g.addColorStop(0.75, '#475569');
+            g.addColorStop(1, '#1e293b');
+            mg.fillStyle = g; mg.fillRect(0, 0, 256, 256);
+            mg.fillStyle = 'rgba(186,230,253,0.35)';
+            for (let s = 0; s < 28; s++) {
+              mg.beginPath(); mg.arc((s * 53) % 220 + 18, (s * 97) % 220 + 18, 1.4, 0, Math.PI * 2); mg.fill();
+            }
+            mg.strokeStyle = 'rgba(255,255,255,0.85)'; mg.lineWidth = 3;
+            mg.beginPath(); mg.arc(128, 128, 11, 0, Math.PI * 2); mg.stroke();
+            window._primaryMirrorTex = new THREE.CanvasTexture(mc);
+          }
+          const mirrorMat = new THREE.MeshStandardMaterial({
+            map: window._primaryMirrorTex,
+            emissive: 0xcbd5e1,
+            emissiveMap: window._primaryMirrorTex,
+            emissiveIntensity: 0.48,
+            roughness: 0.06,
+            metalness: 0.85,
+            side: THREE.DoubleSide
+          });
+          const primaryMirror = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.90, 28), mirrorMat);
+          primaryMirror.rotation.y = Math.PI;
+          primaryMirror.position.z = tLen * 0.44;
+          scopeTubePivot.add(primaryMirror);
+
+          for (let c = 0; c < 3; c++) {
+            const ca = (c / 3) * Math.PI * 2 + 0.4;
+            const clip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.012), metalDark);
+            clip.position.set(Math.cos(ca) * tRadius * 0.88, Math.sin(ca) * tRadius * 0.88, tLen * 0.432);
+            scopeTubePivot.add(clip);
+          }
+
+          const spiderMat = new THREE.MeshStandardMaterial({ color: 0x05080f, roughness: 0.5 });
+          const v1 = new THREE.Mesh(new THREE.BoxGeometry(tRadius * 1.88, 0.0035, 0.018), spiderMat);
+          const v2 = new THREE.Mesh(new THREE.BoxGeometry(0.0035, tRadius * 1.88, 0.018), spiderMat);
+          const secZ = isNewt ? (-tLen * 0.34) : (-tLen * 0.38);
+          v1.position.z = v2.position.z = secZ;
+          scopeTubePivot.add(v1, v2);
+
+          if (isNewt) {
+            const secHolder = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.21, tRadius * 0.21, 0.022, 16), metalDark);
+            secHolder.rotation.x = Math.PI / 2;
+            secHolder.position.z = secZ;
+            const secFace = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.19, 16), mirrorMat);
+            secFace.position.set(-0.004, 0, secZ + 0.012);
+            secFace.rotation.y = -Math.PI / 4;
+            scopeTubePivot.add(secHolder, secFace);
+          } else {
+            const casBaffle = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.12, tRadius * 0.18, tLen * 0.28, 16), baffleMat);
+            casBaffle.rotation.x = Math.PI / 2;
+            casBaffle.position.z = tLen * 0.30;
+            const sec = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.25, tRadius * 0.27, 0.032, 18), metalDark);
+            sec.rotation.x = Math.PI / 2;
+            sec.position.z = secZ;
+            scopeTubePivot.add(casBaffle, sec);
+          }
+        } else {
+          // Multi-coated Refractor / Maksutov Corrector Objective Lens
+          if (!window._refractorLensTex) {
+            const lc = document.createElement('canvas'); lc.width = 256; lc.height = 256;
+            const lg = lc.getContext('2d');
+            const g = lg.createRadialGradient(96, 92, 10, 128, 128, 126);
+            g.addColorStop(0, 'rgba(52, 211, 153, 0.85)');
+            g.addColorStop(0.35, 'rgba(16, 185, 129, 0.45)');
+            g.addColorStop(0.70, 'rgba(99, 102, 241, 0.45)');
+            g.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
+            lg.fillStyle = g; lg.fillRect(0, 0, 256, 256);
+            lg.strokeStyle = 'rgba(255,255,255,0.28)'; lg.lineWidth = 4;
+            lg.beginPath(); lg.arc(128, 128, 106, -0.9, -0.2); lg.stroke();
+            window._refractorLensTex = new THREE.CanvasTexture(lc);
+          }
+          const frontGlassMat = new THREE.MeshStandardMaterial({
+            map: window._refractorLensTex,
+            emissiveMap: window._refractorLensTex,
+            color: isMak ? 0x1e1b4b : 0x065f46,
+            emissive: isMak ? 0x6366f1 : 0x10b981,
+            emissiveIntensity: 0.55,
+            roughness: 0.05,
+            metalness: 0.82,
+            transparent: true,
+            opacity: 0.65,
+            side: THREE.DoubleSide
+          });
+          const innerGlassMat = new THREE.MeshStandardMaterial({
+            color: 0x312e81,
+            emissive: 0x4f46e5,
+            emissiveIntensity: 0.32,
+            roughness: 0.06,
+            metalness: 0.88,
+            transparent: true,
+            opacity: 0.72
+          });
+          const frontLens = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.90, 28), frontGlassMat);
+          frontLens.rotation.y = Math.PI;
+          frontLens.position.z = -tLen * 0.47;
+          const innerLens = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.88, 28), innerGlassMat);
+          innerLens.rotation.y = Math.PI;
+          innerLens.position.z = -tLen * 0.44;
+          const retainRing = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 0.90, 0.008, 8, 28), metalDark);
+          retainRing.position.z = -tLen * 0.475;
+          scopeTubePivot.add(frontLens, innerLens, retainRing);
+          // Maksutov central aluminized secondary mirror spot on front meniscus
+          if (isMak) {
+            const makSpot = new THREE.Mesh(new THREE.CircleGeometry(tRadius * 0.28, 20), metalSilver);
+            makSpot.rotation.y = Math.PI;
+            makSpot.position.z = -tLen * 0.472;
+            const makFocusKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.025, 12), brassKnobMat);
+            makFocusKnob.rotation.x = Math.PI / 2;
+            makFocusKnob.position.set(tRadius * 0.48, -tRadius * 0.32, tLen * 0.5 + 0.022);
+            scopeTubePivot.add(makSpot, makFocusKnob);
+          }
+        }
+      }
+
+      if (!isBinoc) {
       // Finder scope with two sturdy silver brackets
       const fOff = tRadius + 0.042;
       const finder = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.013, 0.24, 14), metalDark);
@@ -352,7 +567,19 @@
       const finderLens = new THREE.Mesh(new THREE.CircleGeometry(0.015, 14), new THREE.MeshStandardMaterial({ color: 0x065f46, emissive: 0x047857, emissiveIntensity: 0.4, metalness: 0.9, roughness: 0.1 }));
       finderLens.rotation.y = Math.PI;
       finderLens.position.set(fOff * 0.72, fOff * 0.72, -tLen * 0.12 - 0.121);
-      scopeTubePivot.add(finder, finderRing1, finderRing2, finderLens);
+      const finderShoe = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.022, 0.045), metalDark);
+      finderShoe.position.set(fOff * 0.56, fOff * 0.56, -tLen * 0.12);
+      finderShoe.rotation.z = -Math.PI / 4;
+      const finderEyecup = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.014, 0.022, 12), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 }));
+      finderEyecup.rotation.x = Math.PI / 2;
+      finderEyecup.position.set(fOff * 0.72, fOff * 0.72, -tLen * 0.12 + 0.125);
+      [-tLen * 0.18, -tLen * 0.06].forEach(fz => {
+        const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.016, 8), metalSilver);
+        thumb.rotation.z = -Math.PI / 4;
+        thumb.position.set(fOff * 0.72 + 0.016, fOff * 0.72 + 0.016, fz);
+        scopeTubePivot.add(thumb);
+      });
+      scopeTubePivot.add(finder, finderRing1, finderRing2, finderLens, finderShoe, finderEyecup);
 
       [-tLen * 0.18, -tLen * 0.06].forEach(fz => {
         const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.055, 8), metalSilver);
@@ -371,11 +598,28 @@
       }
       scopeTubePivot.add(focuser);
 
-      // 90-degree Star Diagonal prism for refractors / astrograph (just like real scopes!)
+      const drawtube = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.055, 16), metalSilver);
+      const brassComp = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.008, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.85 }));
+      if (isNewt) {
+        drawtube.rotation.z = brassComp.rotation.z = Math.PI / 2;
+        drawtube.position.set(-tRadius - 0.062, 0.02, -tLen * 0.34);
+        brassComp.position.set(-tRadius - 0.075, 0.02, -tLen * 0.34);
+      } else {
+        drawtube.rotation.x = brassComp.rotation.x = Math.PI / 2;
+        drawtube.position.set(0, 0, tLen * 0.5 + 0.068);
+        brassComp.position.set(0, 0, tLen * 0.5 + 0.078);
+      }
+      scopeTubePivot.add(drawtube, brassComp);
+      // 90-degree 2" Dielectric Star Diagonal prism for refractors / astrograph
       if (!isNewt) {
-        const diag = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.052), metalDark);
-        diag.position.set(0, 0, tLen * 0.5 + 0.095);
-        scopeTubePivot.add(diag);
+        const diag = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.054), metalDark);
+        diag.position.set(0, 0, tLen * 0.5 + 0.098);
+        const diagPlate = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.036, 0.040), metalSilver);
+        diagPlate.position.set(0, 0, tLen * 0.5 + 0.098);
+        const diagScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.018, 10), metalSilver);
+        diagScrew.rotation.z = Math.PI / 2;
+        diagScrew.position.set(0.028, 0.024, tLen * 0.5 + 0.098);
+        scopeTubePivot.add(diag, diagPlate, diagScrew);
       }
 
       // Dual-speed Crayford focuser (coarse silver wheel + 1:10 brass fine knob)
@@ -402,11 +646,26 @@
         scopeTubePivot.add(eafBox, eafLed);
       }
 
-      // Rear mirror cell / cooling fan housing
+      // Rear mirror cell / cooling fan housing + collimation knobs
       const rearCell = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 1.02, tRadius * 0.96, 0.045, 24), metalDark);
       rearCell.rotation.x = Math.PI / 2;
       rearCell.position.z = tLen * 0.5 + 0.012;
       scopeTubePivot.add(rearCell);
+      if (isReflector) {
+        const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.34, tRadius * 0.34, 0.018, 16), metalSilver);
+        fanHub.rotation.x = Math.PI / 2;
+        fanHub.position.z = tLen * 0.5 + 0.036;
+        scopeTubePivot.add(fanHub);
+        for (let k = 0; k < 3; k++) {
+          const ka = (k / 3) * Math.PI * 2 + 0.3;
+          const colKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.020, 10), metalOrange);
+          colKnob.rotation.x = Math.PI / 2;
+          colKnob.position.set(Math.cos(ka) * tRadius * 0.65, Math.sin(ka) * tRadius * 0.65, tLen * 0.5 + 0.038);
+          scopeTubePivot.add(colKnob);
+        }
+      }
+
+      }
 
       scopeFocuserBarlowMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.020, 0.020, 0.080, 14),
@@ -437,7 +696,9 @@
       scopeFocuserEpMesh.add(epBody, epBand, epEyeLens);
 
       const barlowOff = bf3d > 1 ? 0.065 + (bf3d - 2) * 0.006 : 0;
-      if (isNewt) {
+      if (isBinoc) {
+        scopeFocuserEpMesh.visible = false;
+      } else if (isNewt) {
         scopeFocuserEpMesh.rotation.z = Math.PI / 2;
         scopeFocuserEpMesh.position.set(-tRadius - 0.08 - barlowOff, 0.02, -tLen * 0.34);
       } else {
@@ -676,6 +937,125 @@
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0xfef08a), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, fog: false }));
         glow.scale.set(0.85, 0.85, 1);
         grp.add(body, w1, w2, glow);
+      } else if (ev.id === 'meteor_shower') {
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), new THREE.MeshBasicMaterial({ color: 0xecfeff, fog: false }));
+        const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0x22d3ee), transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, fog: false }));
+        aura.scale.set(1.15, 1.15, 1);
+        const trail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 4.2, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.42, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        trail.position.set(-1.6, 1.25, 0);
+        trail.rotation.z = -0.92;
+        grp.add(head, aura, trail);
+        for (let i = 1; i <= 3; i++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0xfef08a), transparent: true, opacity: 0.85 - i * 0.2, blending: THREE.AdditiveBlending, fog: false }));
+          sp.scale.set(0.45 - i * 0.08, 0.45 - i * 0.08, 1);
+          sp.position.set(-i * 0.65, i * 0.50, 0);
+          grp.add(sp);
+        }
+      } else if (ev.id === 'starlink') {
+        const satMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, fog: false });
+        const panelMat = new THREE.MeshBasicMaterial({ color: 0x93c5fd, side: THREE.DoubleSide, fog: false });
+        const glowTex = makeStarGlowTexture(0xe2e8f0);
+        for (let i = -3; i <= 3; i++) {
+          const sGrp = new THREE.Group();
+          sGrp.position.set(i * 0.52, i * 0.14, 0);
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.015, 0.025), satMat);
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.03), panelMat);
+          panel.position.y = 0.025;
+          const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, fog: false }));
+          gl.scale.set(0.48, 0.48, 1);
+          sGrp.add(body, panel, gl);
+          grp.add(sGrp);
+        }
+      } else if (ev.id === 'hubble') {
+        const foilMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, fog: false });
+        const darkMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, fog: false });
+        const solarMat = new THREE.MeshBasicMaterial({ color: 0x2563eb, side: THREE.DoubleSide, fog: false });
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.16, 14), foilMat);
+        tube.rotation.z = Math.PI / 2;
+        const aft = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.032, 0.055, 14), foilMat);
+        aft.rotation.z = Math.PI / 2; aft.position.x = -0.06;
+        const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.025, 14), darkMat);
+        shroud.rotation.z = Math.PI / 2; shroud.position.x = 0.08;
+        const wing1 = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.22), solarMat); wing1.position.set(-0.01, 0.12, 0);
+        const wing2 = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.22), solarMat); wing2.position.set(-0.01, -0.12, 0);
+        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0x93c5fd), transparent: true, opacity: 0.80, blending: THREE.AdditiveBlending, fog: false }));
+        gl.scale.set(0.75, 0.75, 1);
+        grp.add(tube, aft, shroud, wing1, wing2, gl);
+      } else if (ev.id === 'aurora') {
+        const aurMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          fog: false,
+          uniforms: { uTime: { value: 0 } },
+          vertexShader: `
+            varying vec2 vUv;
+            uniform float uTime;
+            void main() {
+              vUv = uv;
+              vec3 pos = position;
+              pos.z += sin(uv.x * 11.0 + uTime * 0.9) * 0.65 + cos(uv.x * 23.0 - uTime * 1.4) * 0.25;
+              pos.y += sin(uv.x * 7.0 + uTime * 0.6) * 0.22;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+            }
+          `,
+          fragmentShader: `
+            precision highp float;
+            varying vec2 vUv;
+            uniform float uTime;
+            float hash21(vec2 p) {
+              p = fract(p * vec2(123.34, 456.21));
+              p += dot(p, p + 45.32);
+              return fract(p.x * p.y);
+            }
+            void main() {
+              float edgeX = smoothstep(0.0, 0.16, vUv.x) * (1.0 - smoothstep(0.84, 1.0, vUv.x));
+              float edgeY = smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+              float ray1 = 0.5 + 0.5 * sin(vUv.x * 48.0 + uTime * 1.3 + sin(vUv.x * 14.0 - uTime));
+              float ray2 = 0.5 + 0.5 * sin(vUv.x * 92.0 - uTime * 2.1);
+              float curtains = (0.45 + 0.55 * ray1 * ray2) * edgeX * edgeY;
+              vec3 greenCol = vec3(0.12, 0.95, 0.48);
+              vec3 cyanCol = vec3(0.08, 0.85, 0.92);
+              vec3 violetCol = vec3(0.66, 0.28, 0.96);
+              vec3 col = mix(greenCol, cyanCol, smoothstep(0.35, 0.72, vUv.y));
+              col = mix(col, violetCol, smoothstep(0.65, 0.96, vUv.y));
+              gl_FragColor = vec4(col * (1.15 * curtains), clamp(curtains * 0.85, 0.0, 1.0));
+            }
+          `
+        });
+        const curtain1 = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 4.5, 48, 8), aurMat);
+        curtain1.frustumCulled = false;
+        const curtain2 = new THREE.Mesh(new THREE.PlaneGeometry(12.0, 3.6, 36, 8), aurMat);
+        curtain2.position.set(1.2, 0.6, -0.8);
+        curtain2.rotation.y = 0.22;
+        curtain2.frustumCulled = false;
+        grp.add(curtain1, curtain2);
+        grp.userData.auroraMat = aurMat;
+      } else if (ev.id === 'apophis') {
+        const rockGeo = new THREE.IcosahedronGeometry(0.032, 3);
+        const posAttr = rockGeo.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+          const vx = posAttr.getX(i), vy = posAttr.getY(i), vz = posAttr.getZ(i);
+          const n = Math.sin(vx * 95.0 + 1.2) * Math.cos(vy * 82.0 - 0.7) * Math.sin(vz * 110.0 + 2.4);
+          const crater = Math.max(0, 0.45 - Math.hypot(vx - 0.015, vy - 0.010, vz - 0.022) * 18.0);
+          const sc = 1.0 + n * 0.24 - crater * 0.35;
+          posAttr.setXYZ(i, vx * sc * 1.42, vy * sc * 0.84, vz * sc * 0.96);
+        }
+        rockGeo.computeVertexNormals();
+        const rockMat = new THREE.MeshStandardMaterial({
+          color: 0xb8b0a4,
+          roughness: 0.94,
+          metalness: 0.08,
+          emissive: 0x3f3a34,
+          emissiveIntensity: 0.35,
+          fog: false
+        });
+        const rockMesh = new THREE.Mesh(rockGeo, rockMat);
+        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0xfef3c7), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, fog: false }));
+        gl.scale.set(0.32, 0.32, 1);
+        grp.add(rockMesh, gl);
+        grp.userData.apophisMesh = rockMesh;
       } else {
         const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeStarGlowTexture(0xe0f2fe), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, fog: false }));
         star.scale.set(1.6, 1.6, 1);
@@ -689,7 +1069,7 @@
 
     function spawnRareEvent(forceIdx) {
       const pool = (typeof getLocation === 'function' && getLocation().id === 'orbit')
-        ? RARE_EVENTS_TEMPLATES.filter(t => t.id !== 'iss')
+        ? RARE_EVENTS_TEMPLATES.filter(t => !['iss', 'starlink', 'hubble', 'meteor_shower', 'aurora'].includes(t.id))
         : RARE_EVENTS_TEMPLATES;
       const tpl = (typeof forceIdx === 'number')
         ? RARE_EVENTS_TEMPLATES[forceIdx % RARE_EVENTS_TEMPLATES.length]
@@ -698,8 +1078,8 @@
         ...tpl,
         isRareEvent: true,
         reqTier: 1,
-        az0: -38 + Math.random() * 76,
-        alt0: 26 + Math.random() * 34,
+        az0: tpl.id === 'aurora' ? (-24 + Math.random() * 48) : (-38 + Math.random() * 76),
+        alt0: tpl.id === 'aurora' ? (18 + Math.random() * 14) : (26 + Math.random() * 34),
         startMs: Date.now()
       };
       buildRareEventMesh(activeRareEvent);
@@ -1031,140 +1411,236 @@ float uMicroRelief(vec3 p) {
     }
 
     function makeHiResPlutoMap(maxTex) {
-      const W = maxTex >= 4096 ? 4096 : 2048;
+      const W = maxTex >= 4096 ? 1536 : 1024;
       const H = W / 2;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
+      const bc = document.createElement('canvas'); bc.width = W; bc.height = H;
+      const bg = bc.getContext('2d');
 
-      // Warm tan-ochre upper crust matching New Horizons
-      const baseGrad = g.createLinearGradient(0, 0, 0, H);
-      baseGrad.addColorStop(0, '#c6a584');
-      baseGrad.addColorStop(0.32, '#d5b38f');
-      baseGrad.addColorStop(0.66, '#b08660');
-      baseGrad.addColorStop(1, '#8c6747');
-      g.fillStyle = baseGrad;
-      g.fillRect(0, 0, W, H);
+      const img = g.createImageData(W, H);
+      const bImg = bg.createImageData(W, H);
+      const d = img.data;
+      const bd = bImg.data;
+      const hBuf = new Float32Array(W * H);
+      const cBuf = new Float32Array(W * H * 3);
 
-      const seedRng = (s) => {
-        let x = Math.sin(s * 12.9898 + 78.233) * 43758.5453;
-        return x - Math.floor(x);
+      const hash3 = (ix, iy, iz) => {
+        let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(iz, 1274126177);
+        n = (n ^ (n >>> 13)) >>> 0;
+        n = Math.imul(n, 1274126177) >>> 0;
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
       };
-      for (let i = 0; i < 360; i++) {
-        const px = seedRng(i * 3 + 1) * W;
-        const py = (0.12 + seedRng(i * 3 + 2) * 0.76) * H;
-        const pr = (0.028 + seedRng(i * 3 + 3) * 0.085) * H;
-        const dark = seedRng(i * 5 + 7) > 0.45;
-        const rg = g.createRadialGradient(px, py, 0, px, py, pr);
-        rg.addColorStop(0, dark ? 'rgba(84, 52, 30, 0.11)' : 'rgba(238, 216, 190, 0.10)');
-        rg.addColorStop(0.55, dark ? 'rgba(84, 52, 30, 0.05)' : 'rgba(238, 216, 190, 0.04)');
-        rg.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = rg;
-        g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+      const noise3 = (x, y, z) => {
+        const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+        const fx = x - ix, fy = y - iy, fz = z - iz;
+        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+        const n000 = hash3(ix, iy, iz),     n100 = hash3(ix + 1, iy, iz);
+        const n010 = hash3(ix, iy + 1, iz), n110 = hash3(ix + 1, iy + 1, iz);
+        const n001 = hash3(ix, iy, iz + 1), n101 = hash3(ix + 1, iy, iz + 1);
+        const n011 = hash3(ix, iy + 1, iz + 1), n111 = hash3(ix + 1, iy + 1, iz + 1);
+        const nx00 = n000 + (n100 - n000) * ux, nx10 = n010 + (n110 - n010) * ux;
+        const nx01 = n001 + (n101 - n001) * ux, nx11 = n011 + (n111 - n011) * ux;
+        const nxy0 = nx00 + (nx10 - nx00) * uy, nxy1 = nx01 + (nx11 - nx01) * uy;
+        return nxy0 + (nxy1 - nxy0) * uz;
+      };
+      const fbm3 = (x, y, z, oct) => {
+        let v = 0, amp = 0.5, freq = 1;
+        for (let i = 0; i < oct; i++) {
+          v += amp * noise3(x * freq, y * freq, z * freq);
+          freq *= 2.11; amp *= 0.5;
+        }
+        return v;
+      };
+      const ridge3 = (x, y, z, oct) => {
+        let v = 0, amp = 0.5, freq = 1;
+        for (let i = 0; i < oct; i++) {
+          const n = 1 - Math.abs(noise3(x * freq, y * freq, z * freq) * 2 - 1);
+          v += amp * n * n;
+          freq *= 2.18; amp *= 0.5;
+        }
+        return v;
+      };
+      const clamp01 = (v) => v < 0 ? 0 : (v > 1 ? 1 : v);
+      const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+      const craters = [];
+      for (let i = 0; i < 42; i++) {
+        const s1 = Math.sin(i * 19.31 + 1.7) * 43758.5453;
+        const s2 = Math.sin(i * 41.73 + 5.1) * 43758.5453;
+        const s3 = Math.sin(i * 73.19 + 9.3) * 43758.5453;
+        const lon = ((s1 - Math.floor(s1)) * 2 - 1) * Math.PI;
+        const lat = ((s2 - Math.floor(s2)) * 0.85 - 0.48);
+        const rad = 0.010 + Math.pow(s3 - Math.floor(s3), 2.5) * 0.036;
+        craters.push([Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon), rad]);
       }
 
-      // Deep dark espresso-brown Cthulhu Macula across lower-left quadrant (u=0.30..0.52, v=0.52..0.88)
-      g.save();
-      const cthuluBlobs = [
-        [0.43, 0.68, 0.12, 0.11, -0.2],
-        [0.37, 0.70, 0.13, 0.11, 0.15],
-        [0.31, 0.64, 0.11, 0.09, -0.1],
-        [0.47, 0.76, 0.10, 0.08, 0.2],
-        [0.50, 0.82, 0.10, 0.06, 0.05],
-        [0.41, 0.80, 0.12, 0.08, -0.15]
-      ];
-      cthuluBlobs.forEach(([ux, vy, rx, ry, rot]) => {
-        g.save();
-        g.translate(ux * W, vy * H);
-        g.rotate(rot);
-        g.scale(1, ry / rx);
-        const cg = g.createRadialGradient(0, 0, rx * W * 0.18, 0, 0, rx * W);
-        cg.addColorStop(0, 'rgba(34, 14, 6, 0.97)');
-        cg.addColorStop(0.62, 'rgba(54, 25, 12, 0.90)');
-        cg.addColorStop(1, 'rgba(54, 25, 12, 0)');
-        g.fillStyle = cg;
-        g.beginPath(); g.arc(0, 0, rx * W, 0, Math.PI * 2); g.fill();
-        g.restore();
-      });
-      for (let i = 0; i < 950; i++) {
-        const u = 0.26 + seedRng(i * 7 + 11) * 0.27;
-        const v = 0.52 + seedRng(i * 7 + 12) * 0.34;
-        const r = (0.002 + seedRng(i * 7 + 13) * 0.014) * H;
-        g.fillStyle = seedRng(i * 11) > 0.28 ? 'rgba(32, 13, 5, 0.68)' : 'rgba(130, 86, 54, 0.32)';
-        g.beginPath(); g.arc(u * W, v * H, r, 0, Math.PI * 2); g.fill();
+      for (let py = 0; py < H; py++) {
+        const v = (py + 0.5) / H;
+        const phi = v * Math.PI;
+        const sinP = Math.sin(phi), cosP = Math.cos(phi);
+        for (let px = 0; px < W; px++) {
+          const u = (px + 0.5) / W;
+          const theta = u * Math.PI * 2;
+          const sx = sinP * Math.cos(theta);
+          const sy = cosP;
+          const sz = sinP * Math.sin(theta);
+
+          const nLow = fbm3(sx * 3.6 + 1.2, sy * 3.6 - 0.7, sz * 3.6 + 2.1, 4);
+          const nFine = fbm3(sx * 22.0 + 4.3, sy * 22.0 + 1.9, sz * 22.0 - 2.4, 4);
+          const rdg = ridge3(sx * 10.5 - 1.1, sy * 10.5 + 2.8, sz * 10.5 + 0.4, 5);
+          const rdgFine = ridge3(sx * 28.0 + 2.1, sy * 28.0 - 1.5, sz * 28.0 + 3.3, 3);
+
+          const warpU = (nLow - 0.5) * 0.068 + (nFine - 0.5) * 0.022;
+          const warpV = (fbm3(sx * 4.1 + 9.2, sy * 4.1, sz * 4.1, 3) - 0.5) * 0.068;
+          const uw = u + warpU, vw = v + warpV;
+
+          // Tombaugh Regio ("The Heart"): unmistakable two-lobed heart with top V-notch and pointed bottom
+          const edgeNoise = (nFine - 0.5) * 0.060 + (rdg - 0.5) * 0.050;
+          const topNotch = 1 - smooth(0.18, 1.0, Math.hypot((uw - 0.588) / 0.036, (vw - 0.395) / 0.058));
+          const dxL = uw - 0.538, dyL = vw - 0.555;
+          const rotL_x = dxL * 0.966 + dyL * 0.259;
+          const rotL_y = -dxL * 0.259 + dyL * 0.966;
+          const taperL = 1.0 - 0.38 * smooth(-0.04, 0.17, rotL_y);
+          const dSputnik = Math.hypot(rotL_x / (0.074 * taperL), rotL_y / 0.185);
+          const sputnikMask = clamp01((1 - smooth(0.86, 1.01, dSputnik + edgeNoise)) * (1 - topNotch * 0.92));
+
+          // Eastern lobe of Tombaugh Regio (distinct right wing of the heart)
+          const dxR = uw - 0.632, dyR = vw - 0.505;
+          const rotR_x = dxR * 0.920 - dyR * 0.391;
+          const rotR_y = dxR * 0.391 + dyR * 0.920;
+          const dEast = Math.hypot(rotR_x / 0.068, rotR_y / 0.115);
+          const eastMask = clamp01((1 - smooth(0.80, 1.02, dEast + edgeNoise * 1.1)) * (1 - topNotch * 0.95) * (1 - sputnikMask * 0.94));
+
+          // Huge dark-chocolate Cthulhu Macula sweeping across entire lower-left + Krun Macula carving lower-right
+          const dCth1 = Math.hypot((uw - 0.395) / 0.155, (vw - 0.635) / 0.155);
+          const dCth2 = Math.hypot((uw - 0.285) / 0.170, (vw - 0.585) / 0.175);
+          const dCth3 = Math.hypot((uw - 0.465) / 0.105, (vw - 0.720) / 0.100);
+          const dCth4 = Math.hypot((uw - 0.642) / 0.088, (vw - 0.650) / 0.078);
+          const cthBase = Math.max(
+            1 - smooth(0.48, 1.02, dCth1),
+            1 - smooth(0.45, 1.02, dCth2),
+            1 - smooth(0.40, 0.98, dCth3),
+            (1 - smooth(0.38, 0.96, dCth4)) * 0.85
+          );
+          const cthMask = clamp01(cthBase * (0.86 + 0.42 * nFine) * (1 - sputnikMask) * (1 - eastMask * 0.75));
+
+          // Bright creamy-golden northern hood (Lowell Regio) - smooth & luminous at top
+          const northHood = 1 - smooth(0.14, 0.43, vw);
+          const northStreaks = 0.5 + 0.5 * fbm3(sx * 6.5, sy * 2.2, sz * 6.5, 3);
+
+          // Base cratered/fractured grey-tan uplands
+          let r = 186 + (nLow - 0.5) * 24 + (nFine - 0.5) * 18;
+          let gr = 176 + (nLow - 0.5) * 22 + (nFine - 0.5) * 16;
+          let b = 164 + (nLow - 0.5) * 18 + (nFine - 0.5) * 14;
+
+          // Blend smooth bright creamy-peach northern polar hood
+          r = r * (1 - northHood * 0.78) + (236 + northStreaks * 14) * (northHood * 0.78);
+          gr = gr * (1 - northHood * 0.78) + (222 + northStreaks * 10) * (northHood * 0.78);
+          b = b * (1 - northHood * 0.78) + (196 - northStreaks * 10) * (northHood * 0.78);
+
+          // Deep warm-chocolate Cthulhu Macula with fine bright tectonic fractures
+          const frost = rdg > 0.72 ? (rdg - 0.72) * 85 : 0;
+          const cR = 46 + nFine * 22 + frost;
+          const cG = 34 + nFine * 16 + frost * 0.88;
+          const cB = 22 + nFine * 12 + frost * 0.78;
+          r = r * (1 - cthMask) + cR * cthMask;
+          gr = gr * (1 - cthMask) + cG * cthMask;
+          b = b * (1 - cthMask) + cB * cthMask;
+
+          // Eastern lobe of Tombaugh Regio
+          r = r * (1 - eastMask * 0.86) + (224 - nFine * 6) * (eastMask * 0.86);
+          gr = gr * (1 - eastMask * 0.86) + (214 - nFine * 6) * (eastMask * 0.86);
+          b = b * (1 - eastMask * 0.86) + (200 - nFine * 6) * (eastMask * 0.86);
+
+          // Ultra-smooth creamy-beige Sputnik Planitia glacier (western lobe of the heart)
+          const spR = 228 - nLow * 5;
+          const spG = 216 - nLow * 5;
+          const spB = 202 - nLow * 5;
+          r = r * (1 - sputnikMask) + spR * sputnikMask;
+          gr = gr * (1 - sputnikMask) + spG * sputnikMask;
+          b = b * (1 - sputnikMask) + spB * sputnikMask;
+
+          // Multi-scale rugged terrain height
+          const roughMask = (1 - sputnikMask * 0.96) * (1 - northHood * 0.65);
+          let height = 0.48
+            + (nLow - 0.5) * 0.22
+            + (rdg - 0.40) * 0.58 * roughMask
+            + (rdgFine - 0.40) * 0.32 * roughMask
+            + (nFine - 0.5) * 0.16 * roughMask;
+
+          // Chaotic mountain border around Sputnik Planitia
+          const rimRing = Math.exp(-Math.pow((dSputnik - 0.94) / 0.14, 2)) * (0.4 + 0.6 * rdg);
+          height += rimRing * 0.36;
+
+          if (sputnikMask < 0.45) {
+            for (let ci = 0; ci < craters.length; ci++) {
+              const cr = craters[ci];
+              const dx = sx - cr[0], dy = sy - cr[1], dz = sz - cr[2];
+              const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+              if (dist < cr[3] * 1.45) {
+                const q = dist / cr[3];
+                if (q < 0.80) {
+                  height -= (1 - q / 0.80) * 0.34;
+                } else {
+                  const rim = Math.exp(-Math.pow((q - 1.0) / 0.16, 2));
+                  height += rim * 0.28;
+                  r += rim * 34 * (1 - sputnikMask);
+                  gr += rim * 32 * (1 - sputnikMask);
+                  b += rim * 28 * (1 - sputnikMask);
+                }
+              }
+            }
+          }
+
+          const pIdx = py * W + px;
+          hBuf[pIdx] = height;
+          cBuf[pIdx * 3] = r;
+          cBuf[pIdx * 3 + 1] = gr;
+          cBuf[pIdx * 3 + 2] = b;
+        }
       }
-      g.restore();
 
-      // Huge, crisp Tombaugh Regio Heart on lower-right (u=0.49..0.67, v=0.42..0.79)
-      g.save();
-      const hx = 0.555 * W, hy = 0.59 * H;
-      const hHalo = g.createRadialGradient(hx, hy, H * 0.06, hx, hy, H * 0.28);
-      hHalo.addColorStop(0, 'rgba(246, 232, 214, 0.55)');
-      hHalo.addColorStop(1, 'rgba(246, 232, 214, 0)');
-      g.fillStyle = hHalo;
-      g.beginPath(); g.arc(hx, hy, H * 0.28, 0, Math.PI * 2); g.fill();
+      // Pass 2: Bake crisp upper-left directional hillshade into map + populate bumpMap
+      const lx = -0.74, ly = -0.44, lz = 0.51;
+      for (let py = 0; py < H; py++) {
+        const y0 = Math.max(0, py - 1), y1 = Math.min(H - 1, py + 1);
+        for (let px = 0; px < W; px++) {
+          const x0 = (px - 1 + W) % W, x1 = (px + 1) % W;
+          const pIdx = py * W + px;
+          const dhx = (hBuf[py * W + x1] - hBuf[py * W + x0]) * 3.8;
+          const dhy = (hBuf[y1 * W + px] - hBuf[y0 * W + px]) * 3.8;
+          const nx = -dhx, ny = -dhy, nz = 1.0;
+          const invL = 1.0 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+          const dotNL = (nx * lx + ny * ly + nz * lz) * invL;
+          const uCol = (px + 0.5) / W;
+          const limbDim = 1.0 - smooth(0.66, 0.79, uCol) * 0.28;
+          const shade = Math.max(0.24, Math.min(1.42, (0.52 + 0.88 * dotNL) * limbDim));
 
-      // Left smooth cream lobe (Sputnik Planitia)
-      g.save();
-      g.beginPath();
-      g.moveTo(0.498 * W, 0.48 * H);
-      g.bezierCurveTo(0.468 * W, 0.52 * H, 0.468 * W, 0.65 * H, 0.502 * W, 0.72 * H);
-      g.bezierCurveTo(0.522 * W, 0.765 * H, 0.548 * W, 0.785 * H, 0.562 * W, 0.75 * H);
-      g.bezierCurveTo(0.568 * W, 0.67 * H, 0.558 * W, 0.55 * H, 0.544 * W, 0.50 * H);
-      g.bezierCurveTo(0.525 * W, 0.465 * H, 0.508 * W, 0.465 * H, 0.498 * W, 0.48 * H);
-      g.closePath();
-      const leftGrad = g.createRadialGradient(0.518 * W, 0.60 * H, H * 0.02, 0.518 * W, 0.60 * H, H * 0.18);
-      leftGrad.addColorStop(0, '#f8ecdc');
-      leftGrad.addColorStop(0.76, '#ebd7be');
-      leftGrad.addColorStop(1, '#d3b695');
-      g.fillStyle = leftGrad;
-      g.fill();
-      g.restore();
+          const idx = pIdx * 4;
+          d[idx] = Math.min(255, Math.max(0, cBuf[pIdx * 3] * shade));
+          d[idx + 1] = Math.min(255, Math.max(0, cBuf[pIdx * 3 + 1] * shade));
+          d[idx + 2] = Math.min(255, Math.max(0, cBuf[pIdx * 3 + 2] * shade));
+          d[idx + 3] = 255;
 
-      // Right highland lobe of the heart
-      g.save();
-      g.beginPath();
-      g.moveTo(0.542 * W, 0.515 * H);
-      g.bezierCurveTo(0.576 * W, 0.47 * H, 0.625 * W, 0.50 * H, 0.630 * W, 0.58 * H);
-      g.bezierCurveTo(0.632 * W, 0.665 * H, 0.596 * W, 0.74 * H, 0.555 * W, 0.77 * H);
-      g.bezierCurveTo(0.542 * W, 0.715 * H, 0.534 * W, 0.585 * H, 0.542 * W, 0.515 * H);
-      g.closePath();
-      const rightGrad = g.createRadialGradient(0.585 * W, 0.60 * H, H * 0.02, 0.585 * W, 0.60 * H, H * 0.17);
-      rightGrad.addColorStop(0, '#f0dcc5');
-      rightGrad.addColorStop(0.75, '#dcc1a2');
-      rightGrad.addColorStop(1, 'rgba(196, 162, 130, 0.42)');
-      g.fillStyle = rightGrad;
-      g.fill();
-      g.restore();
-
-      for (let i = 0; i < 240; i++) {
-        const u = 0.545 + seedRng(i * 13 + 3) * 0.075;
-        const v = 0.50 + seedRng(i * 13 + 4) * 0.24;
-        const r = (0.002 + seedRng(i * 13 + 5) * 0.006) * H;
-        g.fillStyle = 'rgba(148, 110, 78, 0.22)';
-        g.beginPath(); g.arc(u * W, v * H, r, 0, Math.PI * 2); g.fill();
+          const bv = Math.min(255, Math.max(0, hBuf[pIdx] * 255));
+          bd[idx] = bv; bd[idx + 1] = bv; bd[idx + 2] = bv; bd[idx + 3] = 255;
+        }
       }
-      g.restore();
 
-      // Crisp 4K craters across upper & side highlands
-      for (let i = 0; i < 1400; i++) {
-        const u = seedRng(i * 17 + 1);
-        const v = 0.06 + seedRng(i * 17 + 2) * 0.88;
-        if (u > 0.475 && u < 0.56 && v > 0.48 && v < 0.74) continue;
-        const cr = (0.0016 + Math.pow(seedRng(i * 17 + 3), 2.5) * 0.017) * H;
-        const cx = u * W, cy = v * H;
-        g.fillStyle = 'rgba(48, 28, 16, 0.46)';
-        g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = 'rgba(244, 224, 198, 0.36)';
-        g.lineWidth = Math.max(1, cr * 0.22);
-        g.beginPath(); g.arc(cx - cr * 0.12, cy - cr * 0.12, cr * 0.96, -Math.PI * 0.8, Math.PI * 0.25); g.stroke();
-      }
+      g.putImageData(img, 0, 0);
+      bg.putImageData(bImg, 0, 0);
 
       const map = new THREE.CanvasTexture(c);
       map.wrapS = THREE.RepeatWrapping;
       map.anisotropy = 8;
       map.minFilter = THREE.LinearMipmapLinearFilter;
       map.magFilter = THREE.LinearFilter;
-      return { map, bumpMap: null };
+
+      const bumpMap = new THREE.CanvasTexture(bc);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+      return { map, bumpMap };
     }
 
     function makeHiResUranusMap(maxTex) {
@@ -1677,6 +2153,30 @@ float uMicroRelief(vec3 p) {
       g.putImageData(img, 0, 0);
       bg.putImageData(bImg, 0, 0);
 
+      // High-frequency regolith & micro-crater detail pass for high-mag zoom (ceres, haumea, makemake, eris)
+      if (id === 'ceres' || id === 'haumea' || id === 'makemake' || id === 'eris') {
+        const rng = (s) => hash2(s, 17, 773);
+        for (let m = 0; m < 1400; m++) {
+          const mx = rng(m * 17 + 31) * W;
+          const my = (0.04 + rng(m * 17 + 32) * 0.92) * H;
+          const mr = (0.0012 + Math.pow(rng(m * 17 + 33), 2.4) * 0.009) * H;
+          const bright = rng(m * 17 + 34) > 0.48;
+          g.fillStyle = bright ? 'rgba(245,248,255,0.16)' : 'rgba(20,24,34,0.22)';
+          g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+          bg.fillStyle = bright ? 'rgba(220,220,220,0.28)' : 'rgba(38,38,38,0.28)';
+          bg.beginPath(); bg.arc(mx, my, mr * 1.15, 0, Math.PI * 2); bg.fill();
+        }
+        if (id === 'ceres' || id === 'eris') {
+          for (let r = 0; r < 18; r++) {
+            const rx = rng(r * 23 + 5) * W, ry = (0.15 + rng(r * 23 + 6) * 0.7) * H;
+            const len = (0.04 + rng(r * 23 + 7) * 0.10) * H;
+            const ang = rng(r * 23 + 8) * Math.PI * 2;
+            g.strokeStyle = 'rgba(236,242,250,0.22)';
+            g.lineWidth = 1.2;
+            g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + Math.cos(ang) * len, ry + Math.sin(ang) * len); g.stroke();
+          }
+        }
+      }
       const map = new THREE.CanvasTexture(c);
       map.wrapS = THREE.RepeatWrapping;
       map.anisotropy = 4;

@@ -1,5 +1,5 @@
     const skyCanvas = document.getElementById('skyCanvas');
-    const renderer = new THREE.WebGLRenderer({ canvas: skyCanvas, antialias: true, logarithmicDepthBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ canvas: skyCanvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.96;
@@ -8,7 +8,7 @@
     scene.background = new THREE.Color(0x030816);
     scene.fog = new THREE.FogExp2(0x030816, 0.032);
 
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.22, 550);
     let camAz = 14;   // degrees (-110 .. 110)
     let scopeAz = 14, scopeAlt = 26;
     let visualCamAz = 14, visualCamAlt = 14;
@@ -31,6 +31,10 @@
         return { top: 0x03050d, mid: 0x090c18, hor: 0x26150e, mw: 0.14 };
       } else if (locId === 'mountain') {
         return { top: 0x000104, mid: 0x020612, hor: 0x060e20, mw: 0.95 };
+      } else if (locId === 'atacama') {
+        return { top: 0x000104, mid: 0x02030a, hor: 0x0c0712, mw: 1.02 };
+      } else if (locId === 'arctic') {
+        return { top: 0x000208, mid: 0x020a18, hor: 0x081c2e, mw: 0.92 };
       }
       return { top: 0x010308, mid: 0x030816, hor: 0x081326, mw: 0.62 };
     }
@@ -120,55 +124,55 @@
           vec3 galNormal = normalize(vec3(-0.867666, -0.198076, 0.455984));
           float signedPlane = dot(dEq, galNormal);
           float planeDist = abs(signedPlane);
-          float bandWide = exp(-planeDist * planeDist * 18.0);
-          float bandTight = exp(-planeDist * planeDist * 62.0);
+          float bandWide = exp(-planeDist * planeDist * 28.0);
+          float bandTight = exp(-planeDist * planeDist * 88.0);
           float rift = 1.0;
           float mwGlowZoomFade = smoothstep(1.8, 18.0, uFov);
 
           float skyHorFade = mix(1.0, smoothstep(-0.02, 0.12, h), uHorizonFade);
-          if (bandWide > 0.018 && skyHorFade > 0.005) {
+          if (bandWide > 0.012 && skyHorFade > 0.005) {
             vec3 galCoreDir = normalize(vec3(-0.054876, -0.872764, -0.484919));
-            float core = exp(-dot(dEq - galCoreDir, dEq - galCoreDir) * 3.6);
-            float innerCore = exp(-dot(dEq - galCoreDir, dEq - galCoreDir) * 16.0);
+            float core = exp(-dot(dEq - galCoreDir, dEq - galCoreDir) * 4.8);
+            float innerCore = exp(-dot(dEq - galCoreDir, dEq - galCoreDir) * 22.0);
 
             vec3 warp = vec3(
-              noise3(dEq * 6.8 + vec3(1.2, 4.5, 2.8)),
-              noise3(dEq * 6.8 + vec3(8.4, 2.1, 6.7)),
-              noise3(dEq * 6.8 + vec3(3.9, 9.2, 1.4))
+              noise3(dEq * 8.2 + vec3(1.2, 4.5, 2.8)),
+              noise3(dEq * 8.2 + vec3(8.4, 2.1, 6.7)),
+              noise3(dEq * 8.2 + vec3(3.9, 9.2, 1.4))
             ) - 0.5;
-            vec3 dw = normalize(dEq + warp * 0.15);
+            vec3 dw = normalize(dEq + warp * 0.14);
 
             float hfMix = smoothstep(1.2, 14.0, uFov);
-            float clouds = fbm3(dw * 10.5);
-            float fineClouds = mix(0.5, noise3(dw * 46.0), hfMix);
-            float starCloud = smoothstep(0.22, 0.84, clouds * 0.72 + fineClouds * 0.28);
+            float clouds = fbm3(dw * 13.5);
+            float fineClouds = mix(0.5, noise3(dw * 56.0), hfMix);
+            float starCloud = smoothstep(0.28, 0.86, clouds * 0.65 + fineClouds * 0.35);
 
-            float dustBase = fbm3(dw * 14.5 + vec3(5.2, 1.8, 9.1));
-            float dustFil = mix(0.5, 1.0 - abs(noise3(dw * 32.0 + warp * 3.0) * 2.0 - 1.0), hfMix);
-            float riftCenter = abs(signedPlane + (dustBase - 0.5) * 0.12);
-            float primaryRift = smoothstep(0.006, 0.064, riftCenter);
-            float secondaryRift = 1.0 - 0.72 * smoothstep(0.42, 0.86, dustFil) * smoothstep(0.36, 0.74, dustBase) * exp(-planeDist * planeDist * 88.0);
-            rift = clamp(primaryRift * secondaryRift, 0.05, 1.0);
+            float dustBase = fbm3(dw * 16.5 + vec3(5.2, 1.8, 9.1));
+            float dustFil = mix(0.5, 1.0 - abs(noise3(dw * 38.0 + warp * 3.4) * 2.0 - 1.0), hfMix);
+            float riftCenter = abs(signedPlane + (dustBase - 0.5) * 0.10);
+            float primaryRift = smoothstep(0.004, 0.048, riftCenter);
+            float secondaryRift = 1.0 - 0.82 * smoothstep(0.38, 0.84, dustFil) * smoothstep(0.34, 0.72, dustBase) * exp(-planeDist * planeDist * 110.0);
+            rift = clamp(primaryRift * secondaryRift, 0.02, 1.0);
 
             if (mwGlowZoomFade > 0.01) {
-              vec3 outerMw = vec3(0.38, 0.54, 0.90);
-              vec3 midMw = vec3(0.84, 0.82, 0.80);
-              vec3 coreMw = vec3(1.00, 0.76, 0.34);
-              vec3 innerGold = vec3(1.00, 0.88, 0.48);
-              vec3 dustWarm = vec3(0.24, 0.13, 0.06);
-              vec3 h2Tint = vec3(0.94, 0.40, 0.58);
-              float h2Mask = smoothstep(0.66, 0.90, clouds) * smoothstep(0.55, 0.85, fineClouds) * bandTight;
-              float cygnusWarm = exp(-dot(dEq - normalize(vec3(0.45, -0.62, 0.64)), dEq - normalize(vec3(0.45, -0.62, 0.64))) * 4.2);
+              vec3 outerMw = vec3(0.42, 0.56, 0.88);
+              vec3 midMw = vec3(0.88, 0.90, 0.95);
+              vec3 coreMw = vec3(1.00, 0.80, 0.46);
+              vec3 innerGold = vec3(1.00, 0.93, 0.72);
+              vec3 dustWarm = vec3(0.14, 0.08, 0.04);
+              vec3 h2Tint = vec3(0.92, 0.42, 0.60);
+              float h2Mask = smoothstep(0.68, 0.92, clouds) * smoothstep(0.56, 0.86, fineClouds) * bandTight;
+              float cygnusWarm = exp(-dot(dEq - normalize(vec3(0.45, -0.62, 0.64)), dEq - normalize(vec3(0.45, -0.62, 0.64))) * 6.0);
 
-              vec3 mwColor = mix(outerMw, midMw, starCloud * 0.70);
-              mwColor = mix(mwColor, coreMw, clamp(core * 0.96 + cygnusWarm * 0.62, 0.0, 1.0));
-              mwColor = mix(mwColor, innerGold, clamp(innerCore * 0.88 + cygnusWarm * 0.25, 0.0, 1.0));
-              mwColor = mix(mwColor, dustWarm, (1.0 - rift) * 0.44 * (core + 0.25));
-              mwColor = mix(mwColor, h2Tint, h2Mask * 0.20);
+              vec3 mwColor = mix(outerMw, midMw, starCloud * 0.82);
+              mwColor = mix(mwColor, coreMw, clamp(core * 0.88 + cygnusWarm * 0.42, 0.0, 1.0));
+              mwColor = mix(mwColor, innerGold, clamp(innerCore * 0.95 + cygnusWarm * 0.22, 0.0, 1.0));
+              mwColor = mix(mwColor, dustWarm, (1.0 - rift) * 0.36 * (core + 0.15));
+              mwColor = mix(mwColor, h2Tint, h2Mask * 0.16);
 
-              float coreGlow = core * 1.95 + innerCore * 1.15 + cygnusWarm * 0.75;
-              float mwTotal = (bandWide * 0.46 + bandTight * 0.54) * (0.16 + 0.84 * starCloud) * mix(rift, 1.0, innerCore * 0.45) * (0.48 + coreGlow) * mwGlowZoomFade;
-              col += mwColor * mwTotal * 0.38 * uMwStrength * skyHorFade;
+              float coreGlow = core * 1.45 + innerCore * 1.65 + cygnusWarm * 0.55;
+              float mwTotal = (bandWide * 0.34 + bandTight * 0.66) * (0.14 + 0.86 * starCloud) * mix(rift, 1.0, innerCore * 0.38) * (0.36 + coreGlow) * mwGlowZoomFade;
+              col += mwColor * mwTotal * 0.28 * uMwStrength * skyHorFade;
             }
           }
 
@@ -189,10 +193,12 @@
           float horizonVis = mix(1.0, smoothstep(-0.02, 0.10, h), uHorizonFade);
           float mwDensBoost = clamp((bandWide * 0.65 + bandTight * 0.90) * rift * uMwStrength, 0.0, 1.0);
 
-          // 1x..10x Milky Way pinpoint starfield so the band visibly sparkles with real stars
-          float mwStarVis = smoothstep(4.0, 24.0, uFov) * horizonVis * mwDensBoost;
+          // 1x..10x Milky Way dense pinpoint starfield (like deep DSLR Milky Way photo)
+          float mwStarVis = smoothstep(3.5, 24.0, uFov) * horizonVis * mwDensBoost;
           if (mwStarVis > 0.01) {
-            col += fieldStars(cuv, cface, 175.0, mix(0.92, 0.30, mwDensBoost), 0.068) * mwStarVis * 1.15;
+            col += fieldStars(cuv, cface, 165.0, mix(0.90, 0.26, mwDensBoost), 0.056) * mwStarVis * 1.25;
+            col += fieldStars(cuv, cface, 290.0, mix(0.88, 0.22, mwDensBoost), 0.048) * mwStarVis * 0.95;
+            col += fieldStars(cuv, cface, 460.0, mix(0.85, 0.20, mwDensBoost), 0.042) * mwStarVis * 0.70;
           }
 
           // Resolved pinpoint telescopic stars at narrow FOV (0.005 deg .. 26 deg)
@@ -240,12 +246,166 @@
       return new THREE.CanvasTexture(c);
     }
 
-    // Daytime / Sunset 3D Sun + Corona
+    // Daytime / Sunset 3D Sun + Photosphere Shader (granulation, sunspots, limb darkening) + Prominences
     const sunGroup = new THREE.Group();
+    const sunDiskMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uColor: { value: new THREE.Color(0xfffbeb) },
+        uSolarFilter: { value: 0.0 }
+      },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        varying vec3 vViewDir;
+        void main() {
+          vPos = normalize(position);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uColor;
+        uniform float uSolarFilter;
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        varying vec3 vViewDir;
+
+        float hash3(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float noise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash3(i + vec3(0,0,0)), hash3(i + vec3(1,0,0)), f.x),
+                mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x),
+                mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
+        float fbm(vec3 p) {
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise3(p);
+            p = p * 2.07 + vec3(13.1, 7.7, 5.3);
+            a *= 0.5;
+          }
+          return v;
+        }
+        float spotMask(vec3 p, vec3 center, float rUmbra, float rPen, float nDist, out float penMask, out float facMask) {
+          float d = length(p - center) + nDist * 0.022;
+          float ang = atan(p.y - center.y, p.x - center.x);
+          float fib = 0.85 + 0.15 * sin(ang * 18.0 + nDist * 14.0);
+          float umb = 1.0 - smoothstep(rUmbra * 0.55, rUmbra, d);
+          float pen = (1.0 - smoothstep(rUmbra * 0.9, rPen, d)) * fib;
+          penMask = max(0.0, pen - umb);
+          facMask = smoothstep(rPen * 0.95, rPen * 1.45, d) * (1.0 - smoothstep(rPen * 1.45, rPen * 2.4, d));
+          return umb;
+        }
+
+        void main() {
+          float mu = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
+          float rot = uTime * 0.004;
+          float cs = cos(rot), sn = sin(rot);
+          vec3 pRot = vec3(vPos.x * cs - vPos.z * sn, vPos.y, vPos.x * sn + vPos.z * cs);
+
+          // Solar granulation (convection cells)
+          float nWarp = fbm(pRot * 8.0 + vec3(uTime * 0.012));
+          float granCoarse = fbm(pRot * 12.0 + vec3(nWarp * 0.6));
+          float granFine = noise3(pRot * 38.0 + vec3(uTime * 0.05, -uTime * 0.04, 0.0));
+          float gran = mix(granCoarse, granFine, 0.45);
+
+          // Active sunspot groups (umbra + penumbra + faculae)
+          float p1, f1, p2, f2, p3, f3, p4, f4, p5, f5, p6, f6;
+          float u1 = spotMask(pRot, normalize(vec3( 0.22,  0.18,  0.96)), 0.036, 0.088, nWarp - 0.5, p1, f1);
+          float u2 = spotMask(pRot, normalize(vec3( 0.30,  0.14,  0.94)), 0.022, 0.056, granCoarse - 0.5, p2, f2);
+          float u3 = spotMask(pRot, normalize(vec3(-0.34, -0.22,  0.91)), 0.042, 0.102, granCoarse - 0.5, p3, f3);
+          float u4 = spotMask(pRot, normalize(vec3(-0.24, -0.26,  0.93)), 0.020, 0.050, nWarp - 0.5, p4, f4);
+          float u5 = spotMask(pRot, normalize(vec3( 0.52, -0.15,  0.84)), 0.028, 0.072, nWarp - 0.5, p5, f5);
+          float u6 = spotMask(pRot, normalize(vec3(-0.12,  0.34,  0.93)), 0.024, 0.060, granCoarse - 0.5, p6, f6);
+
+          float umbra = clamp(u1 + u2 + u3 + u4 + u5 + u6, 0.0, 1.0);
+          float penumbra = clamp(p1 + p2 + p3 + p4 + p5 + p6, 0.0, 1.0) * (1.0 - umbra);
+          float faculae = clamp(f1 + f2 + f3 + f4 + f5 + f6, 0.0, 1.0) * (0.35 + 0.65 * (1.0 - mu));
+
+          // Limb darkening
+          float limb = pow(mu, mix(0.28, 0.52, uSolarFilter));
+          vec3 coreCol = mix(uColor, vec3(1.48, 1.18, 0.40), uSolarFilter);
+          vec3 midCol  = mix(uColor * vec3(1.0, 0.90, 0.72), vec3(1.18, 0.52, 0.07), uSolarFilter);
+          vec3 edgeCol = mix(uColor * vec3(0.95, 0.68, 0.40), vec3(0.68, 0.14, 0.02), uSolarFilter);
+
+          vec3 col = mix(edgeCol, midCol, smoothstep(0.0, 0.48, limb));
+          col = mix(col, coreCol, smoothstep(0.45, 0.98, limb));
+
+          // Apply granulation & faculae
+          float granAmp = mix(0.05, 0.22, uSolarFilter);
+          col *= (1.0 - granAmp * 0.5 + gran * granAmp);
+          col += vec3(0.32, 0.24, 0.08) * faculae * mix(0.15, 0.55, uSolarFilter);
+
+          // Apply sunspot penumbra & deep umbra
+          float spotVis = mix(0.22, 1.0, uSolarFilter);
+          vec3 penCol = mix(col * 0.55, vec3(0.34, 0.10, 0.02), uSolarFilter);
+          vec3 umbCol = mix(col * 0.25, vec3(0.04, 0.01, 0.005), uSolarFilter);
+          col = mix(col, penCol, penumbra * spotVis);
+          col = mix(col, umbCol, umbra * spotVis);
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      fog: false
+    });
     const sunDisk = new THREE.Mesh(
-      new THREE.SphereGeometry(2.4, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false })
+      new THREE.SphereGeometry(2.4, 48, 48),
+      sunDiskMat
     );
+    const sunProminenceMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 0.0 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv * 2.0 - 1.0;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float r = length(vUv);
+          // Disk radius 2.4 inside 6.4 plane => disk edge at r = 2.4 / 3.2 = 0.75
+          float edge = 0.748;
+          if (r < edge || r > 0.99) discard;
+          float ang = atan(vUv.y, vUv.x);
+          float d = r - edge;
+          float chromo = exp(-d * 48.0) * 0.85;
+          float loop1 = exp(-pow((ang - 0.85) * 4.5, 2.0)) * exp(-d * 18.0) * (0.65 + 0.35 * sin(ang * 26.0 + uTime * 1.4));
+          float loop2 = exp(-pow((ang + 2.15) * 5.2, 2.0)) * exp(-d * 20.0) * (0.60 + 0.40 * sin(ang * 32.0 - uTime * 1.1));
+          float loop3 = exp(-pow((ang + 0.42) * 6.5, 2.0)) * exp(-d * 24.0) * (0.65 + 0.35 * cos(ang * 22.0 + uTime * 0.9));
+          float intensity = clamp(chromo + (loop1 + loop2 + loop3) * 1.35, 0.0, 1.0);
+          vec3 col = mix(vec3(0.95, 0.18, 0.05), vec3(1.0, 0.58, 0.12), clamp(intensity, 0.0, 1.0));
+          gl_FragColor = vec4(col, intensity * uOpacity);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    });
+    const sunProminence = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.4, 6.4),
+      sunProminenceMat
+    );
+    sunProminence.position.set(0, 0, -0.05);
     const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeStarGlowTexture(0xffffff),
       color: 0xfef08a,
@@ -256,11 +416,11 @@
       fog: false
     }));
     sunHalo.scale.set(22, 22, 1);
-    sunGroup.add(sunDisk, sunHalo);
+    sunGroup.add(sunProminence, sunDisk, sunHalo);
     sunGroup.renderOrder = -7;
     scene.add(sunGroup);
     const solarEclipseDisc = new THREE.Mesh(
-      new THREE.SphereGeometry(2.38, 24, 24),
+      new THREE.SphereGeometry(2.38, 48, 48),
       new THREE.MeshBasicMaterial({ color: 0x020617, fog: false })
     );
     solarEclipseDisc.position.set(0, 0, 0.35);
@@ -1528,8 +1688,9 @@
         acFan.position.set(1.35, -1.28, 2.41);
         groundGroup.add(roofShed, shedLamp, acUnit, acFan);
 
-        // Full 4-sided perimeter railings
-        const railMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.72 });
+        // Full 4-sided modern glass-and-steel terrace railings + rooftop TV dish
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.78 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.38, side: THREE.DoubleSide });
         const halfR = 3.52;
         [
           { x: 0, z: -halfR, ry: 0 },
@@ -1540,18 +1701,22 @@
           const rGrp = new THREE.Group();
           rGrp.position.set(x, 0, z);
           rGrp.rotation.y = ry;
-          const topR = new THREE.Mesh(new THREE.BoxGeometry(7.04, 0.045, 0.045), railMat);
-          topR.position.y = -0.80;
-          const midR = new THREE.Mesh(new THREE.BoxGeometry(7.04, 0.024, 0.024), railMat);
-          midR.position.y = -1.22;
-          rGrp.add(topR, midR);
-          for (let rx = -3.4; rx <= 3.41; rx += 0.48) {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.84, 8), railMat);
-            post.position.set(rx, -1.22, 0);
+          const topR = new THREE.Mesh(new THREE.BoxGeometry(7.06, 0.05, 0.055), railMat);
+          topR.position.y = -0.78;
+          const glassPane = new THREE.Mesh(new THREE.BoxGeometry(6.95, 0.56, 0.016), glassMat);
+          glassPane.position.y = -1.08;
+          rGrp.add(topR, glassPane);
+          for (let rx = -3.45; rx <= 3.46; rx += 1.15) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, 0.04), railMat);
+            post.position.set(rx, -1.08, 0);
             rGrp.add(post);
           }
           groundGroup.add(rGrp);
         });
+        const tvDish = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, side: THREE.DoubleSide }));
+        tvDish.position.set(2.65, -0.32, 2.55);
+        tvDish.rotation.x = Math.PI * 0.72;
+        groundGroup.add(tvDish);
 
         // Glowing night street grid far below
         const stC = document.createElement('canvas'); stC.width = 512; stC.height = 512;
@@ -1638,12 +1803,26 @@
             groundGroup.add(ant, beacon);
           }
         }
+        // Distant Iconic TV Tower with illuminated observation deck & tall red spire
+        const tvGroup = new THREE.Group();
+        const tvShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.45, 36, 12), roofMat);
+        tvShaft.position.y = 11.5;
+        const tvPod = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.0, 2.2, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
+        tvPod.position.y = 26.5;
+        const tvSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.25, 14, 8), roofMat);
+        tvSpire.position.y = 35.5;
+        const tvBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), beaconMat);
+        tvBeacon.position.y = 42.6;
+        tvGroup.add(tvShaft, tvPod, tvSpire, tvBeacon);
+        tvGroup.position.set(34, 0, -48);
+        groundGroup.add(tvGroup);
         return;
       }
 
       // Continuous 360-degree terrain
-      const segs = loc.id === 'mountain' ? 128 : 56;
-      const tSize = loc.id === 'mountain' ? 280 : 140;
+      const isHighland = (loc.id === 'mountain' || loc.id === 'atacama' || loc.id === 'arctic');
+      const segs = isHighland ? 128 : 56;
+      const tSize = isHighland ? 280 : 140;
       const terrainGeo = new THREE.PlaneGeometry(tSize, tSize, segs, segs);
       terrainGeo.rotateX(-Math.PI / 2);
       const pos = terrainGeo.attributes.position;
@@ -1660,24 +1839,41 @@
         const vx = pos.getX(i), vz = pos.getZ(i);
         const d = Math.hypot(vx, vz);
         let y = 0;
-        if (loc.id === 'mountain') {
+        if (loc.id === 'mountain' || loc.id === 'atacama' || loc.id === 'arctic') {
           if (d > 15.5) {
             const innerBlend = Math.min(1, (d - 15.5) / 22.0);
             const smoothInner = innerBlend * innerBlend * (3 - 2 * innerBlend);
-            const outerFade = d > 118 ? Math.max(0.25, 1.0 - (d - 118) / 24.0) : 1.0;
+            const outerFade = d > 106 ? Math.max(0.0, 1.0 - (d - 106) / 28.0) : 1.0;
+            const smoothOuter = outerFade * outerFade * (3 - 2 * outerFade);
             const ringProfile = Math.sin(Math.min(1, (d - 15.5) / 108.0) * Math.PI * 0.85);
             const ridgeH = mRidge(vx, vz);
             const detail = Math.abs(mNoise(vx * 1.6, vz * 1.6)) * 1.9;
             const ang = Math.atan2(vz, vx);
             const peakMod = 0.78 + 0.32 * Math.sin(ang * 5.0 + 0.8) + 0.18 * Math.cos(ang * 9.0 - 0.4);
-            y = (ridgeH * 15.5 * peakMod + ringProfile * 7.2 + detail) * smoothInner * outerFade - 0.15 * smoothInner;
+            y = (ridgeH * 15.5 * peakMod + ringProfile * 7.2 + detail) * smoothInner * smoothOuter;
           }
           pos.setY(i, y);
-          const snowMix = Math.max(0, Math.min(1, (y - 7.4 + mNoise(vx * 0.8, vz * 0.8) * 2.2) / 5.4));
           const rockVar = 0.85 + 0.30 * Math.max(0, mNoise(vx * 0.45, vz * 0.45));
-          vCols[i * 3] = (0.048 + snowMix * 0.23) * rockVar;
-          vCols[i * 3 + 1] = (0.060 + snowMix * 0.26) * rockVar;
-          vCols[i * 3 + 2] = (0.088 + snowMix * 0.31) * rockVar;
+          if (loc.id === 'atacama') {
+            y *= 0.62;
+            pos.setY(i, y);
+            const sandMix = Math.max(0, Math.min(1, 0.5 + mNoise(vx * 0.6, vz * 0.6) * 0.5));
+            vCols[i * 3] = (0.14 + sandMix * 0.10) * rockVar;
+            vCols[i * 3 + 1] = (0.075 + sandMix * 0.05) * rockVar;
+            vCols[i * 3 + 2] = (0.048 + sandMix * 0.03) * rockVar;
+          } else if (loc.id === 'arctic') {
+            y *= 0.48;
+            pos.setY(i, y);
+            const iceMix = Math.max(0, Math.min(1, 0.55 + mNoise(vx * 0.7, vz * 0.7) * 0.45));
+            vCols[i * 3] = (0.16 + iceMix * 0.16) * rockVar;
+            vCols[i * 3 + 1] = (0.21 + iceMix * 0.18) * rockVar;
+            vCols[i * 3 + 2] = (0.28 + iceMix * 0.22) * rockVar;
+          } else {
+            const snowMix = Math.max(0, Math.min(1, (y - 7.4 + mNoise(vx * 0.8, vz * 0.8) * 2.2) / 5.4));
+            vCols[i * 3] = (0.048 + snowMix * 0.23) * rockVar;
+            vCols[i * 3 + 1] = (0.060 + snowMix * 0.26) * rockVar;
+            vCols[i * 3 + 2] = (0.088 + snowMix * 0.31) * rockVar;
+          }
         } else if (d > 4.2) {
           const blend = Math.min(1, (d - 4.2) / 14);
           const hill = (Math.sin(vx * 0.14) * Math.cos(vz * 0.14) + Math.sin(vx * 0.07 + vz * 0.09)) * 0.75;
@@ -1687,7 +1883,7 @@
       }
       terrainGeo.computeVertexNormals();
       let terrainMat;
-      if (loc.id === 'mountain') {
+      if (isHighland) {
         terrainGeo.setAttribute('color', new THREE.BufferAttribute(vCols, 3));
         if (!window._mtnRockTex) {
           const rc = document.createElement('canvas'); rc.width = 512; rc.height = 512;
@@ -1710,8 +1906,7 @@
           bumpMap: window._mtnRockTex,
           bumpScale: 0.32,
           roughness: 0.94,
-          metalness: 0.03,
-          flatShading: true
+          metalness: 0.03
         });
       } else {
         terrainMat = new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.96, metalness: 0.0 });
@@ -1733,7 +1928,7 @@
         }
         const woodTex = new THREE.CanvasTexture(woodC);
         const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 4.0), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88 }));
-        deck.position.set(0.15, -1.61, -1.45);
+        deck.position.set(0.15, -1.56, -1.45);
         groundGroup.add(deck);
 
         // Low pine silhouette trees & bushes around perimeter
@@ -1748,9 +1943,10 @@
           const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.2 * hScale, 6), trunkMat);
           trunk.position.y = 0.6 * hScale;
           tree.add(trunk);
-          for (let tier = 0; tier < 3; tier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.25 - tier * 0.3) * hScale, (2.1 - tier * 0.3) * hScale, 7), treeMat);
-            cone.position.y = (1.4 + tier * 1.1) * hScale;
+          for (let tier = 0; tier < 5; tier++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.35 - tier * 0.23) * hScale, (1.45 - tier * 0.14) * hScale, 9), treeMat);
+            cone.position.y = (1.1 + tier * 0.72) * hScale;
+            cone.rotation.y = tier * 0.55;
             tree.add(cone);
           }
           tree.position.set(tx, -1.65, tz);
@@ -1779,19 +1975,33 @@
           const tx = Math.sin(ang) * dist, tz = -Math.cos(ang) * dist;
           if (Math.abs(tx + 7.5) < 4 && Math.abs(tz + 11) < 4) continue;
           const tree = new THREE.Group();
-          for (let tier = 0; tier < 3; tier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95 - tier * 0.22, 1.9 - tier * 0.25, 7), alpinePineMat);
-            cone.position.y = 0.9 + tier * 0.95;
+          for (let tier = 0; tier < 5; tier++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.05 - tier * 0.18, 1.35 - tier * 0.12, 9), alpinePineMat);
+            cone.position.y = 0.7 + tier * 0.65;
+            cone.rotation.y = tier * 0.6;
             tree.add(cone);
           }
           tree.position.set(tx, -1.65, tz);
           groundGroup.add(tree);
         }
+        // 3D Alpine boulders around the plateau perimeter
+        const boulderMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.94 });
+        for (let b = 0; b < 14; b++) {
+          const ba = (b / 14) * Math.PI * 2 + 0.4;
+          const bd = 8.5 + (b % 3) * 3.8;
+          const bx = Math.sin(ba) * bd, bz = -Math.cos(ba) * bd;
+          if (Math.abs(bx + 7.5) < 4 && Math.abs(bz + 11) < 4) continue;
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + (b % 3) * 0.28, 0), boulderMat);
+          rock.position.set(bx, -1.52, bz);
+          rock.scale.set(1.2, 0.72, 1.0);
+          rock.rotation.set(b * 0.5, b * 0.9, 0);
+          groundGroup.add(rock);
+        }
 
         // Concrete observation pad under player's tripod with low safety bollards
         const padMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.90, metalness: 0.1 });
         const obsPad = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.95, 0.12, 16), padMat);
-        obsPad.position.set(0.15, -1.61, -1.45);
+        obsPad.position.set(0.15, -1.56, -1.45);
         groundGroup.add(obsPad);
         for (let b = 0; b < 6; b++) {
           const ba = (b / 6) * Math.PI * 2 + 0.3;
@@ -1802,41 +2012,84 @@
           groundGroup.add(bollard, bLed);
         }
 
-        // Detailed Mountain Observatory building (ribbed base, rotating dome, slit shutters, interior scope barrel, weather mast)
+        // Detailed Mountain Observatory building (ribbed concrete base, rotating rail collar, paneled aluminum dome, arch slit ribs & shutter, interior scope)
+        if (!window._obsDomeTex) {
+          const dc = document.createElement('canvas'); dc.width = 512; dc.height = 256;
+          const dg = dc.getContext('2d');
+          dg.fillStyle = '#cbd5e1'; dg.fillRect(0, 0, 512, 256);
+          dg.strokeStyle = 'rgba(30,41,59,0.34)'; dg.lineWidth = 2;
+          for (let x = 0; x <= 512; x += 32) { dg.beginPath(); dg.moveTo(x, 0); dg.lineTo(x, 256); dg.stroke(); }
+          for (let y = 0; y <= 256; y += 32) { dg.beginPath(); dg.moveTo(0, y); dg.lineTo(512, y); dg.stroke(); }
+          dg.fillStyle = 'rgba(15,23,42,0.22)';
+          for (let x = 4; x < 512; x += 32) {
+            for (let y = 4; y < 256; y += 32) { dg.fillRect(x, y, 2, 2); dg.fillRect(x + 22, y, 2, 2); }
+          }
+          const dt = new THREE.CanvasTexture(dc);
+          dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
+          window._obsDomeTex = dt;
+        }
         const obsBase = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.55, 2.75, 2.3, 24),
-          new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.85 })
+          new THREE.CylinderGeometry(2.55, 2.75, 2.3, 28),
+          new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.88 })
         );
         obsBase.position.set(-7.5, -0.55, -11.0);
+        for (let p = 0; p < 12; p++) {
+          const pa = (p / 12) * Math.PI * 2;
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.28, 0.16), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78 }));
+          pil.position.set(-7.5 + Math.sin(pa) * 2.60, -0.55, -11.0 + Math.cos(pa) * 2.60);
+          pil.rotation.y = pa;
+          groundGroup.add(pil);
+        }
+        const obsPlinth = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 2.95, 0.24, 28), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.92 }));
+        obsPlinth.position.set(-7.5, -1.56, -11.0);
+        const obsDoor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.42, 0.12), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.6 }));
+        obsDoor.position.set(-5.65, -0.92, -9.25);
+        obsDoor.rotation.y = Math.PI * 0.25;
+        const obsDoorLed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        obsDoorLed.position.set(-5.58, -0.14, -9.18);
+        groundGroup.add(obsPlinth, obsDoor);
+
         const obsCollar = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.65, 2.65, 0.18, 24),
-          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6, metalness: 0.4 })
+          new THREE.CylinderGeometry(2.68, 2.68, 0.22, 32),
+          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.65 })
         );
         obsCollar.position.set(-7.5, 0.56, -11.0);
+        for (let r = 0; r < 16; r++) {
+          const ra = (r / 16) * Math.PI * 2;
+          const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.10, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
+          roller.rotation.z = Math.PI / 2;
+          roller.rotation.y = ra;
+          roller.position.set(-7.5 + Math.sin(ra) * 2.68, 0.56, -11.0 + Math.cos(ra) * 2.68);
+          groundGroup.add(roller);
+        }
         const obsDome = new THREE.Mesh(
-          new THREE.SphereGeometry(2.55, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
-          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.38, metalness: 0.45 })
+          new THREE.SphereGeometry(2.55, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.5),
+          new THREE.MeshStandardMaterial({ map: window._obsDomeTex, bumpMap: window._obsDomeTex, bumpScale: 0.015, color: 0xdbeafe, roughness: 0.44, metalness: 0.58 })
         );
-        obsDome.position.set(-7.5, 0.60, -11.0);
+        obsDome.position.set(-7.5, 0.62, -11.0);
         const obsSlit = new THREE.Mesh(
-          new THREE.BoxGeometry(0.54, 1.9, 1.25),
-          new THREE.MeshBasicMaterial({ color: 0x020617 })
+          new THREE.SphereGeometry(2.57, 14, 18, 1.20, 0.38, 0.12, 1.32),
+          new THREE.MeshBasicMaterial({ color: 0x020617, side: THREE.DoubleSide })
         );
-        obsSlit.position.set(-6.9, 1.75, -9.4);
-        obsSlit.rotation.x = -0.35;
-        obsSlit.rotation.y = 0.35;
+        obsSlit.position.set(-7.5, 0.62, -11.0);
+        [-0.20, 0.20].forEach(dAng => {
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(2.58, 0.045, 8, 28, Math.PI * 0.45), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.78 }));
+          arch.position.set(-7.5, 0.62, -11.0);
+          arch.rotation.y = -0.18 + dAng;
+          groundGroup.add(arch);
+        });
         const obsScope = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.22, 0.24, 1.8, 12),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.6 })
+          new THREE.CylinderGeometry(0.20, 0.22, 1.48, 16),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.38, metalness: 0.68 })
         );
-        obsScope.position.set(-6.75, 2.05, -9.05);
-        obsScope.rotation.x = 0.82;
-        obsScope.rotation.z = -0.32;
-        const obsDoorLed = new THREE.Mesh(
-          new THREE.SphereGeometry(0.08, 8, 8),
-          new THREE.MeshBasicMaterial({ color: 0xef4444 })
-        );
-        obsDoorLed.position.set(-5.5, -0.35, -9.2);
+        obsScope.position.set(-7.05, 1.90, -9.65);
+        obsScope.rotation.x = 0.85;
+        obsScope.rotation.z = -0.25;
+        const obsScopeRing = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.018, 8, 20), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8 }));
+        obsScopeRing.position.set(-6.85, 2.38, -9.15);
+        obsScopeRing.rotation.x = 0.85;
+        obsScopeRing.rotation.z = -0.25;
+        groundGroup.add(obsScopeRing);
         const metMast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 }));
         metMast.position.set(-3.8, 0.45, -12.5);
         const metBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
@@ -1846,7 +2099,56 @@
         const padRail = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.022, 6, 16), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 }));
         padRail.rotation.x = Math.PI / 2;
         padRail.position.set(0.15, -1.16, -1.45);
-        groundGroup.add(obsBase, obsCollar, obsDome, obsSlit, obsScope, obsDoorLed, metMast, metBeacon, obsIntLight, padRail);
+        const obsWin = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.08), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+        obsWin.position.set(-5.05, -0.35, -10.8);
+        obsWin.rotation.y = Math.PI * 0.42;
+        groundGroup.add(obsBase, obsCollar, obsDome, obsSlit, obsScope, obsDoorLed, obsWin, metMast, metBeacon, obsIntLight, padRail);
+      } else if (loc.id === 'atacama') {
+        // Atacama Desert ALMA Plateau: red-ochre rocks + 3 giant ALMA radio telescope dishes on the horizon
+        const desertRockMat = new THREE.MeshStandardMaterial({ color: 0x452216, roughness: 0.95 });
+        for (let r = 0; r < 22; r++) {
+          const ra = (r / 22) * Math.PI * 2;
+          const rd = 6.5 + (r % 5) * 4.2;
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 + (r % 3) * 0.25, 0), desertRockMat);
+          rock.position.set(Math.sin(ra) * rd, -1.52, -Math.cos(ra) * rd);
+          rock.scale.set(1.3, 0.65, 1.1);
+          rock.rotation.y = r * 1.1;
+          groundGroup.add(rock);
+        }
+        const almaWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38, metalness: 0.35, side: THREE.DoubleSide });
+        const almaSteel = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.7 });
+        [[-14, -22, 0.4], [12, -26, -0.3], [24, -15, -0.7]].forEach(([ax, az, rotY]) => {
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 2.2, 12), almaSteel);
+          ped.position.set(ax, -0.55, az);
+          const dish = new THREE.Mesh(new THREE.SphereGeometry(2.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.38), almaWhite);
+          dish.position.set(ax, 1.35, az);
+          dish.rotation.x = Math.PI * 0.72;
+          dish.rotation.z = rotY;
+          const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+          beacon.position.set(ax, 2.6, az);
+          groundGroup.add(ped, dish, beacon);
+        });
+      } else if (loc.id === 'arctic') {
+        // Arctic Polar Station: icebergs, snowdrifts, elevated station cabin with warm amber windows, and faint horizon aurora curtain
+        const iceMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.22, metalness: 0.15, transparent: true, opacity: 0.82 });
+        for (let i = 0; i < 16; i++) {
+          const ia = (i / 16) * Math.PI * 2 + 0.15;
+          const idist = 11 + (i % 4) * 5.5;
+          const berg = new THREE.Mesh(new THREE.ConeGeometry(1.1 + (i % 3) * 0.5, 2.4 + (i % 3) * 1.1, 5), iceMat);
+          berg.position.set(Math.sin(ia) * idist, -0.65, -Math.cos(ia) * idist);
+          berg.rotation.y = i * 0.7;
+          groundGroup.add(berg);
+        }
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.65, 2.2), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
+        cabin.position.set(-8.5, -0.35, -12.0);
+        const cabinWin = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, 0.08), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        cabinWin.position.set(-8.5, -0.25, -10.88);
+        const cabinLight = new THREE.PointLight(0xf59e0b, 1.3, 9.0);
+        cabinLight.position.set(-8.5, -0.2, -10.2);
+        const auroraMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.14, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+        const auroraArc = new THREE.Mesh(new THREE.CylinderGeometry(85, 85, 22, 32, 1, true, -0.9, 1.8), auroraMat);
+        auroraArc.position.set(0, 16, 0);
+        groundGroup.add(cabin, cabinWin, cabinLight, auroraArc);
       }
     }
     buildEnvironment();

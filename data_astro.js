@@ -6,8 +6,8 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.44.4';
-    const LAST_UPDATED_AT = '14.12.2026 08:31';
+    const APP_VERSION = '5.46.38';
+    const LAST_UPDATED_AT = '16.12.2026 12:36';
     function safeJsonParse(raw, fallback) {
       if (!raw) return fallback;
       try {
@@ -345,16 +345,16 @@
         desc: { ru: 'Чистая оптика без светофильтра', ua: 'Чиста оптика без світлофільтра', en: 'Pure unfiltered optics' } },
       { id: 'moon_nd', icon: 'moon', cost: 650, tint: 'rgba(148, 163, 184, 0.14)', contrast: 1.16,
         label: { ru: 'Лунный ND 25%', ua: 'Місячний ND 25%', en: 'Moon ND 25%' },
-        desc: { ru: 'Убирает засвет Луны, +25% ✨ за Луну и кратеры', ua: 'Прибирає засвіт Місяця, +25% ✨ за Місяць', en: 'Cuts lunar glare, +25% ✨ for Moon shots' } },
+        desc: { ru: 'Срезает блик полной Луны и проявляет рельеф кратеров (+25% ✨ за Луну)', ua: 'Зрізає відблиск повного Місяця та проявляє рельєф кратерів (+25% ✨)', en: 'Cuts full-Moon glare & sharpens crater relief (+25% ✨)' } },
       { id: 'uhc', icon: 'nebula', cost: 2400, tint: 'rgba(20, 184, 166, 0.11)', contrast: 1.12,
         label: { ru: 'UHC-E Туманный', ua: 'UHC-E Туманний', en: 'UHC-E Nebula' },
-        desc: { ru: 'Проявляет туманности и галактики, +35% ✨ за DSO', ua: 'Проявляє туманності й галактики, +35% ✨ за DSO', en: 'Boosts nebulae & galaxies, +35% ✨ for DSO' } },
+        desc: { ru: 'Глушит городскую засветку неба в окуляре и вытягивает DSO (+35% ✨)', ua: 'Глушить міську засвітку неба в окулярі та витягує DSO (+35% ✨)', en: 'Suppresses skyglow in eyepiece & boosts DSO contrast (+35% ✨)' } },
       { id: 'halpha', icon: 'halpha', cost: 4200, tint: 'rgba(225, 29, 72, 0.15)', contrast: 1.22,
         label: { ru: 'H-Alpha 7nm', ua: 'H-Alpha 7nm', en: 'H-Alpha 7nm' },
-        desc: { ru: 'Научный водородный фильтр, +50% ✨ за туманности и галактики', ua: 'Науковий водневий фільтр, +50% ✨ за туманності й галактики', en: 'Deep hydrogen filter, +50% ✨ for nebulae & galaxies' } },
-      { id: 'solar', icon: 'sun', cost: 3200, tint: 'rgba(245, 158, 11, 0.17)', contrast: 1.15,
+        desc: { ru: 'Узкополосный 7nm: глубоко темнит небо, приглушает звёзды и зажигает газ H-α (+50% ✨)', ua: 'Вузькосмуговий 7nm: глибоко темнить небо, приглушує зорі та запалює газ H-α (+50% ✨)', en: 'Narrowband 7nm: darkens sky, dims field stars & boosts H-α gas (+50% ✨)' } },
+      { id: 'solar', icon: 'sun', cost: 3200, tint: 'rgba(245, 158, 11, 0.05)', contrast: 1.15,
         label: { ru: 'Солнечный ND5', ua: 'Сонячний ND5', en: 'Solar Baader ND5' },
-        desc: { ru: 'Безопасный фильтр для Солнца и затмений (+45% ✨)', ua: 'Безпечний фільтр для Сонця та затемнень (+45% ✨)', en: 'Safe solar filter for Sun & eclipses (+45% ✨)' } }
+        desc: { ru: 'Обязателен для Солнца: убирает слепящий пересвет и открывает съёмку (+45% ✨). Ночью темнит кадр', ua: 'Обов’язковий для Сонця: прибирає сліпучий пересвіт і відкриває зйомку (+45% ✨)', en: 'Required for Sun: blocks blinding glare & unlocks solar capture (+45% ✨)' } }
     ];
 
     const LOCATIONS = [
@@ -367,6 +367,12 @@
       { id: 'mountain', cost: 3200, bonus: 1.25, skyTint: 0x010308, fogDensity: 0.006,
         name: { ru: 'Горная обсерватория', ua: 'Гірська обсерваторія', en: 'Mountain Observatory' },
         desc: { ru: 'Альпийское плато, чистейший Млечный Путь и +25% ✨', ua: 'Альпійське плато, чистий Чумацький Шлях і +25% ✨', en: 'Alpine Bortle-1 sky with +25% ✨ bonus' } },
+      { id: 'atacama', cost: 6800, bonus: 1.40, skyTint: 0x050304, fogDensity: 0.0035, adminOnly: true,
+        name: { ru: 'Пустыня Атакама (ALMA)', ua: 'Пустеля Атакама (ALMA)', en: 'Atacama Desert (ALMA)' },
+        desc: { ru: 'Плато Чили на высоте 5000 м, радиотелескопы ALMA, сухой воздух и +40% ✨', ua: 'Плато Чилі (5000 м), радіотелескопи ALMA і +40% ✨', en: 'Chilean Andes 5000m plateau, ALMA dishes & +40% ✨' } },
+      { id: 'arctic', cost: 9200, bonus: 1.48, skyTint: 0x020814, fogDensity: 0.0045, adminOnly: true,
+        name: { ru: 'Арктическая станция', ua: 'Арктична станція', en: 'Arctic Station' },
+        desc: { ru: 'Полярное ледяное плато, сияние на горизонте, кристальный воздух и +48% ✨', ua: 'Полярне льодове плато, сяйво на горизонті і +48% ✨', en: 'Polar ice plateau, aurora glow & +48% ✨' } },
       { id: 'orbit', cost: 12000, bonus: 1.60, skyTint: 0x000105, fogDensity: 0.0,
         name: { ru: 'Орбита «Джеймс Уэбб»', ua: 'Орбіта «Джеймс Вебб»', en: 'JWST Orbit' },
         desc: { ru: 'Точка Лагранжа L2 (1.5 млн км от Земли), без атмосферы и +60% ✨', ua: 'Точка Лагранжа L2 (1.5 млн км від Землі), без атмосфери і +60% ✨', en: 'Sun–Earth L2 point (1.5M km away), zero atmosphere & +60% ✨' } }
@@ -546,7 +552,11 @@
     })();
     let ownedLocations = safeJsonParse(localStorage.getItem('ss_locs'), ["meadow"]);
     let equippedLocation = localStorage.getItem('ss_eq_loc') || 'meadow';
-    function getLocation() { return LOCATIONS.find(l => l.id === equippedLocation) || LOCATIONS[0]; }
+    function getLocation() {
+      const loc = LOCATIONS.find(l => l.id === equippedLocation);
+      if (loc && (!loc.adminOnly || (typeof isOwnerAdmin === 'function' && isOwnerAdmin()))) return loc;
+      return LOCATIONS[0];
+    }
     let equippedScope = localStorage.getItem('ss_eq_scope') || 'binoc';
     let ownedOptics = safeJsonParse(localStorage.getItem('ss_optics'), ["ep25"]);
     let equippedEp = localStorage.getItem('ss_eq_ep') || 'ep25';
@@ -691,8 +701,10 @@ function isEafActive() { return ownedOptics.includes('autofocus') && eafEnabled;
     let moonPhaseMode = localStorage.getItem('ss_phase_mode') || 'real'; // 'real' | 'manual'
     let manualMoonDay = parseFloat(localStorage.getItem('ss_phase_day') || '7.4');
     if (isNaN(manualMoonDay)) manualMoonDay = 7.4;
+    let moonDistanceMode = localStorage.getItem('ss_moon_dist') || 'real'; // 'real' | 'super' | 'micro'
 
     const SYNODIC_MONTH = 29.53058867;
+    const ANOMALISTIC_MONTH = 27.55454988;
     function getMoonPhaseData() {
       let ageDays;
       if (moonPhaseMode === 'real') {
@@ -713,7 +725,29 @@ function isEafActive() { return ownedOptics.includes('autofocus') && eafEnabled;
       else if (ageDays < 21.1) phaseName = currentLang === 'en' ? 'Waning Gibbous' : currentLang === 'ua' ? 'Спадаючий Місяць' : 'Убывающая Луна';
       else if (ageDays < 23.1) phaseName = currentLang === 'en' ? 'Last Quarter' : currentLang === 'ua' ? 'Остання чверть' : 'Последняя четверть';
       else phaseName = currentLang === 'en' ? 'Waning Crescent' : currentLang === 'ua' ? 'Старіючий серп' : 'Стареющий серп';
-      return { ageDays, angle, illum, phaseName };
+      let distKm;
+      if (moonDistanceMode === 'super') {
+        distKm = 356500;
+      } else if (moonDistanceMode === 'micro') {
+        distKm = 406700;
+      } else {
+        const refPerigeeMs = Date.UTC(2024, 9, 17, 0, 51, 0);
+        const anomDays = (((Date.now() - refPerigeeMs) / 86400000) % ANOMALISTIC_MONTH + ANOMALISTIC_MONTH) % ANOMALISTIC_MONTH;
+        const anomAngle = (anomDays / ANOMALISTIC_MONTH) * Math.PI * 2;
+        distKm = Math.round(384400 - 21100 * Math.cos(anomAngle));
+      }
+      const scaleFactor = Math.pow(384400 / distKm, 1.35);
+      let sizeTag = '';
+      if (distKm <= 368000) {
+        sizeTag = illum >= 92
+          ? (currentLang === 'en' ? 'Supermoon' : currentLang === 'ua' ? 'Супермісяць' : 'Суперлуние')
+          : (currentLang === 'en' ? 'Perigee' : currentLang === 'ua' ? 'Перигей' : 'Перигей');
+      } else if (distKm >= 399000) {
+        sizeTag = illum >= 92
+          ? (currentLang === 'en' ? 'Micromoon' : currentLang === 'ua' ? 'Мікромісяць' : 'Микролуние')
+          : (currentLang === 'en' ? 'Apogee' : currentLang === 'ua' ? 'Апогей' : 'Апогей');
+      }
+      return { ageDays, angle, illum, phaseName, distKm, scaleFactor, sizeTag };
     }
 
     const PLANET_ORBITS = {
@@ -1358,7 +1392,7 @@ function isEafActive() { return ownedOptics.includes('autofocus') && eafEnabled;
     function getMaxUsefulMag(sc = getScope(), locId = equippedLocation) {
       if (sc.adminOnly) return 1000000;
       const baseMult = sc.tier <= 1 ? 1.5 : sc.tier === 2 ? 1.8 : 2.0;
-      const locMult = locId === 'orbit' ? 1.35 : locId === 'mountain' ? 1.1 : locId === 'balcony' ? 0.85 : 1.0;
+      const locMult = locId === 'orbit' ? 1.35 : (locId === 'arctic' || locId === 'atacama') ? 1.22 : locId === 'mountain' ? 1.1 : locId === 'balcony' ? 0.85 : 1.0;
       return Math.round(sc.aperture * baseMult * locMult);
     }
     function getMagnification() {

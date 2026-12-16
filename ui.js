@@ -14,7 +14,7 @@
         camera.position.set(0, 0, 0);
       }
       if (scopeRig) {
-        scopeRig.visible = nakedEyeMode || !!window._3dSwapViewing;
+        scopeRig.visible = (getLocation().id !== 'orbit') && (nakedEyeMode || !!window._3dSwapViewing);
       }
       const targetFov = (nakedEyeMode && laptopViewMode)
         ? 42
@@ -33,11 +33,40 @@
         const isClus = oRef && oRef.isCluster;
         const glintSp = grp.userData && grp.userData.glintSprite;
         if (oRef && oRef.id === 'moon') {
-          grp.scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
+          grp.scale.setScalar((nakedEyeMode ? 2.5 : 1.0) * (typeof getMoonPhaseData === 'function' ? getMoonPhaseData().scaleFactor : 1.0));
         }
-        if (isDso) {
+        if (isDso && !oRef.isBlackHole) {
+          const curF = (typeof getFilter === 'function') ? getFilter() : { id: 'none' };
+          const hasCmos = !!(typeof videoCamActive !== 'undefined' && (videoCamActive || laptopViewMode));
+          const locId = (typeof getLocation === 'function') ? getLocation().id : 'meadow';
+          let dsoVis = 1.0;
+          if (!nakedEyeMode) {
+            if (oRef.isNebula) {
+              const isBrightNeb = oRef.id === 'orion' || oRef.id === 'lagoon' || oRef.id === 'carina';
+              const filterGain = curF.id === 'halpha' ? 1.55 : curF.id === 'uhc' ? 1.32 : curF.id === 'solar' ? 0.08 : (isBrightNeb ? 0.62 : 0.28);
+              const cmosGain = hasCmos ? 1.42 : 0.78;
+              const locGain = locId === 'orbit' ? 1.35 : (locId === 'mountain' || locId === 'atacama' || locId === 'arctic') ? 1.15 : locId === 'balcony' ? 0.65 : 0.90;
+              const zoomFactor = mag < 22 ? 0.45 : mag < 42 ? (0.45 + (mag - 22) / 20 * 0.45) : mag > 220 ? Math.max(0.45, 1.0 - (mag - 220) / 300) : 1.0;
+              dsoVis = Math.max(0.08, Math.min(1.18, filterGain * cmosGain * locGain * zoomFactor));
+            } else if (oRef.isGalaxy) {
+              const filterGain = curF.id === 'uhc' ? 1.15 : curF.id === 'halpha' ? 0.65 : curF.id === 'solar' ? 0.08 : 0.82;
+              const cmosGain = hasCmos ? 1.25 : 0.85;
+              const zoomFactor = mag < 20 ? 0.55 : 1.0;
+              dsoVis = Math.max(0.10, Math.min(1.15, filterGain * cmosGain * zoomFactor));
+            }
+          }
           grp.children.forEach(ch => {
-            if (ch !== glintSp) ch.visible = !nakedEyeMode;
+            if (ch !== glintSp) {
+              ch.visible = !nakedEyeMode;
+              if (!nakedEyeMode && ch.material) {
+                if (ch.material.uniforms && ch.material.uniforms.uVisScale) {
+                  ch.material.uniforms.uVisScale.value = dsoVis;
+                } else if (typeof ch.material.opacity === 'number') {
+                  if (ch.userData._baseOp === undefined) ch.userData._baseOp = ch.material.opacity;
+                  ch.material.opacity = Math.min(1.0, ch.userData._baseOp * dsoVis);
+                }
+              }
+            }
           });
         } else if (isClus) {
           let sisterIdx = 0;
@@ -154,10 +183,58 @@
         imgBrightness = Math.max(isObs ? 0.68 : 0.42, 1 - (overRatio - 1) * (isObs ? 0.06 : 0.22));
       }
       const curFilter = (typeof getFilter === 'function') ? getFilter() : { id: 'none', tint: 'transparent', contrast: 1.0 };
+      let filterContrast = curFilter.contrast || 1.0;
+      let filterSat = 1.0;
+      if (!nakedEyeMode) {
+        const isDsoTarget = !!(obj && (obj.isNebula || obj.isGalaxy || obj.isCluster));
+        if (obj && obj.id === 'sun') {
+          if (curFilter.id !== 'solar') {
+            imgBrightness *= 2.35;
+            filterContrast = 0.72;
+          } else {
+            imgBrightness *= 1.12;
+            filterContrast = 1.18;
+            filterSat = 1.12;
+          }
+        } else if (curFilter.id === 'solar') {
+          imgBrightness *= 0.14;
+        } else if (obj && obj.id === 'moon') {
+          const mpF = (typeof getMoonPhaseData === 'function') ? getMoonPhaseData() : { illum: 50 };
+          if (curFilter.id === 'moon_nd') {
+            imgBrightness *= 0.92;
+            filterContrast = 1.24;
+          } else if (mpF.illum >= 65) {
+            imgBrightness *= 1.20;
+            filterContrast = 0.95;
+          }
+        } else if (curFilter.id === 'moon_nd') {
+          imgBrightness *= 0.84;
+        } else if (curFilter.id === 'uhc' && isDsoTarget) {
+          imgBrightness *= 1.18;
+          filterContrast = 1.20;
+          filterSat = 1.20;
+        } else if (curFilter.id === 'halpha') {
+          filterSat = 1.42;
+          if (isDsoTarget) {
+            imgBrightness *= 1.24;
+            filterContrast = 1.34;
+          }
+        } else if (curFilter.id === 'none' && obj && obj.isNebula && !(typeof videoCamActive !== 'undefined' && (videoCamActive || laptopViewMode))) {
+          filterSat = 0.52;
+          filterContrast = 0.88;
+        }
+        // Atmospheric extinction near very low horizon (keep 100%-focused planets razor sharp above 8°)
+        if (typeof getLocation === 'function' && getLocation().id !== 'orbit' && camAlt < 12) {
+          const lowT = Math.max(0, (12 - Math.max(2, camAlt)) / 10);
+          imgBrightness *= Math.max(0.82, 1.0 - lowT * 0.18);
+          if (camAlt < 7) blurPx += Math.min(0.55, (7 - Math.max(2, camAlt)) * 0.11);
+        }
+      }
       const fParts = [];
       if (!nakedEyeMode && blurPx > 0.05) fParts.push(`blur(${blurPx.toFixed(1)}px)`);
-      if (!nakedEyeMode && imgBrightness < 0.98) fParts.push(`brightness(${imgBrightness.toFixed(2)})`);
-      if (!nakedEyeMode && curFilter.contrast && curFilter.contrast !== 1.0) fParts.push(`contrast(${curFilter.contrast.toFixed(2)})`);
+      if (!nakedEyeMode && Math.abs(imgBrightness - 1.0) > 0.02) fParts.push(`brightness(${imgBrightness.toFixed(2)})`);
+      if (!nakedEyeMode && Math.abs(filterContrast - 1.0) > 0.01) fParts.push(`contrast(${filterContrast.toFixed(2)})`);
+      if (!nakedEyeMode && Math.abs(filterSat - 1.0) > 0.01) fParts.push(`saturate(${filterSat.toFixed(2)})`);
       if (!nakedEyeMode && typeof dewLevel === 'number' && dewLevel > 0.05) fParts.push(`blur(${(dewLevel * 3.2).toFixed(1)}px)`);
       const dewEl = document.getElementById('dewOverlay');
       if (dewEl) {
@@ -313,15 +390,16 @@
       const compEl = document.getElementById('compassText');
       if (compEl) {
         const azW = wrapAz(camAz);
+        const az360 = ((azW % 360) + 360) % 360;
         const dirs = currentLang === 'en'
           ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
           : ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
-        const dirTxt = dirs[Math.round(azW / 45) % 8];
-        const bCls = equippedLocation === 'orbit' ? 'B0 (L2)' : equippedLocation === 'mountain' ? 'B1' : equippedLocation === 'balcony' ? 'B7' : 'B4';
-        const baseSee = equippedLocation === 'orbit' ? 10 : equippedLocation === 'mountain' ? 9 : equippedLocation === 'balcony' ? 6 : 7;
+        const dirTxt = dirs[Math.round(az360 / 45) % 8];
+        const bCls = equippedLocation === 'orbit' ? 'B0 (L2)' : (equippedLocation === 'mountain' || equippedLocation === 'atacama' || equippedLocation === 'arctic') ? 'B1' : equippedLocation === 'balcony' ? 'B7' : 'B4';
+        const baseSee = equippedLocation === 'orbit' ? 10 : (equippedLocation === 'mountain' || equippedLocation === 'atacama' || equippedLocation === 'arctic') ? 9 : equippedLocation === 'balcony' ? 6 : 7;
         const altBonus = camAlt > 45 ? 0 : -1;
         const seeVal = Math.max(4, Math.min(10, baseSee + altBonus));
-        compEl.innerHTML = `<span class="compass-dir">${dirTxt}</span> • ${azW.toFixed(0)}° / ${camAlt.toFixed(0)}° <span class="compass-bortle">${bCls}</span> <span class="compass-bortle" style="color:#7dd3fc;border-color:rgba(56,189,248,0.32);background:rgba(56,189,248,0.12);">S:${seeVal}/10</span>`;
+        compEl.innerHTML = `<span class="compass-dir">${dirTxt}</span> • ${az360.toFixed(0)}° / ${camAlt.toFixed(0)}° <span class="compass-bortle">${bCls}</span> <span class="compass-bortle" style="color:#7dd3fc;border-color:rgba(56,189,248,0.32);background:rgba(56,189,248,0.12);">S:${seeVal}/10</span>`;
       }
       const tmDot = document.getElementById('timeMiniDot');
       if (tmDot && typeof getCurrentSkyTimeHours === 'function') {
@@ -336,7 +414,7 @@
       }
       if (nakedEyeMode) {
         document.getElementById('hudCoords').innerHTML = formatAsIcons(`<strong style="color:#7dd3fc;">👁️ ${currentLang === 'en' ? 'Night Sky' : currentLang === 'ua' ? 'Нічне небо' : 'Ночное небо'}</strong><br>${currentLang === 'en' ? 'Naked eye • 1x' : currentLang === 'ua' ? 'Неозброєним оком • 1x' : 'Без телескопа • 1x'}`);
-        document.getElementById('hudOptics').innerHTML = `Az:${wrapAz(camAz).toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}°`;
+        document.getElementById('hudOptics').innerHTML = `Az:${(((wrapAz(camAz) % 360) + 360) % 360).toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}°`;
       } else {
         const exitPupil = (sc.aperture / Math.max(1, mag)).toFixed(mag > sc.aperture * 2 ? 2 : 1);
         const maxLbl = currentLang === 'en' ? 'max' : 'макс';
@@ -344,7 +422,7 @@
         const mmLbl = currentLang === 'en' ? 'mm' : 'мм';
         const epLbl = currentLang === 'en' ? 'EP' : 'Зр';
         document.getElementById('hudCoords').innerHTML = `<strong style="color:#7dd3fc;">${sc.name[currentLang]}</strong><br>D=${sc.aperture}${mmLbl} • ${mag}x${overWarn} • ${epLbl}:${exitPupil}${mmLbl}`;
-        document.getElementById('hudOptics').innerHTML = `Az:${wrapAz(camAz).toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}° • ${currentLang === 'en' ? 'Focus' : 'Фокус'}:${focusVal}%`;
+        document.getElementById('hudOptics').innerHTML = `Az:${(((wrapAz(camAz) % 360) + 360) % 360).toFixed(1)}° Alt:${camAlt.toFixed(1)}°<br>FOV: ${fov}° • ${currentLang === 'en' ? 'Focus' : 'Фокус'}:${focusVal}%`;
       }
 
       const capBtn = document.getElementById('capturePhotoBtn');
@@ -365,6 +443,20 @@
             : (currentLang === 'en' ? `🔒 ${obj.name[currentLang]} (requires Tier ${obj.reqTier} telescope)` : `🔒 ${obj.name[currentLang]} (нужен телескоп Tier ${obj.reqTier})`));
           capBtn.disabled = true;
           capBtn.innerHTML = formatAsIcons(currentLang === 'en' ? '🔒 Weak telescope' : currentLang === 'ua' ? '🔒 Слабкий телескоп' : '🔒 Нужен мощнее телескоп');
+        } else if (obj.id === 'sun' && curFilter.id !== 'solar') {
+          banner.style.borderColor = 'rgba(239,68,68,0.75)';
+          banner.style.color = '#fca5a5';
+          banner.innerHTML = formatAsIcons(currentLang === 'en'
+            ? '☀️ DANGER: Attach Solar ND5 Filter!'
+            : currentLang === 'ua'
+            ? '☀️ НЕБЕЗПЕЧНО: Одягніть Сонячний фільтр ND5!'
+            : '☀️ ОПАСНО: Наденьте Солнечный фильтр ND5!');
+          capBtn.disabled = true;
+          capBtn.innerHTML = formatAsIcons(currentLang === 'en'
+            ? '☀️ Need ND5 Filter'
+            : currentLang === 'ua'
+            ? '☀️ Потрібен фільтр ND5'
+            : '☀️ Нужен фильтр ND5');
         } else if (isBlindHidden) {
           banner.style.borderColor = 'rgba(56,189,248,0.65)';
           banner.style.color = '#7dd3fc';
@@ -386,7 +478,7 @@
           const magTag = (typeof obj.mag === 'number') ? ` • ${obj.mag.toFixed(1)}m` : '';
           if (obj.id === 'moon') {
             const mp = getMoonPhaseData();
-            banner.innerHTML = formatAsIcons(`🌙 ${obj.name[currentLang]}${blindTag} • ${mp.phaseName} (${mp.illum}%) • ${q}% • ${atlasTag}`);
+            const mDistTag = mp.sizeTag ? ` • ${mp.sizeTag}` : ''; banner.innerHTML = formatAsIcons(`🌙 ${obj.name[currentLang]}${blindTag} • ${mp.phaseName} (${mp.illum}%)${mDistTag} • ${q}% • ${atlasTag}`);
           } else if (PLANET_ORBITS[obj.id]) {
             const pp = getRealPlanetPhaseData(obj.id);
             const phLbl = currentLang === 'en' ? 'Phase' : 'Фаза';
@@ -444,6 +536,187 @@
           rarePill._evObj = null;
         }
       }
+      if (typeof updateBeginnerGuide === 'function') updateBeginnerGuide();
+    }
+
+    let _guideSlewRaf = null;
+    function updateBeginnerGuide() {
+      const pill = document.getElementById('beginnerGuidePill');
+      if (!pill) return;
+      const done = localStorage.getItem('ss_onboarding_done') === '1';
+      const active = !done && (totalShotsEver === 0 || window._forceBeginnerGuide);
+      const mView = document.getElementById('miniViewModeBtn');
+      const vBtn = document.getElementById('toggleViewModeBtn');
+      const mCap = document.getElementById('miniCaptureBtn');
+      const capB = document.getElementById('capturePhotoBtn');
+      const fSl = document.getElementById('focusSlider');
+      [mView, vBtn, mCap, capB, fSl].forEach(el => { if (el) el.classList.remove('guide-pulse'); });
+
+      if (!active) {
+        pill.classList.remove('active');
+        return;
+      }
+      pill.classList.add('active');
+      const txtEl = document.getElementById('beginnerGuideText');
+      const aimBtn = document.getElementById('guideAimMoonBtn');
+      const helpBtn = document.getElementById('guideOpenHelpBtn');
+      const actRow = document.getElementById('beginnerGuideActions');
+      const obj = getCenteredObject();
+      if (obj && typeof window.ensurePlanetTextures === 'function') window.ensurePlanetTextures(obj.id);
+
+      if (helpBtn) helpBtn.textContent = currentLang === 'en' ? '📖 Guide' : currentLang === 'ua' ? '📖 Довідка' : '📖 Справка';
+
+      if (nakedEyeMode) {
+        if (actRow) actRow.style.display = 'flex';
+        if (obj) {
+          if (txtEl) txtEl.innerHTML = formatAsIcons(
+            currentLang === 'en'
+              ? `✅ <strong>Step 2/3:</strong> ${obj.name.en} is in sight! Tap <strong>🔭 Telescope</strong> below`
+              : currentLang === 'ua'
+              ? `✅ <strong>Крок 2/3:</strong> ${obj.name.ua} у прицілі! Натисни <strong>🔭 В телескоп</strong>`
+              : `✅ <strong>Шаг 2/3:</strong> ${obj.name.ru} в прицеле! Нажми <strong>🔭 В телескоп</strong>`
+          );
+          if (aimBtn) aimBtn.style.display = 'none';
+          if (mView) mView.classList.add('guide-pulse');
+          if (vBtn) vBtn.classList.add('guide-pulse');
+        } else {
+          if (txtEl) txtEl.innerHTML = formatAsIcons(
+            currentLang === 'en'
+              ? '👋 <strong>Step 1/3:</strong> Pan the sky or tap below to aim at the Moon'
+              : currentLang === 'ua'
+              ? '👋 <strong>Крок 1/3:</strong> Покрути небо або натисни кнопку, щоб знайти Місяць'
+              : '👋 <strong>Шаг 1/3:</strong> Покрути небо или нажми кнопку, чтобы найти Луну'
+          );
+          if (aimBtn) {
+            aimBtn.style.display = 'inline-flex';
+            aimBtn.textContent = currentLang === 'en' ? '🎯 Aim at Moon' : currentLang === 'ua' ? '🎯 Навести на Місяць' : '🎯 Навести на Луну';
+          }
+        }
+      } else {
+        if (actRow) actRow.style.display = obj ? 'none' : 'flex';
+        if (!obj) {
+          if (txtEl) txtEl.innerHTML = formatAsIcons(
+            currentLang === 'en'
+              ? '🎯 <strong>Step 1/3:</strong> Tap below to center the Moon in your telescope'
+              : currentLang === 'ua'
+              ? '🎯 <strong>Крок 1/3:</strong> Натисни кнопку нижче, щоб навести телескоп на Місяць'
+              : '🎯 <strong>Шаг 1/3:</strong> Нажми кнопку ниже, чтобы навести телескоп на Луну'
+          );
+          if (aimBtn) {
+            aimBtn.style.display = 'inline-flex';
+            aimBtn.textContent = currentLang === 'en' ? '🎯 Aim at Moon' : currentLang === 'ua' ? '🎯 Навести на Місяць' : '🎯 Навести на Луну';
+          }
+        } else {
+          const q = getFocusQuality(obj);
+          if (q < 75) {
+            if (txtEl) txtEl.innerHTML = formatAsIcons(
+              currentLang === 'en'
+                ? '🎯 <strong>Step 3/3:</strong> Adjust the <strong>Focus</strong> slider until sharp (80%+), then snap a photo!'
+                : currentLang === 'ua'
+                ? '🎯 <strong>Крок 3/3:</strong> Підкрути повзунок <strong>Фокус</strong> до чіткої картинки і тисни <strong>📸 Зняти</strong>!'
+                : '🎯 <strong>Шаг 3/3:</strong> Подкрути ползунок <strong>Фокус</strong> до чёткой картинки и жми <strong>📸 Снять</strong>!'
+            );
+            if (fSl) fSl.classList.add('guide-pulse');
+          } else {
+            if (txtEl) txtEl.innerHTML = formatAsIcons(
+              currentLang === 'en'
+                ? '📸 <strong>Step 3/3:</strong> Sharp focus! Tap <strong>📸 Capture</strong> to take your first shot!'
+                : currentLang === 'ua'
+                ? '📸 <strong>Крок 3/3:</strong> Картинка чітка! Тисни <strong>📸 Зняти</strong> для першого кадру!'
+                : '📸 <strong>Шаг 3/3:</strong> Картинка чёткая! Жми <strong>📸 Снять</strong> для первого кадра!'
+            );
+            if (mCap) mCap.classList.add('guide-pulse');
+            if (capB) capB.classList.add('guide-pulse');
+          }
+        }
+      }
+    }
+
+    function aimAtMoonForGuide() {
+      const moonObj = CELESTIAL_OBJECTS.find(o => o.id === 'moon');
+      if (!moonObj) return;
+      if (_guideSlewRaf) cancelAnimationFrame(_guideSlewRaf);
+
+      // If Moon is below horizon or it's bright daytime, jump to a good night hour with Moon >= 20°
+      let mc = getObjectCoords(moonObj);
+      if (getLocation().id !== 'orbit' && (mc.alt < 12 || getSolarState().alt > -2)) {
+        let bestH = 22.0, bestScore = -999;
+        for (let h = 0; h < 24; h += 0.5) {
+          skyTimeHours = h;
+          visualSkyTimeHours = h;
+          const sAlt = getSolarState().alt;
+          const mAlt = getObjectCoords(moonObj).alt;
+          const score = (sAlt < -6 ? 100 : sAlt < 0 ? 40 : -100) + (mAlt >= 18 && mAlt <= 65 ? mAlt : mAlt > 65 ? 65 - (mAlt - 65) * 0.5 : mAlt - 40);
+          if (score > bestScore) { bestScore = score; bestH = h; }
+        }
+        skyTimeHours = bestH;
+        visualSkyTimeHours = bestH;
+        SKY_EPOCH_MS = Date.now();
+        updateTimeUI();
+        updateTimeOfDayAtmosphere(true);
+        mc = getObjectCoords(moonObj);
+      }
+
+      const startCamAz = camAz, startCamAlt = camAlt;
+      const startScAz = scopeAz, startScAlt = scopeAlt;
+      const dCamAz = shortestAzDiff(mc.az, startCamAz);
+      const dCamAlt = mc.alt - startCamAlt;
+      const dScAz = shortestAzDiff(mc.az, startScAz);
+      const dScAlt = mc.alt - startScAlt;
+      const t0 = Date.now();
+      const dur = 850;
+      playMechClick(260, 0.05);
+
+      function animGuideAim() {
+        const t = Math.min(1, (Date.now() - t0) / dur);
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        camAz = startCamAz + dCamAz * ease;
+        camAlt = startCamAlt + dCamAlt * ease;
+        scopeAz = startScAz + dScAz * ease;
+        scopeAlt = startScAlt + dScAlt * ease;
+        if (t < 1) {
+          _guideSlewRaf = requestAnimationFrame(animGuideAim);
+        } else {
+          _guideSlewRaf = null;
+          camAz = mc.az; camAlt = mc.alt;
+          scopeAz = mc.az; scopeAlt = mc.alt;
+          updateScopeHUD();
+          triggerHaptic('success');
+        }
+      }
+      _guideSlewRaf = requestAnimationFrame(animGuideAim);
+    }
+
+    function openGuideModal() {
+      const m = document.getElementById('guideModal');
+      if (!m) return;
+      const titleEl = document.getElementById('guideModalTitle');
+      const bodyEl = document.getElementById('guideModalBody');
+      const startBtn = document.getElementById('guideStartTutorialBtn');
+      if (titleEl) titleEl.textContent = currentLang === 'en' ? '📖 How to Play AgentScope 3D' : currentLang === 'ua' ? '📖 Як грати в AgentScope 3D' : '📖 Как играть в AgentScope 3D';
+      if (startBtn) startBtn.textContent = currentLang === 'en' ? '🎯 Aim at Moon & Start Tutorial' : currentLang === 'ua' ? '🎯 Навести на Місяць і показати' : '🎯 Навести на Луну и показать';
+      if (bodyEl) {
+        const cards = currentLang === 'en' ? [
+          ['👁️ 1. Find a target in the sky (1×)', 'Drag the sky to look around. Follow the green Moon hint or tap <strong>GoTo</strong> to auto-slew. Tap <strong>🕒 Time ▾</strong> anytime to switch between night, sunset, and day.'],
+          ['🔭 2. Look through the eyepiece', 'Tap <strong>🔭 Telescope</strong> to zoom in. Start with <strong>25mm</strong> (wide view), then switch to <strong>10mm / 4mm + 2× Barlow</strong> for craters and Saturn’s rings.'],
+          ['🎯 3. Focus & optical filters', 'Slide <strong>Focus</strong> until sharp (85%+). Use <strong>Moon ND</strong> for bright Moon craters, <strong>UHC / H-Alpha</strong> for nebulae, and mandatory <strong>ND5</strong> for the Sun.'],
+          ['📸 4. Capture & upgrade', 'Tap <strong>📸 Capture</strong> to earn ✨ stars! Discover objects in the Atlas, unlock bigger telescopes, CMOS cameras, and new locations from Balcony to Orbit.']
+        ] : currentLang === 'ua' ? [
+          ['👁️ 1. Знайди об’єкт на небі (1×)', 'Крути небо пальцем. Слідкуй за зеленою підказкою до Місяця або натисни <strong>GoTo</strong>. Кнопка <strong>🕒 Час ▾</strong> перемикає час доби (ніч, захід, день).'],
+          ['🔭 2. Зазирни в окуляр', 'Натисни <strong>🔭 В телескоп</strong>. Спочатку вмикай <strong>25mm</strong> (широкий огляд), а для кратерів і кілець Сатурна — <strong>10mm / 4mm + 2× Барлоу</strong>.'],
+          ['🎯 3. Фокус і фільтри', 'Підкрути повзунок <strong>Фокус</strong> до чіткості (85%+). Для Місяця бери <strong>Moon ND</strong>, для туманностей — <strong>UHC / H-Alpha</strong>, для Сонця обов’язковий <strong>ND5</strong>.'],
+          ['📸 4. Знімай і прокачуйся', 'Тисни <strong>📸 Зняти</strong> й отримуй ✨! Відкривай об’єкти в Атласі, купуй потужні телескопи, CMOS-камеру й нові локації аж до Орбіти.']
+        ] : [
+          ['👁️ 1. Найди объект на небе (1×)', 'Крути небо пальцем. Следуй за зелёной стрелкой к Луне или нажми <strong>GoTo</strong> для автонаведения. Кнопка <strong>🕒 Время ▾</strong> меняет время суток (ночь, закат, день).'],
+          ['🔭 2. Загляни в окуляр', 'Нажми <strong>🔭 В телескоп</strong>. На широком окуляре <strong>25mm</strong> удобно поймать объект, а <strong>10mm / 4mm + 2× Барлоу</strong> приблизят кратеры и кольца Сатурна.'],
+          ['🎯 3. Фокус и фильтры', 'Подкрути ползунок <strong>Фокус</strong> до чёткости (85%+). Для яркой Луны включай <strong>Moon ND</strong>, для туманностей — <strong>UHC / H-Alpha</strong>, а для Солнца обязателен <strong>ND5</strong>.'],
+          ['📸 4. Снимай и прокачивайся', 'Жми <strong>📸 Снять кадр</strong> и копи очки ✨! Открывай объекты в Атласе, покупай мощные телескопы, CMOS-камеру и новые локации вплоть до Орбиты.']
+        ];
+        bodyEl.innerHTML = formatAsIcons(cards.map(([h, p]) =>
+          `<div class="card" style="margin:0;padding:10px 12px;"><div style="font-weight:800;color:#7dd3fc;margin-bottom:3px;">${h}</div><div>${p}</div></div>`
+        ).join(''));
+      }
+      m.classList.add('open');
     }
 
     document.getElementById('focusSlider').addEventListener('input', e => {
@@ -463,6 +736,10 @@
       const { obj } = getNearestObjectInView();
       if (!obj) { showToast(currentLang === 'en' ? '🎯 Point telescope at an object!' : '🎯 Наведи телескоп на объект!'); return; }
       if (getScope().tier < obj.reqTier) { showToast(currentLang === 'en' ? `🔒 Requires Tier ${obj.reqTier} telescope` : `🔒 Нужен телескоп Tier ${obj.reqTier}`); return; }
+      if (obj.id === 'sun' && ((typeof getFilter === 'function') ? getFilter().id : 'none') !== 'solar') {
+        showToast(currentLang === 'en' ? '☀️ Attach Solar ND5 Filter first!' : '☀️ Сначала наденьте Солнечный фильтр ND5!');
+        return;
+      }
       lastPhotoTs = now;
       playShutterSound();
       const q = getFocusQuality(obj);
@@ -495,6 +772,14 @@
       const earned = Math.round(obj.reward * mult) + exoBonus;
       points += earned;
       totalShotsEver += 1;
+      if (localStorage.getItem('ss_onboarding_done') !== '1' || window._forceBeginnerGuide) {
+        localStorage.setItem('ss_onboarding_done', '1');
+        window._forceBeginnerGuide = false;
+        setTimeout(() => {
+          updateBeginnerGuide();
+          showToast(currentLang === 'en' ? '🎉 First shot captured! Check Atlas & earn ✨ for new scopes!' : currentLang === 'ua' ? '🎉 Перший кадр готовий! Зазирни в Атлас!' : '🎉 Первый кадр готов! Загляни в Атлас и копи ✨ на новые телескопы!');
+        }, 650);
+      }
       const curM = (!nakedEyeMode && finderMode) ? 8 : getMagnification();
       if (curM > maxMagEver) maxMagEver = curM;
       const sfEl = document.getElementById('shutterFlash');
@@ -538,7 +823,7 @@
                 });
               }
             });
-            if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(1.0);
+            if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(typeof getMoonPhaseData === 'function' ? getMoonPhaseData().scaleFactor : 1.0);
             if (typeof applyFovStarSizing === 'function') applyFovStarSizing(laptopCam.fov);
             const prevLapAspect = laptopCam.aspect;
             laptopCam.aspect = camera.aspect || (renderer.domElement.width / Math.max(1, renderer.domElement.height));
@@ -548,7 +833,7 @@
             laptopCam.aspect = prevLapAspect;
             laptopCam.updateProjectionMatrix();
             if (typeof applyFovStarSizing === 'function') applyFovStarSizing(camera.fov);
-            if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
+            if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar((nakedEyeMode ? 2.5 : 1.0) * (typeof getMoonPhaseData === 'function' ? getMoonPhaseData().scaleFactor : 1.0));
             hiddenDsoChildren.forEach(ch => { ch.visible = false; });
             hiddenGlints.forEach(sp => { sp.visible = true; });
             scopeRig.visible = prevRig; groundGroup.visible = prevGnd;
@@ -583,6 +868,7 @@
         });
         if (photoAlbum.length > 18) photoAlbum.length = 18;
         savePhotoAlbum();
+        if (typeof showShotPreview === 'function' && imgUrl) showShotPreview(imgUrl, obj.name[currentLang] || obj.name.ru);
         const todayKey = new Date().toISOString().slice(0, 10);
         let dSt = { date: todayKey, count: 0, claimed: false };
         try { const p = safeJsonParse(localStorage.getItem('ss_daily_streak'), null); if (p && p.date === todayKey) dSt = p; } catch {}
@@ -765,7 +1051,7 @@
 
       const wasNaked = nakedEyeMode;
       window._3dSwapViewing = true;
-      if (scopeRig) scopeRig.visible = true;
+      if (scopeRig) scopeRig.visible = (getLocation().id !== 'orbit');
       const mask = document.getElementById('eyepieceMask');
       if (mask && !wasNaked) mask.classList.add('naked-eye');
 
@@ -977,7 +1263,7 @@
         return `<div class="card item-row" style="${admOpStyle}"><div><div style="font-weight:800;font-size:13px;">${asIco(op.icon || 'eyepiece', 15)} ${op.label}${op.adminOnly ? ' [Admin]' : ''}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${desc}</div></div>${btn}</div>`;
       }).join('');
 
-      const locHtml = LOCATIONS.map(loc => {
+      const locHtml = LOCATIONS.filter(loc => !loc.adminOnly || isOwnerAdmin()).map(loc => {
         const owned = ownedLocations.includes(loc.id);
         const eq = equippedLocation === loc.id;
         const btn = eq
@@ -985,7 +1271,8 @@
           : owned
             ? `<button class="buy-btn" data-eqloc="${loc.id}">${currentLang === 'en' ? 'Travel' : 'Перейти'}</button>`
             : `<button class="buy-btn" data-buyloc="${loc.id}" ${points < loc.cost ? 'disabled' : ''}>${loc.cost} ✨</button>`;
-        return `<div class="card item-row"><div><div style="font-weight:800;font-size:13px;">📍 ${loc.name[currentLang]}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${loc.desc[currentLang]}</div></div>${btn}</div>`;
+        const admLocStyle = loc.adminOnly ? 'border-color:rgba(168,85,247,0.55);background:linear-gradient(135deg,rgba(147,51,234,0.16),rgba(15,23,42,0.9));' : '';
+        return `<div class="card item-row" style="${admLocStyle}"><div><div style="font-weight:800;font-size:13px;">📍 ${loc.name[currentLang]}${loc.adminOnly ? ' [Admin]' : ''}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${loc.desc[currentLang]}</div></div>${btn}</div>`;
       }).join('');
 
       const shTabs = currentLang === 'en'
@@ -1397,12 +1684,16 @@
           </div>
         </div>
         <div class="card">
-          <div style="font-weight:800;color:#4ade80;margin-bottom:5px;">${currentLang === 'en' ? '📖 How to Play' : '📖 Как играть'}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="font-weight:800;color:#4ade80;">${currentLang === 'en' ? '📖 How to Play' : '📖 Как играть'}</div>
+            <button class="q-btn" id="openGuideModalBtn" style="padding:4px 9px;font-size:11px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">${currentLang === 'en' ? '📖 Full Guide' : '📖 Инструкция'}</button>
+          </div>
           <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">
             • Сначала огляди ночное небо глазами (<strong>1x</strong>), затем нажми <strong>🔭 Смотреть в телескоп</strong>.<br>
             • На окуляре <strong>25mm</strong> планеты выглядят как яркие звёзды — наведи перекрестие и переключай на <strong>10mm / 4mm + 2x Барлоу</strong>.<br>
             • Настрой фокус до 90%+ и нажми <strong>📸 Снять кадр</strong>: первое открытие даёт <strong>x2.5 ✨</strong>, а повторные кадры (раз в 8 сек) приносят очки на новые телескопы.
           </div>
+          <button class="q-btn" id="restartOnboardingBtn" style="width:100%;margin-top:8px;padding:7px;font-size:11.5px;border-color:rgba(74,222,128,0.4);color:#86efac;">${currentLang === 'en' ? '🎯 Start 3-Step Beginner Tutorial' : '🎯 Запустить обучение для новичков (3 шага)'}</button>
         </div>
         <div class="card">
           <div style="font-weight:800;color:#fde047;margin-bottom:6px;">📊 ${currentLang === 'en' ? 'Observatory Stats' : 'Статистика наблюдателя'}</div>
@@ -1416,6 +1707,38 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.46.38</strong> — На Орбите возвращена прежняя круглая наблюдательная платформа (с золотой фольгой, антенной, радиатором и маячками по периметру).<br>
+            <strong>v5.46.37</strong> — На Орбите приподнят тепловой щит JWST и солнечные крылья, а камеру можно опустить вниз до -48°, чтобы видеть аппарат под ногами целиком.<br>
+            <strong>v5.46.36</strong> — Аудит текстур и багов: Плутон исключён из отложенной очереди (чтобы его гибридная карта всегда была готова для 2K-бленда), а Чёрная дыра исключена из фильтра яркости туманностей.<br>
+            <strong>v5.46.35</strong> — Исправлена гонка фоновой догрузки текстур: процедурный фоллбек больше не перезаписывает загруженные 2K/8K-текстуры Сатурна, Юпитера, Марса, Меркурия и Нептуна.<br>
+            <strong>v5.46.34</strong> — Убрано мыло от атмосферного блюра на высоте 10°–24° (при 100% фокусе планеты снова идеально чёткие; лёгкое размытие оставлено только у самого горизонта ниже 7°).<br>
+            <strong>v5.46.33</strong> — Реалистичная физика (инерция монтировки при свайпе, атмосферное ослабление и турбулентность у горизонта, реальная яркость туманностей в зависимости от зума/фильтров UHC и H-Alpha/CMOS), улучшена туманность Конская Голова и Пламя (убран тёмный провал и резкая граница), а на Орбите теперь аккуратный тепловой щит телескопа под ногами.<br>
+            <strong>v5.46.32</strong> — Кнопка <strong>?</strong> перенесена из верхней шапки к кнопке <code>HUD</code>, чтобы баланс ✨ никогда не уезжал за край экрана.<br>
+            <strong>v5.46.31</strong> — Плавные анимации открытия и закрытия всех модальных окон, поповера оптики, панели времени и подсказок.<br>
+            <strong>v5.46.30</strong> — Кнопка <strong>?</strong> в верхней панели для быстрого открытия инструкции и запуска обучения в любой момент.<br>
+            <strong>v5.46.29</strong> — Ускорена загрузка в 3–4 раза (сразу грузятся небо и Луна, а 2K-текстуры остальных планет дорисовываются в фоне), добавлено примерное время ожидания на экран загрузки и понятная кнопка смены времени (🕒 Время ▾).<br>
+            <strong>v5.46.28</strong> — Добавлена интерактивная инструкция для новичков (3 шага с кнопкой «Навести на Луну», авто-подбор ночи при первом запуске и справочник «📖 Как играть»).<br>
+            <strong>v5.46.27</strong> — Новые локации (Пустыня Атакама ALMA и Арктическая станция) временно скрыты в общий доступ и доступны только владельцу [Admin].<br>
+            <strong>v5.46.26</strong> — Переработаны и детализированы локации (Поляна, Городской балкон со стеклянным ограждением и телебашней, Горная обсерватория со скалами и пихтами), на Орбите добавлен космический аппарат-носитель, а также 2 новые локации: Пустыня Атакама (ALMA) и Арктическая станция.<br>
+            <strong>v5.46.25</strong> — Полный редизайн экрана загрузки, синхронизация тумана с горизонтом против мигания гор, на орбите скрыты земная тренога и столик, контрастный Млечный Путь с россыпью мелких звёзд, яркое Солнце через ND5 и фикс Фокус:NaN%.<br>
+            <strong>v5.46.24</strong> — Детализированы модельки телескопов (двухскоростной фокусер, коллимационные винты, вентилятор охлаждения, шкала широты и пузырьковый уровень), убрано мигание гор на локации, Луна полностью сливается с небом днём и ночью, переработан купол обсерватории и убрана платформа на орбите.<br>
+            <strong>v5.46.23</strong> — Полностью переделано Солнце: добавлен шейдер фотосферы с кипящей грануляцией, потемнением к краю (limb darkening), 6 группами солнечных пятен (тень + полутень + факельные поля) и протуберанцами на краю диска через фильтр ND5.<br>
+            <strong>v5.46.22</strong> — Фильтры получили реальную оптику в окуляре: Солнечный ND5 теперь обязателен для Солнца (без него пересвет и блок съёмки, ночью темнит небо), Лунный ND гасит блик яркой Луны и подчёркивает кратеры, UHC-E срезает засветку неба, а H-Alpha 7nm глубоко темнит фон, приглушает звёзды и усиливает водородные туманности.<br>
+            <strong>v5.46.21</strong> — Переделана Конская Голова под референс 86682.jpg: убран квадратный/круглый обрез краёв, заменена прямая «вилка» в туманности Пламя на живую пылевую паутину, убрана точка из шеи коня и расширен диагональный шлейф IC 434.<br>
+            <strong>v5.46.20</strong> — Обновлён экран загрузки: убрана кнопка «Пропустить», добавлено воздушное полупрозрачное стекло поверх живого космического фона с градиентным логотипом, а прогресс-бар плавно и непрерывно идёт от 0% до 100% без застреваний.<br>
+            <strong>v5.46.19</strong> — Кинематографичный GLSL-апгрейд Чёрной дыры (анимированный аккреционный диск, гравитационные дуги и доплеровское свечение), улучшена Конская Голова (волокнистые шторы IC 434, звёзды за пылью и развилка туманности Пламя), исправлен дубликат превью постера.<br>
+            <strong>v5.46.18</strong> — Добавлены реальный цикл Суперлуния и Микролуния (аномалистический месяц 27.55 дн., расстояние в тыс. км, масштабирование диска Луны и быстрые пресеты в настройках).<br>
+            <strong>v5.46.17</strong> — Исправлен баг компаса 'undefined' при отрицательном азимуте (теперь 0°–359°), исправлена щель купола обсерватории на горе (убрана торчащая коробка), а тёмная сторона Луны теперь физически сливается с цветом неба.<br>
+            <strong>v5.46.16</strong> — Возвращена исходная цветовая калибровка Сатурна (в тон к кольцам) и Нептуна; sRGB-коррекция оставлена только для обновлённого Юпитера.<br>
+            <strong>v5.46.15</strong> — Исправлена цветопередача Марса (убран переконтраст и чёрные провалы от sRGB, возвращён мягкий пыльно-терракотовый тон), доработаны полярные шапки и приглушена яркость Фобоса и Деймоса.<br>
+            <strong>v5.46.14</strong> — Выровнен цвет обоих полюсов Юпитера до единого спокойного серо-таупового оттенка; Луне и Меркурию возвращена естественная мягкая полутоновая контрастность; у Марса убраны пластиковые белые накладки на полюсах и заменены на естественные рваные ледяные шапки в текстуре.<br>
+            <strong>v5.46.13</strong> — Включено корректное sRGB-пространство для остальных 2K/8K-текстур планет и Луны (Марс, Сатурн, Нептун, Меркурий, Луна), Плутон оставлен без изменений.<br>
+            <strong>v5.46.12</strong> — Улучшен рендер Юпитера: корректное sRGB-пространство, глубокие карамельно-ржавые пояса, серо-голубые полярные шапки, резкие фестоны и лимбовое потемнение.<br>
+            <strong>v5.46.11</strong> — Полностью перерисован силуэт туманности Конская Голова (Barnard 33) с узнаваемой головой, ушами, мордой и мягким фоном IC 434.<br>
+            <strong>v5.46.1</strong> — Объекты в автонаводке GoTo разделены по категориям: Планеты и карлики, Туманности, Галактики и Чёрная дыра, Скопления, а Солнце перенесено в раздел «Звёзды и Солнце».<br>
+            <strong>v5.46.0</strong> — Повышена чёткость Сатурна (кольца + полосы), Марса (рельеф и 1024×512 база), Туманности Ориона и Конской Головы (7-октавный ridged-шейдер).<br>
+            <strong>v5.45.1</strong> — Отключено случайное скрытие интерфейса по двойному тапу/клику по небу (режим чистого экрана теперь только через кнопку <code>👁️ HUD</code>).<br>
+            <strong>v5.45.0</strong> — Быстрый выбор окуляра/Барлоу по тапу на верхний HUD, фильтр «Над горизонтом» в GoTo и мини-превью после снимка.<br>
             <strong>v5.44.4</strong> — Добавлен <code>safeJsonParse</code> для защиты от повреждённых сохранений в <code>localStorage</code> при запуске.<br>
             <strong>v5.44.3</strong> — Исправлен баг <code>ReferenceError: rng is not defined</code> в <code>makePlanetMaps</code> и ограничена прорисовка микрократеров только карликовыми планетами.<br>
             <strong>v5.44.2</strong> — Возвращено полное 2K-качество карт карликовых планет (<code>2048×1024</code> + 1400 микрократеров) без потери скорости запуска.<br>
@@ -1551,12 +1874,20 @@
       const mp = getMoonPhaseData();
       const phaseTxt = document.getElementById('moonPhaseInfoText');
       if (phaseTxt) {
-        phaseTxt.textContent = currentLang === 'en' ? `${mp.phaseName} • ${mp.illum}% (${mp.ageDays.toFixed(1)} d) • ${moonPhaseMode === 'real' ? 'Real date' : 'Manual'}` : `${mp.phaseName} • ${mp.illum}% (${mp.ageDays.toFixed(1)} дн.) • ${moonPhaseMode === 'real' ? 'Реальная дата' : 'Ручной выбор'}`;
+        const dKm = Math.round(mp.distKm / 1000);
+        const sTag = mp.sizeTag ? ` • ${mp.sizeTag}` : '';
+        phaseTxt.textContent = currentLang === 'en'
+          ? `${mp.phaseName} • ${mp.illum}% (${dKm}k km${sTag}) • ${moonPhaseMode === 'real' ? 'Real' : 'Manual'}`
+          : `${mp.phaseName} • ${mp.illum}% (${dKm} тыс. км${sTag}) • ${moonPhaseMode === 'real' ? 'Реальная' : 'Ручной'}`;
       }
       const pSlider = document.getElementById('moonPhaseSlider');
       if (pSlider) pSlider.value = Math.round(mp.ageDays * 10);
       const pRealBtn = document.getElementById('moonPhaseRealBtn');
-      if (pRealBtn) pRealBtn.style.borderColor = moonPhaseMode === 'real' ? '#38bdf8' : 'rgba(255,255,255,0.14)';
+      if (pRealBtn) pRealBtn.style.borderColor = (moonPhaseMode === 'real' && moonDistanceMode === 'real') ? '#38bdf8' : 'rgba(255,255,255,0.14)';
+      const pSupBtn = document.getElementById('moonSuperBtn');
+      if (pSupBtn) pSupBtn.style.borderColor = moonDistanceMode === 'super' ? '#fbbf24' : 'rgba(255,255,255,0.14)';
+      const pMicBtn = document.getElementById('moonMicroBtn');
+      if (pMicBtn) pMicBtn.style.borderColor = moonDistanceMode === 'micro' ? '#38bdf8' : 'rgba(255,255,255,0.14)';
       document.getElementById('toggleGuideBtn').innerHTML = formatAsIcons(currentLang === 'en' ? `🧭 Guide: ${guideEnabled ? 'ON' : 'OFF'}` : `🧭 Подсказка: ${guideEnabled ? 'ВКЛ' : 'ВЫКЛ'}`);
       const bsBtn = document.getElementById('toggleBlindSearchBtn');
       if (bsBtn) {
@@ -1946,6 +2277,7 @@
 
     function slewGoToTarget(targetObj) {
       if (!targetObj) return;
+      if (typeof window.ensurePlanetTextures === 'function') window.ensurePlanetTextures(targetObj.id);
       if (_slewRafId) cancelAnimationFrame(_slewRafId);
 
       // Step back to 1x so player watches the 3D telescope move and cannot peek while slewing
@@ -2087,42 +2419,79 @@
         showToast(`🎬 Бонус 2x: +${bonus} ✨!`);
       });
     });
-    document.getElementById('openGoToBtn').addEventListener('click', () => {
-      if (!ownedOptics.includes('goto_mount')) return showToast(currentLang === 'en' ? '🔒 Buy GoTo Mount in Optics' : '🔒 Купи Автонаводку GoTo в «Оптике»');
+    let gotoOnlyVisible = false;
+    function renderGotoTargetList() {
       const list = document.getElementById('gotoTargetList');
       const isOrbitLoc = getLocation().id === 'orbit';
       const sunGoToObj = { id: 'sun', isSunTarget: true, name: { ru: '☀️ Солнце', en: '☀️ Sun', ua: '☀️ Сонце' } };
-      const mainObjects = CELESTIAL_OBJECTS.filter(o => !o.isStarTarget && (!isOrbitLoc || o.id !== 'iss') && (isOrbitLoc || !o.isL2Only));
-      const starObjects = CELESTIAL_OBJECTS.filter(o => o.isStarTarget);
+      const allObjs = CELESTIAL_OBJECTS.filter(o => (!isOrbitLoc || o.id !== 'iss') && (isOrbitLoc || !o.isL2Only));
       const rareTarget = (activeRareEvent && (!isOrbitLoc || activeRareEvent.id !== 'iss')) ? activeRareEvent : null;
-      const targets = [sunGoToObj, ...(rareTarget ? [...mainObjects, rareTarget] : mainObjects), ...starObjects];
+      const targets = [sunGoToObj, ...(rareTarget ? [...allObjs, rareTarget] : allObjs)];
+      const isVis = (o) => isOrbitLoc || getObjectCoords(o).alt >= 3;
+      const sortVisFirst = (arr) => [...arr].sort((a, b) => {
+        const va = isVis(a) ? 1 : 0, vb = isVis(b) ? 1 : 0;
+        if (va !== vb) return vb - va;
+        return getObjectCoords(b).alt - getObjectCoords(a).alt;
+      });
       const fmtGoToBtn = (o, extraStyle = '') => {
         const alt = getObjectCoords(o).alt;
-        const low = !isOrbitLoc && o.id !== 'sun' && alt < 3;
-        const tag = low ? ` <span style="opacity:0.75;font-size:10px;">(🌅 ${alt.toFixed(0)}°)</span>` : '';
+        const low = !isOrbitLoc && alt < 3;
+        const tag = low
+          ? ` <span style="opacity:0.75;font-size:10px;">(🌅 ${alt.toFixed(0)}°)</span>`
+          : ` <span style="color:#4ade80;font-size:10px;font-weight:800;">${alt.toFixed(0)}°</span>`;
         const dim = low ? 'opacity:0.55;' : '';
         const dotCol = o.isSunTarget || o.isStarTarget ? '#fde047' : (o.isNebula || o.isGalaxy || o.isBlackHole) ? '#c084fc' : o.isRare ? '#4ade80' : '#38bdf8';
         const isFav = favTargets.includes(o.id);
         return `<div style="display:flex;gap:3px;align-items:stretch;${dim}"><button class="q-btn" data-gotoid="${o.id}" style="flex:1;text-align:left;padding:7px 8px;font-size:11.5px;${extraStyle}"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dotCol};margin-right:5px;"></span>${o.name[currentLang]}${tag}</button><button class="q-btn" data-favid="${o.id}" style="padding:0 7px;font-size:11px;color:${isFav ? '#fde047' : '#64748b'};">${isFav ? '★' : '☆'}</button></div>`;
       };
-      const allMain = [sunGoToObj, ...(rareTarget ? [...mainObjects, rareTarget] : mainObjects)];
-      const favObjs = targets.filter(o => favTargets.includes(o.id));
-      const favHtml = favObjs.length ? `<div style="grid-column:1/-1;font-size:11px;font-weight:800;color:#fde047;margin-bottom:2px;">★ Избранное</div>` + favObjs.map(o => fmtGoToBtn(o, 'border-color:rgba(250,204,21,0.45);')).join('') : '';
-      const mainHtml = favHtml + allMain.map(o => fmtGoToBtn(o)).join('');
-      const starsHtml = starObjects
-        .map(o => fmtGoToBtn(o, 'border-color:rgba(250,204,21,0.28);')).join('');
+      const filterArr = (arr) => sortVisFirst(gotoOnlyVisible ? arr.filter(isVis) : arr);
+      const solarObjs = filterArr(allObjs.filter(o => !o.isStarTarget && !o.isNebula && !o.isGalaxy && !o.isCluster && !o.isBlackHole));
+      const nebulaObjs = filterArr(allObjs.filter(o => o.isNebula));
+      const galaxyObjs = filterArr(allObjs.filter(o => o.isGalaxy || o.isBlackHole));
+      const clusterObjs = filterArr(allObjs.filter(o => o.isCluster));
+      const starRaw = [sunGoToObj, ...allObjs.filter(o => o.isStarTarget)];
+      const starObjs = gotoOnlyVisible ? starRaw.filter(isVis) : starRaw;
+      const favObjs = filterArr(targets.filter(o => favTargets.includes(o.id)));
+
+      const visMainRaw = [...allObjs, sunGoToObj, ...(rareTarget ? [rareTarget] : [])];
+      const visCount = visMainRaw.filter(isVis).length;
+      const filterBar = `<div style="grid-column:1/-1;display:flex;gap:6px;margin-bottom:4px;">
+        <button class="q-btn" id="gotoVisOnlyBtn" style="flex:1;padding:6px 8px;font-size:11px;font-weight:800;${gotoOnlyVisible ? 'border-color:#4ade80;color:#4ade80;background:rgba(74,222,128,0.12);' : ''}">🟢 ${currentLang === 'en' ? `Above Horizon (${visCount})` : currentLang === 'ua' ? `Над горизонтом (${visCount})` : `Над горизонтом (${visCount})`}</button>
+        <button class="q-btn" id="gotoAllBtn" style="flex:0 0 auto;padding:6px 10px;font-size:11px;font-weight:800;${!gotoOnlyVisible ? 'border-color:#38bdf8;color:#7dd3fc;background:rgba(56,189,248,0.12);' : ''}">🌐 ${currentLang === 'en' ? 'All' : 'Все'}</button>
+      </div>`;
+
+      const secHtml = (title, color, arr, extraStyle = '') => arr.length
+        ? `<div style="grid-column:1/-1;font-size:11px;font-weight:800;color:${color};margin:6px 0 2px;">${title} (${arr.length})</div>` + arr.map(o => fmtGoToBtn(o, extraStyle)).join('')
+        : '';
+
+      const favHtml = favObjs.length ? secHtml(`★ ${currentLang === 'en' ? 'Favorites' : currentLang === 'ua' ? 'Обране' : 'Избранное'}`, '#fde047', favObjs, 'border-color:rgba(250,204,21,0.45);') : '';
+      const rareArr = rareTarget && (!gotoOnlyVisible || isVis(rareTarget)) ? [rareTarget] : [];
+      const rareHtml = rareArr.length ? secHtml(`⚡ ${currentLang === 'en' ? 'Rare Event' : currentLang === 'ua' ? 'Рідкісна подія' : 'Редкое событие'}`, '#4ade80', rareArr, 'border-color:rgba(74,222,128,0.5);') : '';
+      const solarHtml = secHtml(currentLang === 'en' ? '🪐 Planets & Solar System' : currentLang === 'ua' ? '🪐 Планети та Сонячна система' : '🪐 Планеты и Солнечная система', '#38bdf8', solarObjs);
+      const nebHtml = secHtml(currentLang === 'en' ? '🌫️ Nebulae' : currentLang === 'ua' ? '🌫️ Туманності' : '🌫️ Туманности', '#f472b6', nebulaObjs, 'border-color:rgba(244,114,182,0.32);');
+      const galHtml = secHtml(currentLang === 'en' ? '🌌 Galaxies & Black Hole' : currentLang === 'ua' ? '🌌 Галактики та Чорна діра' : '🌌 Галактики и Чёрная дыра', '#c084fc', galaxyObjs, 'border-color:rgba(192,132,252,0.32);');
+      const clusHtml = secHtml(currentLang === 'en' ? '✨ Star Clusters' : currentLang === 'ua' ? '✨ Зоряні скупчення' : '✨ Звёздные скопления', '#a78bfa', clusterObjs, 'border-color:rgba(167,139,250,0.32);');
+      const emptyMsg = (!solarObjs.length && !nebulaObjs.length && !galaxyObjs.length && !clusterObjs.length && !starObjs.length)
+        ? `<div style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px;padding:12px;">${currentLang === 'en' ? 'Nothing above horizon right now' : 'Сейчас все цели под горизонтом'}</div>`
+        : '';
+      const starsHtml = starObjs.map(o => fmtGoToBtn(o, 'border-color:rgba(250,204,21,0.28);')).join('');
+      const starsTitle = currentLang === 'en' ? 'Stars & Sun' : currentLang === 'ua' ? 'Зорі та Сонце' : 'Звёзды и Солнце';
       list.innerHTML = `
-        ${mainHtml}
-        <button class="q-btn" id="toggleGotoStarsBtn" style="grid-column:1/-1;text-align:left;padding:8px 10px;font-size:12px;font-weight:800;color:#fde047;border-color:rgba(250,204,21,0.45);background:rgba(234,179,8,0.10);">▶ ⭐ Звёзды (${starObjects.length})</button>
+        ${filterBar}${favHtml}${rareHtml}${solarHtml}${nebHtml}${galHtml}${clusHtml}${emptyMsg}
+        <button class="q-btn" id="toggleGotoStarsBtn" style="grid-column:1/-1;text-align:left;padding:8px 10px;font-size:12px;font-weight:800;color:#fde047;border-color:rgba(250,204,21,0.45);background:rgba(234,179,8,0.10);margin-top:4px;">▶ ⭐ ${starsTitle} (${starObjs.length})</button>
         <div id="gotoStarsSublist" style="display:none;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:6px;">${starsHtml}</div>
       `;
+      const vBtn = document.getElementById('gotoVisOnlyBtn');
+      const aBtn = document.getElementById('gotoAllBtn');
+      if (vBtn) vBtn.addEventListener('click', () => { gotoOnlyVisible = true; renderGotoTargetList(); });
+      if (aBtn) aBtn.addEventListener('click', () => { gotoOnlyVisible = false; renderGotoTargetList(); });
       const starsToggle = document.getElementById('toggleGotoStarsBtn');
       const starsSub = document.getElementById('gotoStarsSublist');
       if (starsToggle && starsSub) {
         starsToggle.addEventListener('click', () => {
           const open = starsSub.style.display === 'grid';
           starsSub.style.display = open ? 'none' : 'grid';
-          starsToggle.innerHTML = formatAsIcons(`${open ? '▶' : '▼'} ⭐ ${currentLang === 'en' ? 'Stars' : currentLang === 'ua' ? 'Зорі' : 'Звёзды'} (${starObjects.length})`);
+          starsToggle.innerHTML = formatAsIcons(`${open ? '▶' : '▼'} ⭐ ${starsTitle} (${starObjs.length})`);
         });
       }
       list.querySelectorAll('[data-favid]').forEach(fb => fb.addEventListener('click', (ev) => {
@@ -2132,13 +2501,17 @@
         else favTargets.push(fid);
         saveState();
         triggerHaptic('light');
-        document.getElementById('openGoToBtn').click();
+        renderGotoTargetList();
       }));
       list.querySelectorAll('[data-gotoid]').forEach(b => b.addEventListener('click', () => {
         const t = targets.find(x => x.id === b.dataset.gotoid);
         gotoModal.classList.remove('open');
         slewGoToTarget(t);
       }));
+    }
+    document.getElementById('openGoToBtn').addEventListener('click', () => {
+      if (!ownedOptics.includes('goto_mount')) return showToast(currentLang === 'en' ? '🔒 Buy GoTo Mount in Optics' : '🔒 Купи Автонаводку GoTo в «Оптике»');
+      renderGotoTargetList();
       gotoModal.classList.add('open');
     });
     document.getElementById('closeGotoBtn').addEventListener('click', () => gotoModal.classList.remove('open'));
@@ -2154,13 +2527,16 @@
       saveState();
       updateAllUI();
     });
-    document.getElementById('toggleTimeBarBtn').addEventListener('click', () => {
+    function toggleSkyTimeBar() {
       const bar = document.getElementById('skyTimeBar');
       if (!bar) return;
-      const isOpen = bar.style.display === 'flex';
-      bar.style.display = isOpen ? 'none' : 'flex';
+      bar.classList.toggle('open');
+      if (typeof updateTimeUI === 'function') updateTimeUI();
       triggerHaptic('light');
-    });
+    }
+    document.getElementById('toggleTimeBarBtn').addEventListener('click', toggleSkyTimeBar);
+    const _tms = document.getElementById('timeMiniStrip');
+    if (_tms) _tms.addEventListener('click', toggleSkyTimeBar);
     ['skyTimeSlider', 'settingsTimeSlider'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', e => setSkyTimeMinutes(parseFloat(e.target.value) || 0));
@@ -2409,7 +2785,7 @@
       updateAllUI();
       requestAnimationFrame(() => { if (typeof resize3D === 'function') resize3D(); });
       if (window._cleanUiMode) {
-        showToast(currentLang === 'en' ? '🎬 UI hidden — double-tap sky to restore' : '🎬 Интерфейс скрыт — дважды тапни по небу, чтобы вернуть', 2600);
+        showToast(currentLang === 'en' ? '🎬 UI hidden — tap the eye button in the bottom-right to restore' : '🎬 Интерфейс скрыт — нажми 👁️ внизу справа, чтобы вернуть', 2600);
       }
     }
     const cleanUiBtn = document.getElementById('toggleCleanUiBtn');
@@ -2502,9 +2878,33 @@
     });
     document.getElementById('moonPhaseRealBtn').addEventListener('click', () => {
       moonPhaseMode = 'real';
+      moonDistanceMode = 'real';
       localStorage.setItem('ss_phase_mode', 'real');
+      localStorage.setItem('ss_moon_dist', 'real');
       updateAllUI();
-      showToast(currentLang === 'en' ? '📅 Set to today’s real Moon phase' : '📅 Установлена реальная фаза Луны на сегодня');
+      showToast(currentLang === 'en' ? '📅 Set to today’s real Moon phase & distance' : '📅 Установлена реальная фаза и орбита Луны на сегодня');
+    });
+    const mSupEl = document.getElementById('moonSuperBtn');
+    if (mSupEl) mSupEl.addEventListener('click', () => {
+      moonPhaseMode = 'manual';
+      manualMoonDay = 14.76;
+      moonDistanceMode = 'super';
+      localStorage.setItem('ss_phase_mode', 'manual');
+      localStorage.setItem('ss_phase_day', String(manualMoonDay));
+      localStorage.setItem('ss_moon_dist', 'super');
+      updateAllUI();
+      showToast(currentLang === 'en' ? '🌕 Supermoon (Perigee ~356k km)' : '🌕 Суперлуние (Перигей ~356 тыс. км)');
+    });
+    const mMicEl = document.getElementById('moonMicroBtn');
+    if (mMicEl) mMicEl.addEventListener('click', () => {
+      moonPhaseMode = 'manual';
+      manualMoonDay = 14.76;
+      moonDistanceMode = 'micro';
+      localStorage.setItem('ss_phase_mode', 'manual');
+      localStorage.setItem('ss_phase_day', String(manualMoonDay));
+      localStorage.setItem('ss_moon_dist', 'micro');
+      updateAllUI();
+      showToast(currentLang === 'en' ? '🌑 Micromoon (Apogee ~407k km)' : '🌑 Микролуние (Апогей ~407 тыс. км)');
     });
     document.getElementById('moonPhaseSlider').addEventListener('input', e => {
       moonPhaseMode = 'manual';
@@ -2613,7 +3013,7 @@
               } else if (c.type === 'grantAll') {
                 ownedTripods = TRIPODS.map(t => t.id); equippedTripod = 'tripod_omni360';
                 ownedScopes = TELESCOPES.filter(s => !s.adminOnly).map(s => s.id); ownedOptics = EYEPIECES.filter(e => !e.adminOnly).map(e => e.id);
-                ownedLocations = LOCATIONS.map(l => l.id); changed = true;
+                ownedLocations = LOCATIONS.filter(l => !l.adminOnly || isOwnerAdmin()).map(l => l.id); changed = true;
               } else if (c.type === 'resetInv') {
                 ownedTripods = ['tripod_light']; equippedTripod = 'tripod_light';
                 ownedScopes = ['binoc']; equippedScope = 'binoc';
@@ -3459,6 +3859,21 @@
       if (!e.target || !e.target.closest) return;
       if (e.target.closest('#openTechLogBtn')) {
         document.getElementById('techLogModal').classList.add('open');
+      } else if (e.target.closest('#openGuideModalBtn')) {
+        triggerHaptic('light');
+        openGuideModal();
+      } else if (e.target.closest('#restartOnboardingBtn')) {
+        triggerHaptic('light');
+        window._forceBeginnerGuide = true;
+        localStorage.removeItem('ss_onboarding_done');
+        document.querySelector('[data-tab="scope"]').click();
+        if (!nakedEyeMode) {
+          nakedEyeMode = true;
+          camera.position.set(0.35, -0.35, -1.15);
+          animateEyeTransition(camera.fov, 58, new THREE.Vector3(0, 0, 0));
+        }
+        updateScopeHUD();
+        aimAtMoonForGuide();
       } else if (e.target.closest('#openIdeaBtn')) {
         triggerHaptic('light');
         document.getElementById('ideasModal').classList.add('open');
@@ -3471,6 +3886,43 @@
         loadBoardData('bug');
       }
     });
+
+    document.getElementById('guideAimMoonBtn').addEventListener('click', () => {
+      triggerHaptic('light');
+      aimAtMoonForGuide();
+    });
+    const _topGuideBtn = document.getElementById('topGuideBtn');
+    if (_topGuideBtn) _topGuideBtn.addEventListener('click', () => {
+      triggerHaptic('light');
+      openGuideModal();
+    });
+    document.getElementById('guideOpenHelpBtn').addEventListener('click', () => {
+      triggerHaptic('light');
+      openGuideModal();
+    });
+    document.getElementById('guideDismissBtn').addEventListener('click', () => {
+      triggerHaptic('light');
+      window._forceBeginnerGuide = false;
+      localStorage.setItem('ss_onboarding_done', '1');
+      updateBeginnerGuide();
+    });
+    document.getElementById('closeGuideModalBtn').addEventListener('click', () => document.getElementById('guideModal').classList.remove('open'));
+    document.getElementById('guideModal').addEventListener('click', (e) => { if (e.target.id === 'guideModal') e.currentTarget.classList.remove('open'); });
+    document.getElementById('guideStartTutorialBtn').addEventListener('click', () => {
+      document.getElementById('guideModal').classList.remove('open');
+      window._forceBeginnerGuide = true;
+      localStorage.removeItem('ss_onboarding_done');
+      const scopeTab = document.querySelector('[data-tab="scope"]');
+      if (scopeTab) scopeTab.click();
+      if (!nakedEyeMode) {
+        nakedEyeMode = true;
+        camera.position.set(0.35, -0.35, -1.15);
+        animateEyeTransition(camera.fov, 58, new THREE.Vector3(0, 0, 0));
+      }
+      updateScopeHUD();
+      aimAtMoonForGuide();
+    });
+
     document.getElementById('closeIdeasBtn').addEventListener('click', () => document.getElementById('ideasModal').classList.remove('open'));
     document.getElementById('ideasModal').addEventListener('click', (e) => { if (e.target.id === 'ideasModal') e.currentTarget.classList.remove('open'); });
     document.getElementById('closeBugsBtn').addEventListener('click', () => document.getElementById('bugsModal').classList.remove('open'));
@@ -3562,24 +4014,6 @@
         triggerHaptic('light');
         saveState(); updateAllUI();
         showToast(`🔍 ${ownedEps[nextIdx].label}`);
-      }, { passive: true });
-      skyCanvas.addEventListener('dblclick', () => {
-        setCleanUiMode(!window._cleanUiMode);
-      });
-    }
-
-    // 3. Double-tap empty sky for Clean UI
-    let _lastSkyTapMs = 0;
-    if (typeof skyCanvas !== 'undefined' && skyCanvas) {
-      skyCanvas.addEventListener('touchend', (e) => {
-        if (window._userDragging || e.touches.length > 0) return;
-        const nowT = Date.now();
-        if (nowT - _lastSkyTapMs < 290) {
-          _lastSkyTapMs = 0;
-          setCleanUiMode(!window._cleanUiMode);
-        } else {
-          _lastSkyTapMs = nowT;
-        }
       }, { passive: true });
     }
 
@@ -3718,7 +4152,7 @@
         _focusGaugeTimer = setTimeout(() => fg.classList.remove('show'), 1400);
       }
     });
-    const WHATS_NEW_VERSION = '5.44';
+    const WHATS_NEW_VERSION = '5.46';
     function dismissWhatsNew() {
       localStorage.setItem('ss_seen_major_ver', WHATS_NEW_VERSION);
       document.getElementById('whatsNewModal').classList.remove('open');
@@ -3732,9 +4166,9 @@
       if (localStorage.getItem('ss_seen_major_ver') === WHATS_NEW_VERSION) return;
       document.getElementById('whatsNewTitle').innerHTML = formatAsIcons(`🚀 Что нового в v${WHATS_NEW_VERSION}`);
       document.getElementById('whatsNewBody').innerHTML = formatAsIcons(`
-        • <strong>🌌 Улучшенные туманности, галактики и карликовые планеты:</strong> больше звёздных россыпей и H-II узлов, глубже рельеф кратеров на Церере, Хаумеа, Макемаке и Эриде.<br>
-        • <strong>🎛️ Умный мини-интерфейс:</strong> удержание фильтра для сравнения «до/после», тап по компасу открывает полосу времени, индикатор атмосферы <code>S: X/10</code> и шкала фокуса.<br>
-        • <strong>🔥 Серия дня в Атласе + подписи на радаре:</strong> +150 ✨ за 3 снимка в день и подписи ярких объектов на увеличенном радаре.
+        • <strong>🪐 Чёткие Сатурн и Марс:</strong> 2K/8K-рельеф Марса, 1024×512 базовые карты и контрастные кольца Сатурна с резким делением Кассини и щелями Энке/Килера.<br>
+        • <strong>🌌 Бритвенная резкость Ориона и Конской Головы:</strong> 7-октавный GPU-шейдер с ridged-волокнами и рваным силуэтом пыли.<br>
+        • <strong>🎛️ Удобство (v5.45):</strong> быстрый выбор окуляра по тапу на верхний HUD, фильтр GoTo «Над горизонтом» и превью постера после фото.
       `);
       document.getElementById('whatsNewModal').classList.add('open');
     }
@@ -3936,7 +4370,7 @@
           dewLevel = Math.max(0, dewLevel - dt * 0.25);
           if (dewLevel === 0) updateScopeHUD();
         }
-      } else if (locId === 'meadow' || locId === 'mountain') {
+      } else if (locId === 'meadow' || locId === 'mountain' || locId === 'arctic') {
         const prev = dewLevel;
         dewLevel = Math.min(0.85, dewLevel + dt * 0.0055);
         if (Math.floor(dewLevel * 20) !== Math.floor(prev * 20)) updateScopeHUD();
@@ -4330,3 +4764,74 @@
       const d = document.getElementById('scopeToolsDrawer');
       if (d) d.style.display = d.style.display === 'grid' ? 'none' : 'grid';
     });
+
+    let _shotPreviewTimer = null;
+    function showShotPreview(imgUrl, label) {
+      const box = document.getElementById('shotPreviewToast');
+      const im = document.getElementById('shotToastImg');
+      const lbl = document.getElementById('shotPreviewLbl');
+      if (!box || !im) return;
+      im.src = imgUrl;
+      if (lbl) lbl.textContent = label || (currentLang === 'en' ? 'Poster' : 'Постер');
+      box.classList.add('show');
+      if (_shotPreviewTimer) clearTimeout(_shotPreviewTimer);
+      _shotPreviewTimer = setTimeout(() => box.classList.remove('show'), 4000);
+    }
+    const _shotPrevEl = document.getElementById('shotPreviewToast');
+    if (_shotPrevEl) {
+      _shotPrevEl.addEventListener('click', () => {
+        _shotPrevEl.classList.remove('show');
+        if (_shotPreviewTimer) clearTimeout(_shotPreviewTimer);
+        if (photoAlbum.length && typeof openAstroPoster === 'function') openAstroPoster(0);
+      });
+    }
+
+    function renderQuickOpticsPopover() {
+      const pop = document.getElementById('quickOpticsPopover');
+      if (!pop) return;
+      const curTier = getScope().tier || 1;
+      const eps = EYEPIECES.filter(e => !e.isBarlow && !e.isFilter && !e.isGear && ownedOptics.includes(e.id) && curTier >= (e.minTier || 1) && (!e.adminOnly || isOwnerAdmin()));
+      const ownedBarlows = EYEPIECES.filter(e => e.isBarlow && ownedOptics.includes(e.id));
+      const bf = getBarlowFactor();
+      const title = currentLang === 'en' ? '🔍 Quick Eyepiece' : currentLang === 'ua' ? '🔍 Швидкий окуляр' : '🔍 Быстрый окуляр';
+      const epBtns = eps.map(ep => `<button class="quick-optics-btn ${equippedEp === ep.id && !finderMode ? 'active' : ''}" data-qep="${ep.id}">${ep.label}</button>`).join('');
+      const bText = ownedBarlows.length === 0
+        ? (currentLang === 'en' ? '🔒 Barlow' : '🔒 Барлоу')
+        : (bf > 1 ? `${bf}x Barlow: ON` : (currentLang === 'en' ? 'Barlow: OFF' : 'Барлоу: ВЫКЛ'));
+      pop.innerHTML = `<div style="font-size:10.5px;font-weight:800;color:#7dd3fc;">${title}</div><div class="quick-optics-grid">${epBtns}</div>${ownedBarlows.length ? `<button class="quick-optics-btn ${bf > 1 ? 'active' : ''}" id="quickPopoverBarlowBtn" style="width:100%;text-align:center;">${bText}</button>` : ''}`;
+      pop.querySelectorAll('[data-qep]').forEach(btn => btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const id = btn.dataset.qep;
+        pop.classList.remove('open');
+        if (isSwappingOptic || (equippedEp === id && !finderMode)) return;
+        const oldLbl = getEp().label;
+        const newLbl = (EYEPIECES.find(e => e.id === id) || {}).label || id;
+        const cap = currentLang === 'en' ? `Swapping ${oldLbl} → ${newLbl}` : `Меняем ${oldLbl} → ${newLbl}`;
+        playOpticSwapAnim(oldLbl, newLbl, getBarlowFactor() > 1, cap, () => {
+          equippedEp = id; finderMode = false;
+          saveState(); updateAllUI();
+        });
+      }));
+      const qb = document.getElementById('quickPopoverBarlowBtn');
+      if (qb) qb.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const bBtn = document.getElementById('toggleBarlowBtn');
+        if (bBtn) bBtn.click();
+        pop.classList.remove('open');
+      });
+    }
+    const _hudOpticsEl = document.getElementById('hudOptics');
+    const _quickOptPop = document.getElementById('quickOpticsPopover');
+    if (_hudOpticsEl && _quickOptPop) {
+      _hudOpticsEl.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const willOpen = !_quickOptPop.classList.contains('open');
+        if (willOpen) renderQuickOpticsPopover();
+        _quickOptPop.classList.toggle('open', willOpen);
+      });
+      document.addEventListener('click', (ev) => {
+        if (_quickOptPop.classList.contains('open') && !_quickOptPop.contains(ev.target) && ev.target !== _hudOpticsEl) {
+          _quickOptPop.classList.remove('open');
+        }
+      });
+    }

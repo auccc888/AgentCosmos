@@ -206,7 +206,15 @@
         latBolt.rotation.x = -0.55;
         const latKnob = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.010, 0.010), metalDark);
         latKnob.position.set(0, 0.972, 0.096);
-        window.scopeMountHeadPivot.add(cwGroup, polarHousing, polarCap, latBolt, latKnob);
+        const latScale = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.008, 16, 1, false, 0, Math.PI), metalSilver);
+        latScale.rotation.z = Math.PI / 2;
+        latScale.position.set(0.056, 1.03, 0);
+        const bubbleRing = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.006, 12), metalDark);
+        bubbleRing.position.set(-0.048, 1.03, 0.042);
+        const bubbleGlass = new THREE.Mesh(new THREE.CircleGeometry(0.008, 12), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+        bubbleGlass.rotation.x = -Math.PI / 2;
+        bubbleGlass.position.set(-0.048, 1.034, 0.042);
+        window.scopeMountHeadPivot.add(cwGroup, polarHousing, polarCap, latBolt, latKnob, latScale, bubbleRing, bubbleGlass);
       }
 
       const tRadius = Math.min(0.155, 0.040 + (sc.aperture / 380) * 0.085);
@@ -320,7 +328,29 @@
           new THREE.MeshStandardMaterial({ color: 0x020306, roughness: 0.98, side: THREE.DoubleSide })
         );
         rearSeal.position.z = tLen * 0.46;
-        scopeTubePivot.add(tube, innerTube, rearSeal);
+        const rearFlange = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 1.02, Math.max(0.005, tRadius * 0.018), 10, 32), metalDark);
+        rearFlange.position.z = tLen * 0.495;
+        scopeTubePivot.add(tube, innerTube, rearSeal, rearFlange);
+        if (isReflector) {
+          for (let colI = 0; colI < 3; colI++) {
+            const ca = (colI / 3) * Math.PI * 2 + 0.35;
+            const colKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.022, 10), metalSilver);
+            colKnob.rotation.x = Math.PI / 2;
+            colKnob.position.set(Math.cos(ca) * tRadius * 0.62, Math.sin(ca) * tRadius * 0.62, tLen * 0.506);
+            const colLock = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.018, 8), accentMat);
+            colLock.rotation.x = Math.PI / 2;
+            colLock.position.set(Math.cos(ca + 0.25) * tRadius * 0.62, Math.sin(ca + 0.25) * tRadius * 0.62, tLen * 0.504);
+            scopeTubePivot.add(colKnob, colLock);
+          }
+          if (sc.aperture >= 200) {
+            const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(tRadius * 0.26, tRadius * 0.26, 0.016, 16), metalDark);
+            fanHub.rotation.x = Math.PI / 2;
+            fanHub.position.z = tLen * 0.505;
+            const fanRing = new THREE.Mesh(new THREE.TorusGeometry(tRadius * 0.26, 0.004, 8, 20), metalSilver);
+            fanRing.position.z = tLen * 0.514;
+            scopeTubePivot.add(fanHub, fanRing);
+          }
+        }
       }
 
       if (!isBinoc) {
@@ -610,6 +640,27 @@
         brassComp.position.set(0, 0, tLen * 0.5 + 0.078);
       }
       scopeTubePivot.add(drawtube, brassComp);
+      // Dual-speed 1:10 Crayford focuser knobs + EAF motor option
+      [-1, 1].forEach(side => {
+        const fKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.018, 16), metalDark);
+        const fFine = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.014, 14), accentMat);
+        if (isNewt) {
+          fKnob.rotation.x = fFine.rotation.x = Math.PI / 2;
+          fKnob.position.set(-tRadius - 0.036, 0.02, -tLen * 0.34 + side * 0.036);
+          fFine.position.set(-tRadius - 0.036, 0.02, -tLen * 0.34 + side * 0.048);
+        } else {
+          fKnob.rotation.z = fFine.rotation.z = Math.PI / 2;
+          fKnob.position.set(side * 0.038, -0.014, tLen * 0.5 + 0.038);
+          fFine.position.set(side * 0.050, -0.014, tLen * 0.5 + 0.038);
+        }
+        scopeTubePivot.add(fKnob, fFine);
+      });
+      if (ownedOptics.includes('autofocus')) {
+        const eafBox = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.042), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3, metalness: 0.7 }));
+        if (isNewt) eafBox.position.set(-tRadius - 0.036, 0.02, -tLen * 0.34 - 0.055);
+        else eafBox.position.set(-0.056, -0.014, tLen * 0.5 + 0.038);
+        scopeTubePivot.add(eafBox);
+      }
       // 90-degree 2" Dielectric Star Diagonal prism for refractors / astrograph
       if (!isNewt) {
         const diag = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.054), metalDark);
@@ -1124,6 +1175,7 @@
     function applyCosmicLightingShader(mat, sunDirUniform, opts = {}) {
       const isRing = !!opts.isRing;
       const isSaturn = !!opts.isSaturn;
+      const isJupiter = !!opts.isJupiter;
       const ringPlanetR = opts.ringPlanetR || 0.0;
       const ringInner = opts.ringInner || (ringPlanetR * 1.24);
       const ringOuter = opts.ringOuter || (ringPlanetR * 2.28);
@@ -1138,7 +1190,7 @@
       const hasMoonShadows = !!(moonShadowsUniform && planetWorldPosUniform);
       const hasSaturnRingShadows = !!(isSaturn && ringNormalUniform && planetWorldPosUniform && ringPlanetR > 0);
       const hasRingPlanetShadow = !!(isRing && ringNormalUniform && planetWorldPosUniform && ringPlanetR > 0);
-      mat.customProgramCacheKey = () => `cosmic_${isRing?1:0}_${isSaturn?1:0}_${ringBUniform?1:0}_${isMoonRim?1:0}_${isRocky?1:0}_${isDwarfRim?1:0}_${isUltraRes?1:0}_${hasMoonShadows?1:0}`;
+      mat.customProgramCacheKey = () => `cosmic_${isRing?1:0}_${isSaturn?1:0}_${isJupiter?1:0}_${ringBUniform?1:0}_${isMoonRim?1:0}_${isRocky?1:0}_${isDwarfRim?1:0}_${isUltraRes?1:0}_${hasMoonShadows?1:0}`;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uCosmicSunDir = sunDirUniform;
         if (isRing) {
@@ -1155,6 +1207,12 @@
           shader.uniforms.uRingPlanetR = { value: ringPlanetR };
         }
         if (isRocky && window._rockyDetailTex) shader.uniforms.uDetMap = { value: window._rockyDetailTex };
+        if (isMoonRim && typeof skyDomeMat !== 'undefined' && skyDomeMat && skyDomeMat.uniforms) {
+          shader.uniforms.uSkyTop = skyDomeMat.uniforms.uTop;
+          shader.uniforms.uSkyMid = skyDomeMat.uniforms.uMid;
+          shader.uniforms.uSkyHor = skyDomeMat.uniforms.uHor;
+          shader.uniforms.uSkyHorFade = skyDomeMat.uniforms.uHorizonFade;
+        }
         if (hasMoonShadows) {
           shader.uniforms.uMoonShadows = moonShadowsUniform;
           shader.uniforms.uPlanetWorldPos = planetWorldPosUniform;
@@ -1163,8 +1221,8 @@
         let vHeader = 'uniform vec3 uCosmicSunDir;\nvarying vec3 vCosmicSunView;\n';
         let vBegin = '#include <begin_vertex>\n  vCosmicSunView = normalize((viewMatrix * vec4(normalize(uCosmicSunDir), 0.0)).xyz);\n';
         if (isMoonRim) {
-          vHeader += 'varying vec2 vMoonUv;\n';
-          vBegin += '  vMoonUv = uv;\n';
+          vHeader += 'varying vec2 vMoonUv;\nvarying vec3 vMoonWorldDir;\n';
+          vBegin += '  vMoonUv = uv;\n  vMoonWorldDir = normalize((modelMatrix * vec4(transformed, 1.0)).xyz);\n';
         }
         if (isRing) {
           vHeader += 'varying vec2 vRingLocal;\n';
@@ -1189,7 +1247,7 @@
         shader.vertexShader = vHeader + shader.vertexShader.replace('#include <begin_vertex>', vBegin);
 
         let fHeader = 'varying vec3 vCosmicSunView;\n';
-        if (isMoonRim) fHeader += 'varying vec2 vMoonUv;\n';
+        if (isMoonRim) fHeader += 'varying vec2 vMoonUv;\nvarying vec3 vMoonWorldDir;\nuniform vec3 uSkyTop;\nuniform vec3 uSkyMid;\nuniform vec3 uSkyHor;\nuniform float uSkyHorFade;\n';
         if (isRing) fHeader += 'uniform float uRingInner;\nuniform float uRingOuter;\nvarying vec2 vRingLocal;\n' + (ringBUniform ? 'uniform float uRingB;\nuniform float uRingPlanetR;\n' : '');
         if (hasRingPlanetShadow) fHeader += 'uniform vec3 uCosmicSunDir;\nuniform vec3 uRingNormalWorld;\nuniform vec3 uPlanetWorldPos;\nvarying vec3 vRingWorldPos;\n';
         if (isRocky) fHeader += 'uniform sampler2D uDetMap;\nvarying vec2 vDetUv;\n';
@@ -1327,6 +1385,7 @@ float uMicroRelief(vec3 p) {
              float cNdotL = dot(normal, normalize(vCosmicSunView));
              ${isUltraRes ? 'cNdotL += (uRelVal - 0.12) * 0.14;' : ''}
              float cDiff = max(0.0, cNdotL) * 0.82 + smoothstep(-0.04, 0.24, cNdotL) * 0.10;
+             ${isJupiter ? 'float jLimb = pow(max(0.0, dot(normalize(normal), normalize(vViewPosition))), 0.36); cDiff *= mix(0.54, 1.06, jLimb);' : ''}
              ${hasMoonShadows ? `
              float mShadow = 1.0;
              vec3 sWorld = normalize(uCosmicSunDir);
@@ -1365,9 +1424,22 @@ float uMicroRelief(vec3 p) {
              reflectedLight.indirectDiffuse = vec3(0.0);
              reflectedLight.directSpecular = vec3(0.0);
              reflectedLight.indirectSpecular = vec3(0.0);
-             totalEmissiveRadiance *= smoothstep(-0.04, 0.15, cNdotL);`;
+             totalEmissiveRadiance *= smoothstep(-0.04, 0.15, cNdotL);
+             ${isMoonRim ? `float moonLitMask = smoothstep(-0.04, 0.14, cNdotL);` : ''}`;
 
         frag = frag.replace('#include <lights_fragment_end>', lightReplace);
+        if (isMoonRim) {
+          frag = frag.replace('#include <dithering_fragment>', `
+            float mSkyH = clamp(normalize(vMoonWorldDir).y, -0.2, 1.0);
+            vec3 mSkyCol = mSkyH >= 0.0
+              ? mix(uSkyHor, mix(uSkyMid, uSkyTop, smoothstep(0.08, 0.72, mSkyH)), smoothstep(0.0, 0.22, mSkyH))
+              : mix(uSkyHor, uSkyTop, 1.0 - smoothstep(-0.2, 0.0, mSkyH));
+            mSkyCol *= uSkyHorFade;
+            gl_FragColor.rgb = max(gl_FragColor.rgb, mSkyCol);
+            gl_FragColor.rgb = mix(mSkyCol, gl_FragColor.rgb, moonLitMask);
+            #include <dithering_fragment>
+          `);
+        }
         shader.fragmentShader = frag;
       };
     }
@@ -1920,7 +1992,7 @@ float uMicroRelief(vec3 p) {
     }
 
     function makePlanetMaps(id) {
-      const W = 512, H = 256;
+      const W = (id === 'mars' || id === 'saturn' || id === 'jupiter') ? 1024 : 512, H = (id === 'mars' || id === 'saturn' || id === 'jupiter') ? 512 : 256;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
       const img = g.createImageData(W, H);
@@ -1993,14 +2065,15 @@ float uMicroRelief(vec3 p) {
             r = lum * 0.99; gr = lum * 0.98; b = lum * 0.96;
             h = Math.max(0, Math.min(1, elev));
           } else if (id === 'mars') {
-            const terrain = fbmSeamless(u, v, 8, 5, 43);
-            const detail = fbmSeamless(u, v, 28, 3, 67);
-            const darkBasalt = Math.max(0, Math.min(1, (0.45 - terrain) / 0.14));
+            const terrain = fbmSeamless(u, v, 10, 6, 43);
+            const detail = fbmSeamless(u, v, 42, 4, 67);
+            const micro = fbmSeamless(u, v, 96, 2, 83);
+            const darkBasalt = Math.max(0, Math.min(1, (0.46 - terrain) / 0.10));
             // Rusty ochre highlands + dark Syrtis Major basaltic plains
-            r = 212 * (1 - darkBasalt) + 108 * darkBasalt + (detail - 0.5) * 32;
-            gr = 108 * (1 - darkBasalt) + 56 * darkBasalt + (detail - 0.5) * 22;
-            b = 64 * (1 - darkBasalt) + 42 * darkBasalt + (detail - 0.5) * 14;
-            h = 0.45 + terrain * 0.35 + (detail - 0.5) * 0.2;
+            r = 216 * (1 - darkBasalt) + 94 * darkBasalt + (detail - 0.5) * 40 + (micro - 0.5) * 20;
+            gr = 108 * (1 - darkBasalt) + 48 * darkBasalt + (detail - 0.5) * 26 + (micro - 0.5) * 14;
+            b = 62 * (1 - darkBasalt) + 38 * darkBasalt + (detail - 0.5) * 18 + (micro - 0.5) * 10;
+            h = 0.45 + terrain * 0.35 + (detail - 0.5) * 0.24 + (micro - 0.5) * 0.12;
 
             // Polar ice caps with irregular jagged edge
             const polarEdge = 0.08 + terrain * 0.045;
@@ -2031,20 +2104,30 @@ float uMicroRelief(vec3 p) {
             gr = gr * (1 - pole * 0.45) + 88 * pole * 0.45;
             b = b * (1 - pole * 0.45) + 84 * pole * 0.45;
 
-            // Great Red Spot at southern tropical belt
+            // High-contrast Great Red Spot at southern tropical belt with bright Red Spot Hollow collar
             let du = u - 0.34;
             if (du > 0.5) du -= 1; if (du < -0.5) du += 1;
             const dv = (v - 0.62) * 1.9;
-            const grsDist = Math.sqrt(du * du * 95 + dv * dv * 190);
-            if (grsDist < 1.25) {
-              const swirl = Math.sin(grsDist * 8 + Math.atan2(dv, du) * 2) * 0.5 + 0.5;
-              const spotMask = Math.max(0, 1 - grsDist / 1.25);
-              const sr = 208 + swirl * 22;
-              const sg = 82 + swirl * 35;
-              const sb = 54 + swirl * 20;
-              r = r * (1 - spotMask) + sr * spotMask;
-              gr = gr * (1 - spotMask) + sg * spotMask;
-              b = b * (1 - spotMask) + sb * spotMask;
+            const grsDist = Math.sqrt(du * du * 88 + dv * dv * 175);
+            if (grsDist < 1.55) {
+              // Pale cream collar ("Red Spot Hollow") framing the vortex for crisp contrast
+              const collar = Math.exp(-Math.pow((grsDist - 1.08) / 0.24, 2)) * 0.62;
+              r = r * (1 - collar) + 244 * collar;
+              gr = gr * (1 - collar) + 234 * collar;
+              b = b * (1 - collar) + 214 * collar;
+              if (grsDist < 1.05) {
+                const ang = Math.atan2(dv, du);
+                const swirl = Math.sin(grsDist * 13 - ang * 2 + turb * 3.0) * 0.5 + 0.5;
+                const t = Math.max(0, Math.min(1, (grsDist - 0.58) / 0.44));
+                const spotMask = 1 - t * t * (3 - 2 * t);
+                const coreDark = Math.exp(-Math.pow(grsDist / 0.34, 2));
+                const sr = 216 - coreDark * 48 + swirl * 26;
+                const sg = 62 - coreDark * 26 + swirl * 28;
+                const sb = 32 - coreDark * 12 + swirl * 14;
+                r = r * (1 - spotMask) + sr * spotMask;
+                gr = gr * (1 - spotMask) + sg * spotMask;
+                b = b * (1 - spotMask) + sb * spotMask;
+              }
             }
             h = 0.5 + (zoneMix - 0.5) * 0.15;
           } else if (id === 'mercury') {
@@ -2123,15 +2206,17 @@ float uMicroRelief(vec3 p) {
             r = 216 + terrain * 34; gr = 222 + terrain * 30; b = 230 + terrain * 24;
             h = 0.5 + terrain * 0.25;
           } else if (id === 'saturn') {
-            const turb = fbmSeamless(u, v, 8, 3, 211);
-            const wv = v + (turb - 0.5) * 0.025;
-            const band = Math.sin(wv * Math.PI * 16) * 0.5 + 0.5;
-            const fine = Math.cos(wv * Math.PI * 30) * 0.5 + 0.5;
-            const mix = band * 0.75 + fine * 0.25;
-            // Pale gold, butterscotch & cream atmospheric bands
-            r = 186 + mix * 54 + (turb - 0.5) * 14;
-            gr = 160 + mix * 58 + (turb - 0.5) * 14;
-            b = 112 + mix * 56 + (turb - 0.5) * 12;
+            const turb = fbmSeamless(u, v, 14, 5, 211);
+            const jet = fbmSeamless(u, v, 42, 3, 229);
+            const wv = v + (turb - 0.5) * 0.018 + (jet - 0.5) * 0.005;
+            const band = Math.sin(wv * Math.PI * 18) * 0.5 + 0.5;
+            const fine = Math.cos(wv * Math.PI * 44) * 0.5 + 0.5;
+            const microBand = Math.sin(wv * Math.PI * 86) * 0.5 + 0.5;
+            const mix = band * 0.58 + fine * 0.27 + microBand * 0.15;
+            // Crisp pale gold, butterscotch, ochre & cream atmospheric bands
+            r = 176 + mix * 68 + (turb - 0.5) * 18 + (jet - 0.5) * 10;
+            gr = 148 + mix * 70 + (turb - 0.5) * 16 + (jet - 0.5) * 10;
+            b = 102 + mix * 64 + (turb - 0.5) * 12 + (jet - 0.5) * 8;
 
             // Subtle darker north/south polar hexagon tint
             const pole = Math.pow(Math.abs(v - 0.5) * 2, 2.5);
@@ -2193,36 +2278,38 @@ float uMicroRelief(vec3 p) {
       const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       for (let x = 0; x < W; x++) {
         const t = x / W;
-        const ripple = Math.sin(t * 58) * 0.032 + Math.cos(t * 135) * 0.018;
+        const ripple = Math.sin(t * 72) * 0.036 + Math.cos(t * 195) * 0.024 + Math.sin(t * 480) * 0.016;
         let r = 235, gr = 218, b = 185, alpha = 0;
         if (t < 0.16) {
-          const fadeIn = ss(0.0, 0.025, t);
-          const toB = ss(0.148, 0.16, t);
-          alpha = fadeIn * (0.42 + t * 1.1) * (1 - toB) + toB * 0.98;
-          r = 104 * (1 - toB) + 248 * toB;
-          gr = 96 * (1 - toB) + 232 * toB;
-          b = 86 * (1 - toB) + 196 * toB;
+          const fadeIn = ss(0.0, 0.020, t);
+          const toB = ss(0.150, 0.16, t);
+          alpha = fadeIn * (0.40 + t * 1.1) * (1 - toB) + toB * 0.99;
+          r = 106 * (1 - toB) + 250 * toB;
+          gr = 98 * (1 - toB) + 234 * toB;
+          b = 88 * (1 - toB) + 198 * toB;
         } else if (t < 0.576) {
           alpha = 1.0;
-          const shade = Math.sin((t - 0.16) * 32) * 9 + ripple * 115;
-          r = 250 + shade; gr = 234 + shade; b = 198 + shade * 0.82;
+          const shade = Math.sin((t - 0.16) * 42) * 11 + ripple * 135;
+          r = 252 + shade; gr = 236 + shade; b = 200 + shade * 0.82;
         } else if (t < 0.654) {
-          // Smooth anti-aliased Cassini Division
-          const inEdge = ss(0.576, 0.583, t);
-          const outEdge = ss(0.647, 0.654, t);
+          // Crisp, high-contrast Cassini Division
+          const inEdge = ss(0.576, 0.580, t);
+          const outEdge = ss(0.650, 0.654, t);
           const inGap = inEdge * (1 - outEdge);
-          alpha = 0.98 * (1 - inGap) + 0.72 * inGap;
-          r = 242 * (1 - inGap) + 34 * inGap;
-          gr = 226 * (1 - inGap) + 30 * inGap;
-          b = 192 * (1 - inGap) + 26 * inGap;
+          alpha = 0.99 * (1 - inGap) + 0.18 * inGap;
+          r = 244 * (1 - inGap) + 18 * inGap;
+          gr = 228 * (1 - inGap) + 16 * inGap;
+          b = 194 * (1 - inGap) + 16 * inGap;
         } else if (t < 0.962) {
-          const eIn = ss(0.873, 0.877, t) * (1 - ss(0.889, 0.893, t));
-          const fadeOut = 1 - ss(0.954, 0.962, t);
-          const shade = ripple * 108;
-          alpha = (0.98 * (1 - eIn) + 0.58 * eIn) * fadeOut;
-          r = (232 + shade) * (1 - eIn) + 52 * eIn;
-          gr = (216 + shade) * (1 - eIn) + 46 * eIn;
-          b = (182 + shade * 0.82) * (1 - eIn) + 40 * eIn;
+          const encke = ss(0.874, 0.876, t) * (1 - ss(0.888, 0.890, t));
+          const keeler = ss(0.946, 0.948, t) * (1 - ss(0.951, 0.953, t));
+          const gap = Math.max(encke, keeler);
+          const fadeOut = 1 - ss(0.956, 0.962, t);
+          const shade = ripple * 125;
+          alpha = (0.99 * (1 - gap) + 0.22 * gap) * fadeOut;
+          r = (234 + shade) * (1 - gap) + 24 * gap;
+          gr = (218 + shade) * (1 - gap) + 22 * gap;
+          b = (184 + shade * 0.82) * (1 - gap) + 20 * gap;
         } else {
           // Thin anti-aliased F Ring
           alpha = ss(0.974, 0.979, t) * (1 - ss(0.986, 0.991, t)) * 0.58;

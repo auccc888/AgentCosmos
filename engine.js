@@ -14,6 +14,24 @@
       celestialSphereGroup.quaternion.setFromRotationMatrix(skyMats.eqToHor4);
       skyDomeMat.uniforms.uHorToEq.value.copy(skyMats.horToEq3);
       const draggingScope = window._userDragging && (!nakedEyeMode || laptopViewMode || manualSteerMode);
+      if (!window._userDragging && !isGoToSlewing && !(typeof gyroEnabled !== 'undefined' && gyroEnabled && nakedEyeMode)) {
+        const vAz = window._camVelAz || 0, vAlt = window._camVelAlt || 0;
+        if (Math.abs(vAz) > 0.0005 || Math.abs(vAlt) > 0.0005) {
+          const damp = nakedEyeMode ? 0.87 : 0.90;
+          if (nakedEyeMode && !laptopViewMode && !manualSteerMode) {
+            camAz += vAz;
+            camAlt = Math.max((typeof getLocation === 'function' && getLocation().id === 'orbit') ? -48 : -18, Math.min(88, camAlt + vAlt));
+          } else {
+            scopeAz += vAz;
+            scopeAlt = clampScopeAlt(scopeAlt + vAlt);
+            camAz = scopeAz; camAlt = scopeAlt;
+          }
+          window._camVelAz = vAz * damp;
+          window._camVelAlt = vAlt * damp;
+        } else {
+          window._camVelAz = 0; window._camVelAlt = 0;
+        }
+      }
       if (eqTracking && !isGoToSlewing && !draggingScope) {
         if (window._eqLockedObjId === 'iss' || (getLocation().id === 'orbit' && (window._eqLockedObjId === 'moon' || window._eqLockedObjId === 'earth_l2'))) {
           const lockObj = CELESTIAL_OBJECTS.find(x => x.id === window._eqLockedObjId);
@@ -352,12 +370,12 @@
             });
           }
         });
-        if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(1.0);
+        if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(typeof getMoonPhaseData === 'function' ? getMoonPhaseData().scaleFactor : 1.0);
         applyFovStarSizing(liveFov);
         renderer.setRenderTarget(laptopRT);
         renderer.render(scene, laptopCam);
         renderer.setRenderTarget(null);
-        if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar(nakedEyeMode ? 2.5 : 1.0);
+        if (celestialMeshes['moon']) celestialMeshes['moon'].scale.setScalar((nakedEyeMode ? 2.5 : 1.0) * (typeof getMoonPhaseData === 'function' ? getMoonPhaseData().scaleFactor : 1.0));
         hiddenDsoChildren.forEach(ch => { ch.visible = false; });
         hiddenGlints.forEach(sp => { sp.visible = true; });
         scopeRig.visible = prevRigVis;
@@ -510,9 +528,13 @@
         sunGroup.visible = true;
         sunGroup.position.copy(azAltToVec(sol.az, sol.alt, 180));
         sunGroup.lookAt(0, 0, 0);
-        sunDisk.material.color.setHex(0xffffff);
+        sunDiskMat.uniforms.uColor.value.setHex(0xffffff);
+        sunDiskMat.uniforms.uTime.value = (Date.now() - SKY_EPOCH_MS) * 0.001;
+        sunDiskMat.uniforms.uSolarFilter.value = (!nakedEyeMode && typeof getFilter === 'function' && getFilter().id === 'solar') ? 1.0 : 0.0;
+        sunProminenceMat.uniforms.uTime.value = sunDiskMat.uniforms.uTime.value;
+        sunProminenceMat.uniforms.uOpacity.value = sunDiskMat.uniforms.uSolarFilter.value * 0.9;
         sunHalo.material.color.setHex(0xffffff);
-        sunHalo.material.opacity = 0.85;
+        sunHalo.material.opacity = sunDiskMat.uniforms.uSolarFilter.value > 0.5 ? 0.12 : 0.85;
         sunHalo.scale.setScalar(22);
         if (typeof solarEclipseDisc !== 'undefined') solarEclipseDisc.visible = false;
 
@@ -535,14 +557,32 @@
       skyDomeMat.uniforms.uHor.value.copy(_cNightHor).lerp(_cTwiHor, twi * 0.92).lerp(_cDayHor, day);
       skyDomeMat.uniforms.uMwStrength.value = sc.mw * Math.pow(starVis, 1.4);
 
+      const activeFId = (!nakedEyeMode && typeof getFilter === 'function') ? getFilter().id : 'none';
+      let starFilterMult = 1.0;
+      if (activeFId === 'uhc') {
+        skyDomeMat.uniforms.uTop.value.multiplyScalar(0.50);
+        skyDomeMat.uniforms.uMid.value.multiplyScalar(0.46);
+        skyDomeMat.uniforms.uHor.value.multiplyScalar(0.42);
+      } else if (activeFId === 'halpha') {
+        skyDomeMat.uniforms.uTop.value.multiplyScalar(0.20);
+        skyDomeMat.uniforms.uMid.value.multiplyScalar(0.18);
+        skyDomeMat.uniforms.uHor.value.multiplyScalar(0.16);
+        starFilterMult = 0.58;
+      } else if (activeFId === 'solar') {
+        skyDomeMat.uniforms.uTop.value.multiplyScalar(0.02);
+        skyDomeMat.uniforms.uMid.value.multiplyScalar(0.02);
+        skyDomeMat.uniforms.uHor.value.multiplyScalar(0.02);
+        starFilterMult = 0.06;
+      }
+
       const baseStarOp = loc.id === 'balcony' ? 0.55 : loc.id === 'meadow' ? 0.88 : 1.0;
-      catalogStarMat.uniforms.uOpacity.value = baseStarOp * starVis;
-      mwStarMat.opacity = Math.min(0.92, sc.mw * 0.65) * Math.pow(starVis, 1.4);
+      catalogStarMat.uniforms.uOpacity.value = baseStarOp * starVis * starFilterMult;
+      mwStarMat.opacity = Math.min(0.92, sc.mw * 0.65) * Math.pow(starVis, 1.4) * starFilterMult;
 
       // Update scene background/fog & ground lighting
       _cBg.setHex(loc.skyTint).lerp(_cTwiBg, twi * 0.75).lerp(_cDayBg, day);
       if (scene.background && scene.background.isColor) scene.background.copy(_cBg);
-      if (scene.fog && scene.fog.color) scene.fog.color.copy(_cBg);
+      if (scene.fog && scene.fog.color) scene.fog.color.copy(skyDomeMat.uniforms.uHor.value);
       const showGroundLights = nakedEyeMode || !!window._3dSwapViewing;
       hemiLight.intensity = showGroundLights ? (0.30 + day * 0.85 + twi * 0.25) : 0.0;
       moonDirLight.intensity = showGroundLights ? (0.52 + day * 1.15 + twi * 0.30) : 0.0;
@@ -556,10 +596,21 @@
         solarEclipseDisc.visible = isSolEc;
         if (isSolEc) solarEclipseDisc.position.set(ec.slide, ec.slide * 0.22, 0.35);
         const lowSun = THREE.MathUtils.clamp(1.0 - sol.alt / 16.0, 0, 1);
-        sunDisk.material.color.setHex(isSolEc && ec.progress > 0.85 ? 0xffffff : 0xfffbeb).lerp(_cSunWarm, (1 - solEcDark) * lowSun * 0.85);
+        const sunTime = (Date.now() - SKY_EPOCH_MS) * 0.001;
+        const hasSolarF = (!nakedEyeMode && activeFId === 'solar') ? 1.0 : 0.0;
+        sunDiskMat.uniforms.uColor.value.setHex(isSolEc && ec.progress > 0.85 ? 0xffffff : 0xfffbeb).lerp(_cSunWarm, (1 - solEcDark) * lowSun * 0.85);
+        sunDiskMat.uniforms.uTime.value = sunTime;
+        sunDiskMat.uniforms.uSolarFilter.value = hasSolarF;
+        sunProminenceMat.uniforms.uTime.value = sunTime;
+        sunProminenceMat.uniforms.uOpacity.value = Math.max(hasSolarF * 0.95, isSolEc ? ec.progress * 0.85 : 0.0);
         sunHalo.material.color.setHex(0xfef08a);
-        sunHalo.material.opacity = 0.55 + 0.35 * (1.0 - lowSun * 0.4) + solEcDark * 0.45;
+        const baseHaloOp = 0.55 + 0.35 * (1.0 - lowSun * 0.4) + solEcDark * 0.45;
+        sunHalo.material.opacity = hasSolarF > 0.5 ? baseHaloOp * 0.12 : baseHaloOp;
         sunHalo.scale.setScalar(22 + solEcDark * 11);
+      }
+      const bhGrp = celestialMeshes['sgr_a'];
+      if (bhGrp && bhGrp.userData && bhGrp.userData.bhShaderMat) {
+        bhGrp.userData.bhShaderMat.uniforms.uTime.value = (Date.now() - SKY_EPOCH_MS) * 0.001;
       }
       // Smooth Blood Moon tint during Lunar Eclipse
       const mGrp = celestialMeshes['moon'];
@@ -600,7 +651,12 @@
       const mins = Math.round(h * 60) % 1440;
       const fmt = formatTimeLabel(h);
       const tbBtn = document.getElementById('toggleTimeBarBtn');
-      if (tbBtn) tbBtn.innerHTML = `${asIco('clock', 13)} ${fmt.hhmm}`;
+      if (tbBtn) {
+        const barEl = document.getElementById('skyTimeBar');
+        const isOpen = barEl && barEl.classList.contains('open');
+        const timeWord = currentLang === 'en' ? 'Time' : currentLang === 'ua' ? 'Час' : 'Время';
+        tbBtn.innerHTML = `${asIco('clock', 13)} ${fmt.hhmm} • ${timeWord} ${isOpen ? '▲' : '▾'}`;
+      }
       const stl = document.getElementById('skyTimeLabel');
       if (stl) stl.innerHTML = fmt.full;
       const setLbl = document.getElementById('settingsTimeLabel');
@@ -652,7 +708,31 @@
       }
     }
 
+    if (totalShotsEver === 0 && photoAlbum.length === 0 && localStorage.getItem('ss_onboarding_done') !== '1') {
+      const moonObj = CELESTIAL_OBJECTS.find(o => o.id === 'moon');
+      if (moonObj) {
+        const curMoon = getObjectCoords(moonObj);
+        const curSun = getSolarState();
+        if (curSun.alt > -4 || curMoon.alt < 15) {
+          let bestH = 22.0, bestScore = -999;
+          for (let h = 0; h < 24; h += 0.5) {
+            skyTimeHours = h;
+            visualSkyTimeHours = h;
+            const sAlt = getSolarState().alt;
+            const mAlt = getObjectCoords(moonObj).alt;
+            const score = (sAlt < -6 ? 100 : sAlt < 0 ? 40 : -100) + (mAlt >= 18 && mAlt <= 65 ? mAlt : mAlt > 65 ? 65 - (mAlt - 65) * 0.5 : mAlt - 40);
+            if (score > bestScore) { bestScore = score; bestH = h; }
+          }
+          skyTimeHours = bestH;
+          visualSkyTimeHours = bestH;
+          SKY_EPOCH_MS = Date.now();
+          updateTimeUI();
+          updateTimeOfDayAtmosphere(true);
+        }
+      }
+    }
     window.addEventListener('resize', resize3D);
     resize3D();
     updateAllUI();
     animate3D();
+    if (typeof window.startDeferredPlanetTextures === 'function') window.startDeferredPlanetTextures();

@@ -6,8 +6,8 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.46.38';
-    const LAST_UPDATED_AT = '16.12.2026 12:36';
+    const APP_VERSION = '5.46.39';
+    const LAST_UPDATED_AT = '16.12.2026 12:50';
     function safeJsonParse(raw, fallback) {
       if (!raw) return fallback;
       try {

@@ -561,7 +561,7 @@
       const aimBtn = document.getElementById('guideAimMoonBtn');
       const helpBtn = document.getElementById('guideOpenHelpBtn');
       const actRow = document.getElementById('beginnerGuideActions');
-      const obj = getCenteredObject();
+      const { obj } = getNearestObjectInView();
       if (obj && typeof window.ensurePlanetTextures === 'function') window.ensurePlanetTextures(obj.id);
 
       if (helpBtn) helpBtn.textContent = currentLang === 'en' ? '📖 Guide' : currentLang === 'ua' ? '📖 Довідка' : '📖 Справка';
@@ -1707,6 +1707,7 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.46.39</strong> — Исправлена ошибка запуска <code>getCenteredObject is not defined</code> в подсказке новичка, добавлен плавный yield между модулями (чтобы прогресс-бар не зависал на 7%) и честный таймер ожидания на медленном 4G.<br>
             <strong>v5.46.38</strong> — На Орбите возвращена прежняя круглая наблюдательная платформа (с золотой фольгой, антенной, радиатором и маячками по периметру).<br>
             <strong>v5.46.37</strong> — На Орбите приподнят тепловой щит JWST и солнечные крылья, а камеру можно опустить вниз до -48°, чтобы видеть аппарат под ногами целиком.<br>
             <strong>v5.46.36</strong> — Аудит текстур и багов: Плутон исключён из отложенной очереди (чтобы его гибридная карта всегда была готова для 2K-бленда), а Чёрная дыра исключена из фильтра яркости туманностей.<br>

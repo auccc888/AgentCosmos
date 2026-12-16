@@ -38,21 +38,32 @@
         if (isDso && !oRef.isBlackHole) {
           const curF = (typeof getFilter === 'function') ? getFilter() : { id: 'none' };
           const hasCmos = !!(typeof videoCamActive !== 'undefined' && (videoCamActive || laptopViewMode));
-          const locId = (typeof getLocation === 'function') ? getLocation().id : 'meadow';
+          const locId = (typeof getLocation === 'function') ? getLocation().id : 'balcony';
           let dsoVis = 1.0;
+          let colorMix = 1.0;
+          let starVis = 1.0;
           if (!nakedEyeMode) {
+            const apGain = Math.min(1.90, Math.pow(Math.max(0.25, sc.aperture / 150.0), 0.72));
+            const exitPupilMm = sc.aperture / Math.max(1, mag);
+            const pupilGain = Math.min(1.18, Math.max(0.16, Math.pow(exitPupilMm / 2.6, 0.65)));
+            const locGain = locId === 'orbit' ? 1.32 : (locId === 'mountain' || locId === 'atacama' || locId === 'arctic') ? 1.15 : locId === 'meadow' ? 1.0 : 0.70;
+            starVis = Math.max(0.50, Math.min(1.15, Math.pow(Math.max(0.25, sc.aperture / 110.0), 0.45) * locGain * (hasCmos ? 1.15 : 0.96)));
+            if (curF.id === 'halpha') {
+              colorMix = 0.95;
+            } else if (hasCmos) {
+              colorMix = Math.max(0.18, Math.min(1.0, (sc.aperture / 230.0) * 0.85));
+            } else {
+              colorMix = Math.max(0.04, Math.min(0.65, (sc.aperture - 55) / 520.0));
+            }
             if (oRef.isNebula) {
               const isBrightNeb = oRef.id === 'orion' || oRef.id === 'lagoon' || oRef.id === 'carina';
-              const filterGain = curF.id === 'halpha' ? 1.55 : curF.id === 'uhc' ? 1.32 : curF.id === 'solar' ? 0.08 : (isBrightNeb ? 0.62 : 0.28);
-              const cmosGain = hasCmos ? 1.42 : 0.78;
-              const locGain = locId === 'orbit' ? 1.35 : (locId === 'mountain' || locId === 'atacama' || locId === 'arctic') ? 1.15 : locId === 'balcony' ? 0.65 : 0.90;
-              const zoomFactor = mag < 22 ? 0.45 : mag < 42 ? (0.45 + (mag - 22) / 20 * 0.45) : mag > 220 ? Math.max(0.45, 1.0 - (mag - 220) / 300) : 1.0;
-              dsoVis = Math.max(0.08, Math.min(1.18, filterGain * cmosGain * locGain * zoomFactor));
+              const filterGain = curF.id === 'halpha' ? 1.48 : curF.id === 'uhc' ? 1.28 : curF.id === 'solar' ? 0.08 : (isBrightNeb ? 0.56 : 0.26);
+              const cmosGain = hasCmos ? 1.30 : 0.70;
+              dsoVis = Math.max(0.03, Math.min(1.22, filterGain * cmosGain * locGain * apGain * pupilGain));
             } else if (oRef.isGalaxy) {
-              const filterGain = curF.id === 'uhc' ? 1.15 : curF.id === 'halpha' ? 0.65 : curF.id === 'solar' ? 0.08 : 0.82;
-              const cmosGain = hasCmos ? 1.25 : 0.85;
-              const zoomFactor = mag < 20 ? 0.55 : 1.0;
-              dsoVis = Math.max(0.10, Math.min(1.15, filterGain * cmosGain * zoomFactor));
+              const filterGain = curF.id === 'uhc' ? 1.12 : curF.id === 'halpha' ? 0.62 : curF.id === 'solar' ? 0.08 : 0.78;
+              const cmosGain = hasCmos ? 1.28 : 0.76;
+              dsoVis = Math.max(0.04, Math.min(1.18, filterGain * cmosGain * locGain * apGain * pupilGain));
             }
           }
           grp.children.forEach(ch => {
@@ -61,14 +72,21 @@
               if (!nakedEyeMode && ch.material) {
                 if (ch.material.uniforms && ch.material.uniforms.uVisScale) {
                   ch.material.uniforms.uVisScale.value = dsoVis;
+                  if (ch.material.uniforms.uColorMix) ch.material.uniforms.uColorMix.value = colorMix;
                 } else if (typeof ch.material.opacity === 'number') {
                   if (ch.userData._baseOp === undefined) ch.userData._baseOp = ch.material.opacity;
-                  ch.material.opacity = Math.min(1.0, ch.userData._baseOp * dsoVis);
+                  const mult = (ch.userData && ch.userData.isDsoStars) ? starVis : dsoVis;
+                  ch.material.opacity = Math.min(1.0, ch.userData._baseOp * mult);
                 }
               }
             }
           });
         } else if (isClus) {
+          const locIdC = (typeof getLocation === 'function') ? getLocation().id : 'balcony';
+          const locGainC = locIdC === 'orbit' ? 1.25 : (locIdC === 'mountain' || locIdC === 'atacama' || locIdC === 'arctic') ? 1.12 : locIdC === 'meadow' ? 1.0 : 0.78;
+          const clusApGain = nakedEyeMode ? 1.0 : Math.min(1.35, Math.pow(Math.max(0.25, sc.aperture / 120.0), 0.48));
+          const hasCmosC = !!(typeof videoCamActive !== 'undefined' && (videoCamActive || laptopViewMode));
+          const clusVis = nakedEyeMode ? 1.0 : Math.max(0.28, Math.min(1.15, clusApGain * locGainC * (hasCmosC ? 1.22 : 0.92)));
           let sisterIdx = 0;
           grp.children.forEach(ch => {
             if (ch === glintSp) return;
@@ -76,11 +94,19 @@
               const showAt1x = sisterIdx < 7;
               ch.visible = !nakedEyeMode || showAt1x;
               const bs = ch.userData.baseScale || 0.44;
-              const sc = nakedEyeMode ? bs * 0.52 : bs;
-              ch.scale.set(sc, sc, 1);
+              const scP = nakedEyeMode ? bs * 0.52 : bs;
+              ch.scale.set(scP, scP, 1);
+              if (!nakedEyeMode && ch.material && typeof ch.material.opacity === 'number') {
+                if (ch.userData._baseOp === undefined) ch.userData._baseOp = ch.material.opacity;
+                ch.material.opacity = Math.min(1.0, ch.userData._baseOp * clusVis);
+              }
               sisterIdx++;
             } else {
               ch.visible = !nakedEyeMode;
+              if (!nakedEyeMode && ch.material && typeof ch.material.opacity === 'number') {
+                if (ch.userData._baseOp === undefined) ch.userData._baseOp = ch.material.opacity;
+                ch.material.opacity = Math.min(1.0, ch.userData._baseOp * clusVis);
+              }
             }
           });
         }
@@ -137,12 +163,16 @@
       }
       updateSunLightForPhase(obj);
       const showGroundLights = nakedEyeMode || !!window._3dSwapViewing;
-      hemiLight.intensity = showGroundLights ? 0.30 : 0.0;
-      moonDirLight.intensity = showGroundLights ? 0.52 : 0.0;
+      if (!showGroundLights) {
+        hemiLight.intensity = 0.0;
+        moonDirLight.intensity = 0.0;
+      } else if (typeof updateTimeOfDayAtmosphere === 'function') {
+        updateTimeOfDayAtmosphere(true);
+      }
       scopeGroundLight.intensity = showGroundLights ? 1.35 : 0.0;
       warmRimLight.intensity = showGroundLights ? 0.45 : 0.0;
       ambientSpaceLight.intensity = showGroundLights ? 0.04 : 0.0;
-      sunLight.intensity = showGroundLights ? 1.35 : 1.48;
+      sunLight.intensity = nakedEyeMode ? 0.0 : 1.48;
       let blurPx = 0;
       if (obj && nakedEyeMode) {
         banner.style.display = 'block';
@@ -176,11 +206,17 @@
       const maxUseful = getMaxUsefulMag(sc, equippedLocation);
       const overRatio = nakedEyeMode ? 1 : (mag / Math.max(1, maxUseful));
       let imgBrightness = 1;
-      if (!nakedEyeMode && overRatio > 1.0) {
-        const isObs = sc.tier >= 5;
-        const overBlur = Math.min(isObs ? 1.8 : 4.8, (overRatio - 1) * (isObs ? 0.22 : 1.35));
-        blurPx += overBlur;
-        imgBrightness = Math.max(isObs ? 0.68 : 0.42, 1 - (overRatio - 1) * (isObs ? 0.06 : 0.22));
+      if (!nakedEyeMode) {
+        const exitPupilNow = sc.aperture / Math.max(1, mag);
+        if (exitPupilNow < 0.95) {
+          imgBrightness *= Math.max(0.56, Math.min(1.0, Math.pow(exitPupilNow / 0.95, 0.36)));
+        }
+        if (overRatio > 1.0) {
+          const isObs = sc.tier >= 5;
+          const overBlur = Math.min(isObs ? 1.8 : 4.8, (overRatio - 1) * (isObs ? 0.22 : 1.35));
+          blurPx += overBlur;
+          imgBrightness = Math.max(isObs ? 0.62 : 0.38, imgBrightness * (1 - (overRatio - 1) * (isObs ? 0.06 : 0.22)));
+        }
       }
       const curFilter = (typeof getFilter === 'function') ? getFilter() : { id: 'none', tint: 'transparent', contrast: 1.0 };
       let filterContrast = curFilter.contrast || 1.0;
@@ -1016,7 +1052,7 @@
       } catch {}
       // Subtle ambient night breeze (meadow / mountain / balcony; silent in orbit)
       try {
-        const locId = (typeof equippedLocation === 'string') ? equippedLocation : 'meadow';
+        const locId = (typeof equippedLocation === 'string') ? equippedLocation : 'balcony';
         const targetAmb = (locId === 'orbit') ? 0.0001 : (locId === 'balcony' ? 0.012 : 0.018);
         if (!_ambNode) {
           const bufLen = ctx.sampleRate * 2;
@@ -1181,10 +1217,11 @@
       const gBtn = document.getElementById('openGoToBtn');
       if (gBtn) {
         const ownG = ownedOptics.includes('goto_mount');
-        gBtn.classList.toggle('active', ownG);
+        const actG = typeof isGotoActive === 'function' ? isGotoActive() : ownG;
+        gBtn.classList.toggle('active', actG);
         gBtn.innerHTML = formatAsIcons(currentLang === 'en'
-          ? (ownG ? '🎯 GoTo Slewing' : '🔒 GoTo Slewing')
-          : (ownG ? '🎯 Автонаводка GoTo' : '🔒 Автонаводка GoTo'));
+          ? (actG ? '🎯 GoTo Slewing' : (ownG ? '🔒 GoTo (130mm+)' : '🔒 GoTo Slewing'))
+          : (actG ? '🎯 Автонаводка GoTo' : (ownG ? '🔒 GoTo (от 130мм)' : '🔒 Автонаводка GoTo')));
       }
     }
 
@@ -1707,6 +1744,30 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.46.64</strong> — Переработана локация «Горы» (резкие скальные грани, чистая линия снега на верхних пиках, отодвинутый горизонт).<br>
+            <strong>v5.46.63</strong> — Возвращён прежний стиль экрана загрузки (стеклянная карточка + Млечный Путь и галактика).<br>
+            <strong>v5.46.61</strong> — Исправлен скачок камеры 1x вверх (звёздные треки, силуэт обсерватории, круговая шкала прогресса).<br>
+            <strong>v5.46.61</strong> — Исправлен скачок камеры 1x вверх при ручной наводке телескопа и исправлено вылезание длинных toast-уведомлений за края экрана.<br>
+            <strong>v5.46.59</strong> — Реалистичное ограничение автофокуса (EAF) и автонаводки (GoTo): на бинокле и трубах 50–90мм фокус и наводка только ручные, EAF и GoTo работают начиная с Ньютон 130/650.<br>
+            <strong>v5.46.58</strong> — Подключён uVisScale и скотопический uColorMix ко всем 7 DSO-шейдерам, скорректирован угловой размер M42 и яркость звёзд Трапеции Ориона.<br>
+            <strong>v5.46.57</strong> — Светосила всех 13 телескопов применена к звёздному небу, Млечному Пути, звёздным скоплениям (M45, M15, M37) и планетам при высоком увеличении (потемнение малого выходного зрачка).<br>
+            <strong>v5.46.56</strong> — Реальная физика светосилы апертуры и выходного зрачка для туманностей/галактик (на 70мм F30070M при 50x Орион виден слабо, а на 250–600мм — ярко), уменьшен размер М42 в 32x и улучшены горные хребты (дальше и резче грани).<br>
+            <strong>v5.46.55</strong> — Добавлен попиксельный рельеф нормалей скал и уступов в Горах (сетка 176×176) вместо гладкого затенения.<br>
+            <strong>v5.46.54</strong> — Балкон в городе стал стартовой локацией (0 ✨), а Ночная поляна перенесена на 2-е место (500 ✨, +12% ✨ и тёмное небо за городом).<br>
+            <strong>v5.46.53</strong> — Полностью обновлён экран загрузки (стеклянная карточка запуска), убраны чёрные пятна на склонах Гор и убрана сетка пола/оранжевый фон в Городе.<br>
+            <strong>v5.46.52</strong> — Повышена резкость скал и снега в Горах (микротрещины и высокий тайлинг) и переделана ночная земля в Городе (реалистичный асфальт и мягкие фонари вместо неоновой сетки).<br>
+            <strong>v5.46.51</strong> — Исправлена синтаксическая ошибка в шейдере гор (<code>sky_env.js</code>).<br>
+            <strong>v5.46.50</strong> — Углублён реализм Гор (попиксельный шейдер гранита и снега по углу склона, дальний альпийский хребет) и Орбиты (5-слойный ромбовидный щит JWST, 7-сегментное золотое зеркало, мятая фольга MLI и звёздные датчики).<br>
+            <strong>v5.46.49</strong> — Убрано мигание неба и локаций при вращении камеры, а все 6 карт (Поляна, Балкон, Гора, Атакама, Арктика, Орбита) получили реалистичные скалы, органичные ели, <code>bumpMap</code>-породы, дымку и живое сияние.<br>
+            <strong>v5.46.48</strong> — Убраны фризы после входа: обработка 4K/2K-карт Юпитера и Марса перенесена в фоновый <code>Web Worker</code>, убрана лишняя генерация для планет и спутников с CDN.<br>
+            <strong>v5.46.47</strong> — Быстрый старт (1–3с): добавлен фоновый <code>Web Worker</code> и кэш текстур в <code>IndexedDB</code> для мгновенной загрузки без лагов.<br>
+            <strong>v5.46.46</strong> — Реальные снимки NASA/Cassini/Galileo/Voyager для 17 спутников планет (Ио, Европа, Ганимед, Каллисто, Титан, Энцелад, Фобос, Тритон и др.).<br>
+            <strong>v5.46.45</strong> — Исправлен цветовой тинт планет при ранней загрузке 2K/8K-текстур с CDN.<br>
+            <strong>v5.46.44</strong> — Все текстуры планет, спутников и орбиты прогреваются ещё на экране загрузки (плавно, без зависания) — после входа 0 фоновых подгрузок.<br>
+            <strong>v5.46.43</strong> — Убраны подлагивания при вращении: фоновые текстуры ждут 2.5с бездействия и остановки инерции, оптимизирован цикл рендера.<br>
+            <strong>v5.46.42</strong> — Убран хвост анимации загрузки после готовности и лаги после входа (фоновые текстуры теперь строятся только в простое, с паузой на свайпах).<br>
+            <strong>v5.46.41</strong> — Плавный прогресс-бар загрузки без скачков и честный таймер оставшегося времени.<br>
+            <strong>v5.46.40</strong> — Убрано зависание экрана загрузки на 7%: отложенная генерация 21 спутника планет, прогрессивная Земля/Луна на орбите и параллельная загрузка модулей.<br>
             <strong>v5.46.39</strong> — Исправлена ошибка запуска <code>getCenteredObject is not defined</code> в подсказке новичка, добавлен плавный yield между модулями (чтобы прогресс-бар не зависал на 7%) и честный таймер ожидания на медленном 4G.<br>
             <strong>v5.46.38</strong> — На Орбите возвращена прежняя круглая наблюдательная платформа (с золотой фольгой, антенной, радиатором и маячками по периметру).<br>
             <strong>v5.46.37</strong> — На Орбите приподнят тепловой щит JWST и солнечные крылья, а камеру можно опустить вниз до -48°, чтобы видеть аппарат под ногами целиком.<br>
@@ -1935,10 +1996,13 @@
       const eafBtn = document.getElementById('toggleEafBtn');
       if (eafBtn) {
         const hasEaf = ownedOptics.includes('autofocus');
+        const rigPro = typeof isScopeRigPro === 'function' ? isScopeRigPro() : true;
         eafBtn.innerHTML = formatAsIcons(!hasEaf
           ? (currentLang === 'en' ? '⚡ EAF Autofocus (Buy in Optics)' : '⚡ Автофокус EAF (Купить в Оптике)')
-          : (currentLang === 'en' ? `⚡ EAF Autofocus: ${eafEnabled ? 'ON' : 'OFF'}` : `⚡ Автофокус (EAF): ${eafEnabled ? 'ВКЛ' : 'ВЫКЛ'}`));
-        eafBtn.style.borderColor = (hasEaf && eafEnabled) ? '#38bdf8' : 'rgba(255,255,255,0.14)';
+          : (!rigPro
+            ? (currentLang === 'en' ? '⚡ EAF: Manual on 50-90mm' : '⚡ Автофокус: Нет на 50–90мм')
+            : (currentLang === 'en' ? `⚡ EAF Autofocus: ${eafEnabled ? 'ON' : 'OFF'}` : `⚡ Автофокус (EAF): ${eafEnabled ? 'ВКЛ' : 'ВЫКЛ'}`)));
+        eafBtn.style.borderColor = (hasEaf && eafEnabled && rigPro) ? '#38bdf8' : 'rgba(255,255,255,0.14)';
       }
       const gyroBtn = document.getElementById('toggleGyroBtn');
       if (gyroBtn) {
@@ -2512,6 +2576,7 @@
     }
     document.getElementById('openGoToBtn').addEventListener('click', () => {
       if (!ownedOptics.includes('goto_mount')) return showToast(currentLang === 'en' ? '🔒 Buy GoTo Mount in Optics' : '🔒 Купи Автонаводку GoTo в «Оптике»');
+      if (typeof isGotoActive === 'function' && !isGotoActive()) return showToast(currentLang === 'en' ? '🔒 No GoTo on 50–90mm scopes (requires Newton 130+)' : '🔒 На трубах 50–90мм нет моторов GoTo (нужен Ньютон 130/650+)');
       renderGotoTargetList();
       gotoModal.classList.add('open');
     });
@@ -2599,7 +2664,7 @@
       if (!ev) return;
       triggerHaptic('light');
       window._pinnedCompassId = ev.id;
-      if (ownedOptics.includes('goto_mount') && !blindSearchMode && typeof startGoToSlew === 'function') {
+      if ((typeof isGotoActive === 'function' ? isGotoActive() : ownedOptics.includes('goto_mount')) && !blindSearchMode && typeof startGoToSlew === 'function') {
         startGoToSlew(ev);
       } else {
         const oc = getObjectCoords(ev);
@@ -3009,7 +3074,7 @@
                 if (k === 'tripod' && id !== 'tripod_light') { ownedTripods = ownedTripods.filter(x => x !== id); if (equippedTripod === id) equippedTripod = 'tripod_light'; }
                 else if (k === 'scope' && id !== 'binoc') { ownedScopes = ownedScopes.filter(x => x !== id); if (equippedScope === id) equippedScope = 'binoc'; }
                 else if (k === 'optic' && id !== 'ep25') { ownedOptics = ownedOptics.filter(x => x !== id); if (equippedEp === id) equippedEp = 'ep25'; }
-                else if (k === 'loc' && id !== 'meadow') { ownedLocations = ownedLocations.filter(x => x !== id); if (equippedLocation === id) equippedLocation = 'meadow'; }
+                else if (k === 'loc' && id !== 'balcony') { ownedLocations = ownedLocations.filter(x => x !== id); if (equippedLocation === id) equippedLocation = 'balcony'; }
                 changed = true;
               } else if (c.type === 'grantAll') {
                 ownedTripods = TRIPODS.map(t => t.id); equippedTripod = 'tripod_omni360';
@@ -3019,7 +3084,7 @@
                 ownedTripods = ['tripod_light']; equippedTripod = 'tripod_light';
                 ownedScopes = ['binoc']; equippedScope = 'binoc';
                 ownedOptics = ['ep25']; equippedEp = 'ep25'; equippedBarlow = 'none'; uhcActive = false;
-                ownedLocations = ['meadow']; equippedLocation = 'meadow'; changed = true;
+                ownedLocations = ['balcony']; equippedLocation = 'balcony'; changed = true;
               } else if (c.type === 'unlockAtlas') {
                 CELESTIAL_OBJECTS.forEach(o => { atlas[o.id] = Math.max(atlas[o.id] || 0, 1); }); changed = true;
               } else if (c.type === 'clearAtlas') {
@@ -3031,7 +3096,7 @@
               } else if (c.type === 'wipeAll') {
                 points = 150; ownedTripods = ['tripod_light']; equippedTripod = 'tripod_light';
                 ownedScopes = ['binoc']; equippedScope = 'binoc'; ownedOptics = ['ep25']; equippedEp = 'ep25';
-                equippedBarlow = 'none'; uhcActive = false; ownedLocations = ['meadow']; equippedLocation = 'meadow';
+                equippedBarlow = 'none'; uhcActive = false; ownedLocations = ['balcony']; equippedLocation = 'balcony';
                 atlas = {}; changed = true;
               } else if (c.type === 'notify' && c.text) {
                 showToast('🛡️ Админ: ' + c.text, 5500);

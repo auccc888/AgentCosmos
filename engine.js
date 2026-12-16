@@ -1,3 +1,8 @@
+    const _tmpToEarth = new THREE.Vector3();
+    const _tmpNorthSky = new THREE.Vector3();
+    const _tmpRightSky = new THREE.Vector3();
+    const _tmpBasisM = new THREE.Matrix4();
+    const _tmpYAxis = new THREE.Vector3(0, 1, 0);
     function animate3D() {
       requestAnimationFrame(animate3D);
       if (window._activeMainTab && window._activeMainTab !== 'scope') return;
@@ -24,7 +29,7 @@
           } else {
             scopeAz += vAz;
             scopeAlt = clampScopeAlt(scopeAlt + vAlt);
-            camAz = scopeAz; camAlt = scopeAlt;
+            if (!nakedEyeMode) { camAz = scopeAz; camAlt = scopeAlt; }
           }
           window._camVelAz = vAz * damp;
           window._camVelAlt = vAlt * damp;
@@ -71,6 +76,13 @@
       }
       if (window._m1NebulaMat && window._m1NebulaMat.uniforms && window._m1NebulaMat.uniforms.uTime) {
         window._m1NebulaMat.uniforms.uTime.value = performance.now() * 0.001;
+      }
+      if (window._arcticAuroraMat && window._arcticAuroraMat.uniforms && window._arcticAuroraMat.uniforms.uTime) {
+        window._arcticAuroraMat.uniforms.uTime.value = performance.now() * 0.001;
+      }
+      if (window._blinkBeacons && window._blinkBeacons.length) {
+        const bVis = ((window._frameNowMs % 1800) < 1200);
+        for (let bi = 0; bi < window._blinkBeacons.length; bi++) window._blinkBeacons[bi].visible = bVis;
       }
       const trapGrp = celestialMeshes && celestialMeshes['trappist1'];
       if (trapGrp && trapGrp.userData && trapGrp.userData.starShaderMat && typeof getTrappistTransitState === 'function') {
@@ -192,15 +204,15 @@
           if (poleSpec) {
             const poleHorAA = raDecToAzAlt(poleSpec.ra, poleSpec.dec);
             const poleHor = azAltToVec(poleHorAA.az, poleHorAA.alt, 1).normalize();
-            const toEarth = g.position.clone().negate().normalize();
+            const toEarth = _tmpToEarth.copy(g.position).negate().normalize();
             const dotPE = Math.max(-0.9999, Math.min(0.9999, poleHor.dot(toEarth)));
             realB = Math.asin(dotPE);
-            const northSky = poleHor.clone().addScaledVector(toEarth, -dotPE);
+            const northSky = _tmpNorthSky.copy(poleHor).addScaledVector(toEarth, -dotPE);
             if (northSky.lengthSq() < 1e-6) northSky.set(0, 1, 0);
             else northSky.normalize();
-            const rightSky = new THREE.Vector3().crossVectors(northSky, toEarth).normalize();
-            const basisM = new THREE.Matrix4().makeBasis(rightSky, northSky, toEarth);
-            g.quaternion.setFromRotationMatrix(basisM);
+            const rightSky = _tmpRightSky.crossVectors(northSky, toEarth).normalize();
+            _tmpBasisM.makeBasis(rightSky, northSky, toEarth);
+            g.quaternion.setFromRotationMatrix(_tmpBasisM);
             if (g.userData.planetSphere && pIdPos !== 'moon') {
               g.userData.planetSphere.rotation.x = realB;
             }
@@ -222,7 +234,7 @@
           }
           if (g.userData.cometTailsPivot && g.userData.objRef) {
             const sDir = computeSunDirForObj(g.userData.objRef).negate();
-            g.userData.cometTailsPivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sDir);
+            g.userData.cometTailsPivot.quaternion.setFromUnitVectors(_tmpYAxis, sDir);
           }
         }
         if (g.userData && g.userData.planetWorldPosUniform) {
@@ -396,6 +408,9 @@
         if (typeof window._markBootReady === 'function') {
           requestAnimationFrame(() => window._markBootReady());
         }
+        if (typeof window.startBackgroundTexPipeline === 'function') {
+          setTimeout(() => window.startBackgroundTexPipeline(), 250);
+        }
       }
       updateConstellationLabels(skyMats.eqToHor4);
       if (typeof updateAltAzGridAndRadar === 'function') updateAltAzGridAndRadar();
@@ -523,6 +538,9 @@
         skyDomeMat.uniforms.uHor.value.setHex(sc.hor);
         skyDomeMat.uniforms.uMwStrength.value = sc.mw;
         _lastStarVis = 1.0;
+        const orbAp = (!nakedEyeMode && typeof getScope === 'function') ? getScope().aperture : 7.0;
+        const orbStarGain = nakedEyeMode ? 1.0 : Math.min(2.2, Math.max(0.45, Math.pow(orbAp / 110.0, 0.55)));
+        if (skyDomeMat.uniforms.uStarApGain) skyDomeMat.uniforms.uStarApGain.value = orbStarGain;
         catalogStarMat.uniforms.uOpacity.value = 1.0;
         mwStarMat.opacity = Math.min(0.96, Math.max(0.42, sc.mw * 0.80));
         sunGroup.visible = true;
@@ -575,9 +593,13 @@
         starFilterMult = 0.06;
       }
 
+      const scAp = (!nakedEyeMode && typeof getScope === 'function') ? getScope().aperture : 7.0;
+      const starApGain = nakedEyeMode ? 1.0 : Math.min(2.2, Math.max(0.45, Math.pow(scAp / 110.0, 0.55)));
+      const catApMult = nakedEyeMode ? 1.0 : Math.min(1.42, 0.74 + starApGain * 0.34);
+      if (skyDomeMat.uniforms.uStarApGain) skyDomeMat.uniforms.uStarApGain.value = starApGain;
       const baseStarOp = loc.id === 'balcony' ? 0.55 : loc.id === 'meadow' ? 0.88 : 1.0;
-      catalogStarMat.uniforms.uOpacity.value = baseStarOp * starVis * starFilterMult;
-      mwStarMat.opacity = Math.min(0.92, sc.mw * 0.65) * Math.pow(starVis, 1.4) * starFilterMult;
+      catalogStarMat.uniforms.uOpacity.value = Math.min(1.0, baseStarOp * starVis * starFilterMult * catApMult);
+      mwStarMat.opacity = Math.min(0.95, sc.mw * 0.65 * catApMult) * Math.pow(starVis, 1.4) * starFilterMult;
 
       // Update scene background/fog & ground lighting
       _cBg.setHex(loc.skyTint).lerp(_cTwiBg, twi * 0.75).lerp(_cDayBg, day);
@@ -735,4 +757,4 @@
     resize3D();
     updateAllUI();
     animate3D();
-    if (typeof window.startDeferredPlanetTextures === 'function') window.startDeferredPlanetTextures();
+

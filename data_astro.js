@@ -6,8 +6,8 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.46.39';
-    const LAST_UPDATED_AT = '16.12.2026 12:50';
+    const APP_VERSION = '5.46.64';
+    const LAST_UPDATED_AT = '16.12.2026 17:09';
     function safeJsonParse(raw, fallback) {
       if (!raw) return fallback;
       try {
@@ -18,6 +18,69 @@
       }
     }
     { const _vb = document.getElementById('appVersionBadge'); if (_vb) _vb.textContent = 'v' + APP_VERSION; }
+
+    window._asTexCache = (function() {
+      let dbPromise = null;
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+        dbPromise = new Promise(res => {
+          try {
+            const req = indexedDB.open('AgentScopeTexCache', 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('tex')) db.createObjectStore('tex');
+            };
+            req.onsuccess = () => res(req.result);
+            req.onerror = () => res(null);
+          } catch (_) { res(null); }
+        });
+        return dbPromise;
+      }
+      async function getBitmap(key) {
+        const db = await openDB();
+        if (!db) return null;
+        return new Promise(res => {
+          try {
+            const tx = db.transaction('tex', 'readonly');
+            const req = tx.objectStore('tex').get(key);
+            req.onsuccess = async () => {
+              const blob = req.result;
+              if (!blob) return res(null);
+              try {
+                if (typeof createImageBitmap === 'function') {
+                  const bmp = await createImageBitmap(blob);
+                  return res(bmp);
+                }
+              } catch (_) {}
+              res(null);
+            };
+            req.onerror = () => res(null);
+          } catch (_) { res(null); }
+        });
+      }
+      async function saveBlob(key, blob) {
+        if (!blob) return;
+        const db = await openDB();
+        if (!db) return;
+        try {
+          const tx = db.transaction('tex', 'readwrite');
+          tx.objectStore('tex').put(blob, key);
+        } catch (_) {}
+      }
+      function saveCanvas(key, canvas, mime, quality) {
+        if (!canvas) return;
+        try {
+          if (typeof canvas.convertToBlob === 'function') {
+            canvas.convertToBlob({ type: mime || 'image/webp', quality: quality || 0.90 }).then(b => saveBlob(key, b)).catch(() => {});
+          } else if (typeof canvas.toBlob === 'function') {
+            canvas.toBlob(b => { if (b) saveBlob(key, b); }, mime || 'image/webp', quality || 0.90);
+          }
+        } catch (_) {}
+      }
+      return { getBitmap, saveBlob, saveCanvas };
+    })();
+
 
     const AS_SVG = {
       spark: { c: '#fde047', p: '<path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/>' },
@@ -334,8 +397,8 @@
       { id: 'uhc', isFilter: true, cost: 2400, label: 'UHC Filter' },
       { id: 'videocam', isGear: true, icon: 'cmos', cost: 5800, label: 'CMOS AstroCam', labelI18n: { ru: 'Видео-окуляр (CMOS)', ua: 'Відео-окуляр (CMOS)', en: 'CMOS AstroCam' }, desc: { ru: 'Камера вместо окуляра + провод к ноутбуку, +45% ✨ за кадр', ua: 'Камера замість окуляра + кабель до ноутбука, +45% ✨ за кадр', en: 'CMOS camera instead of eyepiece + laptop cable, +45% ✨ per shot' } },
       { id: 'laptop', isGear: true, icon: 'laptop', cost: 3600, label: 'Field Laptop + 12V', labelI18n: { ru: 'Полевой ноутбук + 12V АКБ', ua: 'Польовий ноутбук + 12V АКБ', en: 'Field Laptop + 12V Battery' }, desc: { ru: 'Столик с ноутбуком, провода питания и автотрекинг неба', ua: 'Столик з ноутбуком, живлення і автотрекінг неба', en: 'Field table with laptop, power cables & live sky view' } },
-      { id: 'goto_mount', isGear: true, icon: 'target', cost: 7200, label: 'GoTo Motorized Mount', labelI18n: { ru: 'Автонаводка GoTo (моторы)', ua: 'Автонаведення GoTo (мотори)', en: 'GoTo Motorized Mount' }, desc: { ru: 'Моторизованная наводка на любой объект + пульт и кабели', ua: 'Моторизоване наведення на будь-який об’єкт + пульт і кабелі', en: 'Motorized slewing to any target + hand controller & cables' } },
-      { id: 'autofocus', isGear: true, icon: 'bolt', cost: 9800, label: 'EAF Autofocus Motor', labelI18n: { ru: 'Автофокус (EAF-мотор)', ua: 'Автофокус (EAF-мотор)', en: 'EAF Autofocus Motor' }, desc: { ru: 'Автоматически настраивает 100% резкость при наведении на объект и смене окуляра без лишних нажатий', ua: 'Автоматично налаштовує 100% різкість при наведенні та зміні окуляра без зайвих натискань', en: 'Automatically sets 100% sharp focus on target & eyepiece swap' } },
+      { id: 'goto_mount', isGear: true, icon: 'target', cost: 7200, label: 'GoTo Motorized Mount', labelI18n: { ru: 'Автонаводка GoTo (моторы)', ua: 'Автонаведення GoTo (мотори)', en: 'GoTo Motorized Mount' }, desc: { ru: 'Моторизованная наводка на любой объект (от Ньютон 130/650)', ua: 'Моторизоване наведення на будь-який об’єкт + пульт і кабелі', en: 'Motorized slewing to any target + hand controller & cables' } },
+      { id: 'autofocus', isGear: true, icon: 'bolt', cost: 9800, label: 'EAF Autofocus Motor', labelI18n: { ru: 'Автофокус (EAF-мотор)', ua: 'Автофокус (EAF-мотор)', en: 'EAF Autofocus Motor' }, desc: { ru: 'Автоматически настраивает 100% резкость на трубах от Ньютон 130/650 (на 50–90мм только ручной фокус)', ua: 'Автоматично налаштовує 100% різкість при наведенні та зміні окуляра без зайвих натискань', en: 'Automatically sets 100% sharp focus on target & eyepiece swap' } },
       { id: 'dew_heater', isGear: true, icon: 'dew', cost: 2800, label: 'Dew Heater', labelI18n: { ru: 'Грелка объектива (Dew Heater)', ua: 'Грілка об’єктива (Dew Heater)', en: 'Dew Heater Band' }, desc: { ru: 'Не даёт оптике запотевать от ночной росы на поляне и в горах', ua: 'Захищає оптику від роси вночі на галявині та в горах', en: 'Prevents eyepiece dew & frost fogging on humid nights' } }
     ];
 
@@ -358,12 +421,12 @@
     ];
 
     const LOCATIONS = [
-      { id: 'meadow', cost: 0, bonus: 1.0, skyTint: 0x02050e, fogDensity: 0.012,
-        name: { ru: 'Ночная поляна', ua: 'Нічна галявина', en: 'Night Meadow' },
-        desc: { ru: 'Тихая поляна за городом под открытым небом', ua: 'Тиха галявина за містом просто неба', en: 'Quiet country clearing with wooden deck' } },
-      { id: 'balcony', cost: 400, bonus: 0.95, skyTint: 0x0d090b, fogDensity: 0.018,
+      { id: 'balcony', cost: 0, bonus: 1.0, skyTint: 0x05070e, fogDensity: 0.016,
         name: { ru: 'Балкон в городе', ua: 'Балкон у місті', en: 'City Balcony' },
-        desc: { ru: 'Городские огни и засветка горизонта, но удобно наблюдать', ua: 'Міські вогні та засвітка горизонту', en: 'Urban skyline with sodium horizon glow' } },
+        desc: { ru: 'Стартовая точка: городская засветка горизонта (Bortle 7), удобно наблюдать из дома', ua: 'Стартова точка: міська засвітка горизонту (Bortle 7), зручно з дому', en: 'Starter urban rooftop with city light pollution (Bortle 7)' } },
+      { id: 'meadow', cost: 500, bonus: 1.12, skyTint: 0x02050e, fogDensity: 0.012,
+        name: { ru: 'Ночная поляна', ua: 'Нічна галявина', en: 'Night Meadow' },
+        desc: { ru: 'Выезд за город (Bortle 4): меньше засветки, виден Млечный Путь и +12% ✨', ua: 'Виїзд за місто (Bortle 4): менше засвітки, Чумацький Шлях і +12% ✨', en: 'Dark country clearing (Bortle 4), Milky Way visible & +12% ✨' } },
       { id: 'mountain', cost: 3200, bonus: 1.25, skyTint: 0x010308, fogDensity: 0.006,
         name: { ru: 'Горная обсерватория', ua: 'Гірська обсерваторія', en: 'Mountain Observatory' },
         desc: { ru: 'Альпийское плато, чистейший Млечный Путь и +25% ✨', ua: 'Альпійське плато, чистий Чумацький Шлях і +25% ✨', en: 'Alpine Bortle-1 sky with +25% ✨ bonus' } },
@@ -550,8 +613,9 @@
         equippedTripod = best ? best.id : 'tripod_light';
       }
     })();
-    let ownedLocations = safeJsonParse(localStorage.getItem('ss_locs'), ["meadow"]);
-    let equippedLocation = localStorage.getItem('ss_eq_loc') || 'meadow';
+    let ownedLocations = safeJsonParse(localStorage.getItem('ss_locs'), ["balcony"]);
+    if (!ownedLocations.includes("balcony")) ownedLocations.unshift("balcony");
+    let equippedLocation = localStorage.getItem('ss_eq_loc') || 'balcony';
     function getLocation() {
       const loc = LOCATIONS.find(l => l.id === equippedLocation);
       if (loc && (!loc.adminOnly || (typeof isOwnerAdmin === 'function' && isOwnerAdmin()))) return loc;
@@ -601,7 +665,9 @@ function getTrappistTransitState(nowMs) {
   }
   return { dipPct: dip, flux: 100.0 - dip, inTransit: dip > 0.25, planetName: pName, phaseT: t };
 }
-function isEafActive() { return ownedOptics.includes('autofocus') && eafEnabled; }
+function isScopeRigPro() { return (typeof getScope === 'function') ? (getScope().tier >= 3) : true; }
+function isEafActive() { return ownedOptics.includes('autofocus') && eafEnabled && isScopeRigPro(); }
+function isGotoActive() { return ownedOptics.includes('goto_mount') && isScopeRigPro(); }
     let scaleCompareMode = 0; // 0: off, 1: Earth, 2: Moon
     let phdGuidingOn = localStorage.getItem('ss_phd_guide') !== '0';
     const PLANET_DIAM_KM = {
@@ -1392,7 +1458,7 @@ function isEafActive() { return ownedOptics.includes('autofocus') && eafEnabled;
     function getMaxUsefulMag(sc = getScope(), locId = equippedLocation) {
       if (sc.adminOnly) return 1000000;
       const baseMult = sc.tier <= 1 ? 1.5 : sc.tier === 2 ? 1.8 : 2.0;
-      const locMult = locId === 'orbit' ? 1.35 : (locId === 'arctic' || locId === 'atacama') ? 1.22 : locId === 'mountain' ? 1.1 : locId === 'balcony' ? 0.85 : 1.0;
+      const locMult = locId === 'orbit' ? 1.35 : (locId === 'arctic' || locId === 'atacama') ? 1.22 : locId === 'mountain' ? 1.15 : locId === 'meadow' ? 1.08 : 1.0;
       return Math.round(sc.aperture * baseMult * locMult);
     }
     function getMagnification() {

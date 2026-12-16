@@ -45,6 +45,7 @@
         uMid: { value: new THREE.Color(initSkyCols.mid) },
         uHor: { value: new THREE.Color(initSkyCols.hor) },
         uMwStrength: { value: initSkyCols.mw },
+        uStarApGain: { value: 1.0 },
         uFov: { value: 58.0 },
         uHorizonFade: { value: 1.0 },
         uHorToEq: { value: computeEqToHorMatrices(getCurrentLSTDeg(), OBSERVER_LAT_DEG).horToEq3 }
@@ -63,6 +64,7 @@
         uniform vec3 uMid;
         uniform vec3 uHor;
         uniform float uMwStrength;
+        uniform float uStarApGain;
         uniform float uFov;
         uniform float uHorizonFade;
         uniform mat3 uHorToEq;
@@ -215,7 +217,7 @@
             if (w2 > 0.01) fStars += fieldStars(cuv, cface, 680.0, thresh2, 0.040) * w2;
             if (w3 > 0.01) fStars += fieldStars(cuv, cface, 2200.0, thresh2, 0.038) * w3;
             if (w4 > 0.01) fStars += fieldStars(cuv, cface, 7200.0, thresh2, 0.036) * w4;
-            col += fStars * teleStarsFade;
+            col += fStars * teleStarsFade * uStarApGain;
           }
 
           // Fine highp dithering to eliminate 8-bit banding completely
@@ -825,20 +827,167 @@
     celestialSphereGroup.add(mwStarPoints);
 
     function makeGrassTexture() {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      if (window._grassTex) return window._grassTex;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
       const g = c.getContext('2d');
-      g.fillStyle = '#07130d';
-      g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 8000; i++) {
-        const x = Math.random() * 256, y = Math.random() * 256;
-        g.fillStyle = i % 3 === 0 ? 'rgba(18, 48, 32, 0.55)' : i % 2 === 0 ? 'rgba(9, 26, 17, 0.6)' : 'rgba(28, 64, 42, 0.35)';
-        g.fillRect(x, y, 1.3, 2.5);
+      g.fillStyle = '#08140d';
+      g.fillRect(0, 0, 512, 512);
+      for (let p = 0; p < 180; p++) {
+        const px = Math.random() * 512, py = Math.random() * 512, pr = 18 + Math.random() * 44;
+        const gr = g.createRadialGradient(px, py, 2, px, py, pr);
+        gr.addColorStop(0, p % 3 === 0 ? 'rgba(22, 42, 24, 0.22)' : 'rgba(12, 26, 16, 0.22)');
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr;
+        g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+      }
+      for (let i = 0; i < 24000; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512;
+        const h = 2.0 + Math.random() * 3.5;
+        g.fillStyle = i % 4 === 0 ? 'rgba(26, 62, 38, 0.55)' : i % 3 === 0 ? 'rgba(14, 42, 26, 0.6)' : i % 2 === 0 ? 'rgba(34, 58, 30, 0.38)' : 'rgba(8, 22, 14, 0.65)';
+        g.fillRect(x, y, 1.2, h);
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(55, 55);
+      tex.repeat.set(42, 42);
+      window._grassTex = tex;
       return tex;
+    }
+    function getRealisticRockTex() {
+      if (window._mtnRockTex) return window._mtnRockTex;
+      const sz = 512;
+      const rc = document.createElement('canvas'); rc.width = sz; rc.height = sz;
+      const rg = rc.getContext('2d');
+      const img = rg.createImageData(sz, sz);
+      const d = img.data;
+      for (let y = 0; y < sz; y++) {
+        const ny = y / sz;
+        for (let x = 0; x < sz; x++) {
+          const nx = x / sz;
+          const strata = Math.sin((ny * 12.0 + Math.sin(nx * 6.28318) * 0.45) * Math.PI * 2) * 0.5 + 0.5;
+          const n1 = Math.sin(nx * 25.13 + ny * 18.85) * Math.cos(nx * 18.85 - ny * 31.42);
+          const n2 = Math.sin(nx * 62.83 - ny * 50.26) * Math.cos(nx * 50.26 + ny * 62.83);
+          const grain = (((Math.imul(x * 73856093 ^ y * 19349663, 1274126177) >>> 0) % 256) / 255.0) - 0.5;
+          const val = Math.max(48, Math.min(235, Math.round(142 + strata * 26 + n1 * 22 + n2 * 14 + grain * 34)));
+          const idx = (y * sz + x) * 4;
+          d[idx] = val; d[idx + 1] = val; d[idx + 2] = Math.min(245, Math.round(val * 1.03)); d[idx + 3] = 255;
+        }
+      }
+      rg.putImageData(img, 0, 0);
+      rg.strokeStyle = 'rgba(10,15,26,0.20)';
+      rg.lineWidth = 1.2;
+      for (let k = 0; k < 48; k++) {
+        let cx = (k * 97) % sz, cy = (k * 53) % sz;
+        rg.beginPath(); rg.moveTo(cx, cy);
+        for (let s = 0; s < 5; s++) {
+          cx += ((k + s * 7) % 19) - 9;
+          cy += 6 + ((k * 3 + s) % 12);
+          rg.lineTo(cx, cy);
+        }
+        rg.stroke();
+      }
+      const rTex = new THREE.CanvasTexture(rc);
+      rTex.wrapS = rTex.wrapT = THREE.RepeatWrapping;
+      rTex.repeat.set(96, 96);
+      window._mtnRockTex = rTex;
+      return rTex;
+    }
+    function getKaptonBumpTex() {
+      if (window._kaptonBumpTex) return window._kaptonBumpTex;
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 160; i++) {
+        const x = (i * 73) % 256, y = (i * 137) % 256;
+        const w = 10 + (i % 18), h = 8 + ((i * 3) % 16);
+        g.fillStyle = i % 2 === 0 ? 'rgba(235,235,235,0.22)' : 'rgba(30,30,30,0.22)';
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + w, y + ((i % 7) - 3) * 3);
+        g.lineTo(x + w * 0.5, y + h);
+        g.closePath(); g.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      window._kaptonBumpTex = tex;
+      return tex;
+    }
+    function getKaptonColorTex() {
+      if (window._kaptonColorTex) return window._kaptonColorTex;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 512, 512);
+      grd.addColorStop(0, '#d97706');
+      grd.addColorStop(0.5, '#f59e0b');
+      grd.addColorStop(1, '#b45309');
+      g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 420; i++) {
+        const x = (i * 97) % 512, y = (i * 173) % 512;
+        const w = 14 + (i % 26), h = 10 + ((i * 5) % 22);
+        g.fillStyle = i % 3 === 0 ? 'rgba(254,240,138,0.22)' : i % 2 === 0 ? 'rgba(120,53,15,0.24)' : 'rgba(251,191,36,0.16)';
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + w, y + ((i % 9) - 4) * 3);
+        g.lineTo(x + w * 0.45, y + h);
+        g.closePath(); g.fill();
+      }
+      g.strokeStyle = 'rgba(92,40,10,0.35)'; g.lineWidth = 2;
+      for (let t = 0; t <= 512; t += 128) {
+        g.beginPath(); g.moveTo(t, 0); g.lineTo(t, 512); g.stroke();
+        g.beginPath(); g.moveTo(0, t); g.lineTo(512, t); g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      window._kaptonColorTex = tex;
+      return tex;
+    }
+    function makeDisplacedRockGeo(radius, seed) {
+      const geo = new THREE.IcosahedronGeometry(radius, 2);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+        const len = Math.hypot(vx, vy, vz) || 1;
+        const nx = vx / len, ny = vy / len, nz = vz / len;
+        const n1 = Math.sin(nx * 4.3 + seed) * Math.cos(ny * 3.7 - seed * 0.7) * Math.sin(nz * 5.1 + seed * 1.3);
+        const n2 = Math.cos(nx * 9.2 - nz * 8.4 + seed * 2.1);
+        const disp = 1.0 + n1 * 0.24 + n2 * 0.08;
+        p.setXYZ(i, vx * disp, vy * disp * (ny < -0.2 ? 0.72 : 1.0), vz * disp);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+    function buildRealisticPineTree(hScale, isAlpine, treeMat, trunkMat) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * hScale, 0.16 * hScale, 1.35 * hScale, 7), trunkMat);
+      trunk.position.y = 0.65 * hScale;
+      tree.add(trunk);
+      const tiers = 7;
+      for (let tier = 0; tier < tiers; tier++) {
+        const tFrac = tier / (tiers - 1);
+        const r = (1.38 - tFrac * 1.06) * hScale;
+        const h = (1.15 - tFrac * 0.42) * hScale;
+        const geo = new THREE.ConeGeometry(r, h, 14, 2);
+        const p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
+          const rad = Math.hypot(px, pz);
+          if (rad > 0.05) {
+            const ang = Math.atan2(pz, px);
+            const bough = Math.sin(ang * 7.0 + tier * 2.1) * 0.18 + Math.cos(ang * 11.0 - tier) * 0.10;
+            const droop = py < 0 ? -Math.abs(bough) * 0.22 * hScale : 0;
+            p.setXYZ(i, px * (1.0 + bough), py + droop, pz * (1.0 + bough));
+          }
+        }
+        geo.computeVertexNormals();
+        const cone = new THREE.Mesh(geo, treeMat);
+        cone.position.y = (0.95 + tier * 0.56) * hScale;
+        cone.rotation.y = tier * 0.73;
+        tree.add(cone);
+      }
+      return tree;
     }
 
     function makeWoodDeckTexture() {
@@ -883,6 +1032,236 @@
       }
       return v;
     }
+
+
+    window._asTexWorker = (function() {
+      let worker = null;
+      let seq = 0;
+      const pending = new Map();
+      const canWorker = (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined');
+      function ensureWorker() {
+        if (worker) return worker;
+        if (!canWorker) return null;
+        const src = `
+          ${_hash3.toString()}
+          ${_vnoise3.toString()}
+          ${_fbm3.toString()}
+          function buildL2MoonOffscreen(mW, mH, craterCount) {
+            const mCan = new OffscreenCanvas(mW, mH);
+            const mg = mCan.getContext('2d');
+            const bCan = new OffscreenCanvas(mW, mH);
+            const bg = bCan.getContext('2d');
+            const mImg = mg.createImageData(mW, mH);
+            const bImg = bg.createImageData(mW, mH);
+            for (let py = 0; py < mH; py++) {
+              const lat = (0.5 - py / mH) * Math.PI;
+              const cosLat = Math.cos(lat), sinLat = Math.sin(lat);
+              for (let px = 0; px < mW; px++) {
+                const lon = (px / mW) * Math.PI * 2;
+                const nx = cosLat * Math.cos(lon), ny = sinLat, nz = cosLat * Math.sin(lon);
+                const reg = _fbm3(nx * 6.5 + 1.3, ny * 6.5 - 2.1, nz * 6.5 + 0.7, 4);
+                const fine = _vnoise3(nx * 36.0, ny * 36.0, nz * 36.0) * 0.65 + _hash3(px, py, 7) * 0.35;
+                const dMosc = Math.hypot(nx - 0.35, ny - 0.42, nz - 0.84);
+                const dSpa = Math.hypot(nx + 0.15, ny + 0.65, nz - 0.74);
+                const mare = Math.max(0, 1 - dMosc / 0.28) * 0.32 + Math.max(0, 1 - dSpa / 0.45) * 0.18;
+                const alb = Math.max(68, Math.min(228, Math.round(166 + (reg - 0.5) * 56 + (fine - 0.5) * 24 - mare * 120)));
+                const bmp = Math.max(0, Math.min(255, Math.round(128 + (reg - 0.5) * 90 + (fine - 0.5) * 60)));
+                const idx = (py * mW + px) * 4;
+                mImg.data[idx] = alb; mImg.data[idx + 1] = Math.round(alb * 0.99); mImg.data[idx + 2] = Math.round(alb * 0.96); mImg.data[idx + 3] = 255;
+                bImg.data[idx] = bmp; bImg.data[idx + 1] = bmp; bImg.data[idx + 2] = bmp; bImg.data[idx + 3] = 255;
+              }
+            }
+            mg.putImageData(mImg, 0, 0);
+            bg.putImageData(bImg, 0, 0);
+            for (let i = 0; i < craterCount; i++) {
+              const cx = Math.random() * mW;
+              const cy = 18 + Math.random() * (mH - 36);
+              const lat = (0.5 - cy / mH) * Math.PI;
+              const cosC = Math.max(0.28, Math.cos(lat));
+              const r = 1.5 + Math.pow(Math.random(), 2.8) * 28.0;
+              if (r < 4.5 && Math.random() > 0.65) {
+                const ej = mg.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
+                ej.addColorStop(0, 'rgba(235,235,232,0.22)');
+                ej.addColorStop(1, 'rgba(235,235,232,0)');
+                mg.save(); mg.translate(cx, cy); mg.scale(1 / cosC, 1);
+                mg.fillStyle = ej; mg.beginPath(); mg.arc(0, 0, r * 2.2, 0, Math.PI * 2); mg.fill();
+                mg.restore();
+              }
+              bg.save(); bg.translate(cx, cy); bg.scale(1 / cosC, 1);
+              const br = bg.createRadialGradient(0, 0, 0, 0, 0, r);
+              br.addColorStop(0, 'rgba(25,25,25,0.62)');
+              br.addColorStop(0.74, 'rgba(72,72,72,0.42)');
+              br.addColorStop(0.92, 'rgba(242,242,242,0.72)');
+              br.addColorStop(1, 'rgba(128,128,128,0)');
+              bg.fillStyle = br; bg.beginPath(); bg.arc(0, 0, r, 0, Math.PI * 2); bg.fill();
+              bg.restore();
+              mg.save(); mg.translate(cx, cy); mg.scale(1 / cosC, 1);
+              const sh = mg.createLinearGradient(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
+              sh.addColorStop(0, 'rgba(245,245,242,0.18)');
+              sh.addColorStop(0.5, 'rgba(140,140,136,0.06)');
+              sh.addColorStop(1, 'rgba(42,42,40,0.22)');
+              mg.fillStyle = sh; mg.beginPath(); mg.arc(0, 0, r * 0.92, 0, Math.PI * 2); mg.fill();
+              mg.restore();
+            }
+            for (let k = 0; k < 4; k++) {
+              const rx0 = (0.15 + Math.random() * 0.7) * mW, ry0 = (0.2 + Math.random() * 0.6) * mH;
+              for (let ray = 0; ray < 9; ray++) {
+                const ang = Math.random() * Math.PI * 2;
+                const len = 18 + Math.random() * 44;
+                mg.strokeStyle = 'rgba(245,245,242,0.14)';
+                mg.lineWidth = 0.8 + Math.random() * 1.4;
+                mg.beginPath(); mg.moveTo(rx0, ry0); mg.lineTo(rx0 + Math.cos(ang) * len, ry0 + Math.sin(ang) * len); mg.stroke();
+              }
+            }
+            return { mCan, bCan };
+          }
+          self.onmessage = async function(ev) {
+            const { id, type, args } = ev.data || {};
+            try {
+              if (type === 'l2_moon') {
+                const { mCan, bCan } = buildL2MoonOffscreen(args.w || 2048, args.h || 1024, args.craters || 1150);
+                const [mapBlob, bumpBlob] = await Promise.all([
+                  mCan.convertToBlob({ type: 'image/webp', quality: 0.90 }),
+                  bCan.convertToBlob({ type: 'image/webp', quality: 0.88 })
+                ]);
+                const mapBmp = mCan.transferToImageBitmap();
+                const bumpBmp = bCan.transferToImageBitmap();
+                self.postMessage({ id, ok: true, mapBmp, bumpBmp, mapBlob, bumpBlob }, [mapBmp, bumpBmp]);
+              } else if (type === 'process_jupiter') {
+                const srcBmp = args.bmp;
+                const jw = args.w, jh = args.h;
+                const jc = new OffscreenCanvas(jw, jh);
+                const jg = jc.getContext('2d');
+                jg.drawImage(srcBmp, 0, 0, jw, jh);
+                if (srcBmp && srcBmp.close) srcBmp.close();
+                const jImg = jg.getImageData(0, 0, jw, jh);
+                const jd = jImg.data;
+                const srcArr = new Uint8ClampedArray(jd);
+                const rowStride = jw * 4;
+                for (let y = 0; y < jh; y++) {
+                  const latNorm = Math.abs(y / jh - 0.5) * 2.0;
+                  const polarT = Math.max(0, Math.min(1, (latNorm - 0.44) / 0.46));
+                  const polarW = polarT * polarT * (3 - 2 * polarT);
+                  const ym = y > 0 ? y - 1 : 0;
+                  const yp = y < jh - 1 ? y + 1 : jh - 1;
+                  for (let x = 0; x < jw; x++) {
+                    const idx2 = y * rowStride + x * 4;
+                    const xm = x > 0 ? x - 1 : jw - 1;
+                    const xp = x < jw - 1 ? x + 1 : 0;
+                    const iL = y * rowStride + xm * 4, iR = y * rowStride + xp * 4;
+                    const iU = ym * rowStride + x * 4, iD = yp * rowStride + x * 4;
+                    let r = srcArr[idx2], g = srcArr[idx2 + 1], b = srcArr[idx2 + 2];
+                    const blurR = (srcArr[iL] + srcArr[iR] + srcArr[iU] + srcArr[iD]) * 0.25;
+                    const blurG = (srcArr[iL + 1] + srcArr[iR + 1] + srcArr[iU + 1] + srcArr[iD + 1]) * 0.25;
+                    const blurB = (srcArr[iL + 2] + srcArr[iR + 2] + srcArr[iU + 2] + srcArr[iD + 2]) * 0.25;
+                    r += (r - blurR) * 0.55; g += (g - blurG) * 0.55; b += (b - blurB) * 0.55;
+                    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+                    const sLum = lum + (lum - 0.52) * 0.28 * (1.0 - Math.abs(lum - 0.5) * 1.4);
+                    const scale = lum > 0.01 ? (sLum / lum) : 1.0;
+                    r *= scale; g *= scale; b *= scale;
+                    const warmth = Math.max(0, (r - b) / 255.0);
+                    if (warmth > 0.06) {
+                      const satBoost = Math.min(0.42, (warmth - 0.06) * 1.35) * (1.0 - polarW * 0.88);
+                      r *= (1.0 + satBoost * 0.34); g *= (1.0 + satBoost * 0.06); b *= (1.0 - satBoost * 0.36);
+                    }
+                    if (polarW > 0.001) {
+                      const pLum = 0.299 * r + 0.587 * g + 0.114 * b;
+                      const pMix = polarW * 0.62;
+                      r = r * (1.0 - pMix) + (pLum * 0.94) * pMix;
+                      g = g * (1.0 - pMix) + (pLum * 0.94) * pMix;
+                      b = b * (1.0 - pMix) + (pLum * 1.00) * pMix;
+                    }
+                    jd[idx2] = Math.max(0, Math.min(255, r)) | 0;
+                    jd[idx2 + 1] = Math.max(0, Math.min(255, g)) | 0;
+                    jd[idx2 + 2] = Math.max(0, Math.min(255, b)) | 0;
+                    jd[idx2 + 3] = 255;
+                  }
+                }
+                jg.putImageData(jImg, 0, 0);
+                const mapBlob = await jc.convertToBlob({ type: 'image/webp', quality: 0.92 });
+                const mapBmp = jc.transferToImageBitmap();
+                self.postMessage({ id, ok: true, mapBmp, mapBlob }, [mapBmp]);
+              } else if (type === 'process_mars') {
+                const srcBmp = args.bmp;
+                const mw = args.w, mh = args.h;
+                const mc = new OffscreenCanvas(mw, mh);
+                const mg = mc.getContext('2d');
+                mg.drawImage(srcBmp, 0, 0, mw, mh);
+                if (srcBmp && srcBmp.close) srcBmp.close();
+                const mImg = mg.getImageData(0, 0, mw, mh);
+                const md = mImg.data;
+                for (let i = 0; i < md.length; i += 4) {
+                  md[i] = Math.min(255, md[i] * 0.88 + 20) | 0;
+                  md[i + 1] = Math.min(255, md[i + 1] * 0.88 + 14) | 0;
+                  md[i + 2] = Math.min(255, md[i + 2] * 0.88 + 10) | 0;
+                }
+                for (let x = 0; x < mw; x++) {
+                  const lon = (x / mw) * Math.PI * 2.0;
+                  const nEdge = 0.095 + 0.016 * Math.sin(lon * 3.0 + 0.4) + 0.010 * Math.cos(lon * 7.0 - 1.1) + 0.006 * Math.sin(lon * 13.0);
+                  const sEdge = 0.072 + 0.012 * Math.cos(lon * 2.0 + 1.2) + 0.008 * Math.sin(lon * 5.0 + 0.6) + 0.004 * Math.cos(lon * 11.0);
+                  const nRows = Math.floor(mh * (nEdge + 0.045));
+                  const sStart = Math.floor(mh * (1.0 - sEdge - 0.038));
+                  for (let y = 0; y < nRows; y++) {
+                    const ny = y / mh;
+                    const t = 1.0 - Math.max(0, Math.min(1, (ny - (nEdge - 0.022)) / 0.052));
+                    if (t <= 0.001) continue;
+                    const idx2 = (y * mw + x) * 4;
+                    const lum = (0.299 * md[idx2] + 0.587 * md[idx2 + 1] + 0.114 * md[idx2 + 2]) / 255.0;
+                    const spiral = Math.sin(lon * 4.0 + ny * 90.0) * 0.5 + 0.5;
+                    const trough = Math.max(0.32, Math.min(1.0, lum * 1.12 + 0.30 - (1.0 - spiral) * 0.16 * (1.0 - t * 0.45)));
+                    const ice = t * t * (3 - 2 * t) * trough * 0.88;
+                    md[idx2] = (md[idx2] * (1 - ice) + 236 * ice) | 0;
+                    md[idx2 + 1] = (md[idx2 + 1] * (1 - ice) + 232 * ice) | 0;
+                    md[idx2 + 2] = (md[idx2 + 2] * (1 - ice) + 228 * ice) | 0;
+                  }
+                  for (let y = sStart; y < mh; y++) {
+                    const sy = (mh - 1 - y) / mh;
+                    const t = 1.0 - Math.max(0, Math.min(1, (sy - (sEdge - 0.018)) / 0.045));
+                    if (t <= 0.001) continue;
+                    const idx2 = (y * mw + x) * 4;
+                    const lum = (0.299 * md[idx2] + 0.587 * md[idx2 + 1] + 0.114 * md[idx2 + 2]) / 255.0;
+                    const trough = Math.max(0.35, Math.min(1.0, lum * 1.10 + 0.30));
+                    const ice = t * t * (3 - 2 * t) * trough * 0.86;
+                    md[idx2] = (md[idx2] * (1 - ice) + 234 * ice) | 0;
+                    md[idx2 + 1] = (md[idx2 + 1] * (1 - ice) + 230 * ice) | 0;
+                    md[idx2 + 2] = (md[idx2 + 2] * (1 - ice) + 226 * ice) | 0;
+                  }
+                }
+                mg.putImageData(mImg, 0, 0);
+                const mapBlob = await mc.convertToBlob({ type: 'image/webp', quality: 0.92 });
+                const mapBmp = mc.transferToImageBitmap();
+                self.postMessage({ id, ok: true, mapBmp, mapBlob }, [mapBmp]);
+              }
+            } catch (err) {
+              self.postMessage({ id, ok: false, error: String(err) });
+            }
+          };
+        `;
+        try {
+          worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+          worker.onmessage = (ev) => {
+            const d = ev.data || {};
+            const cb = pending.get(d.id);
+            if (cb) { pending.delete(d.id); cb(d); }
+          };
+          worker.onerror = () => {
+            pending.forEach(cb => cb({ ok: false }));
+            pending.clear();
+          };
+        } catch (_) { worker = null; }
+        return worker;
+      }
+      function run(type, args, transfer) {
+        const w = ensureWorker();
+        if (!w) return Promise.resolve({ ok: false });
+        return new Promise(res => {
+          const id = ++seq;
+          pending.set(id, res);
+          w.postMessage({ id, type, args }, transfer || []);
+        });
+      }
+      return { canWorker, run };
+    })();
 
     function makeEarthOrbitTexture() {
       const W = 768, H = 384;
@@ -1015,6 +1394,8 @@
     warmRimLight.position.set(-1.82, 1.10, 0.45);
 
     function buildEnvironment() {
+      window._blinkBeacons = [];
+      window._arcticAuroraMat = null;
       while (groundGroup.children.length > 0) groundGroup.remove(groundGroup.children[0]);
       if (window._l2EarthGroup) { scene.remove(window._l2EarthGroup); window._l2EarthGroup = null; }
       const loc = getLocation();
@@ -1035,7 +1416,7 @@
         // JWST at Sun-Earth L2: NASA DSCOVR/EPIC Photorealistic Blue Marble
         const l2Group = new THREE.Group();
 
-        const eW = 2048, eH = 1024;
+        function buildL2EarthGeoTex(eW, eH) {
         const eCan = document.createElement('canvas'); eCan.width = eW; eCan.height = eH;
         const eg = eCan.getContext('2d');
         const sdfCan = document.createElement('canvas'); sdfCan.width = eW; sdfCan.height = eH;
@@ -1103,7 +1484,7 @@
         eg.fillStyle = 'rgb(0,0,0)';
         eg.fillRect(0, 0, eW, eH);
         eg.save();
-        eg.filter = 'blur(9px)';
+        eg.filter = 'blur(' + Math.max(2, Math.round(9 * eW / 2048)) + 'px)';
         eg.drawImage(sdfCan, 0, 0);
         eg.restore();
         const imgD = eg.getImageData(0, 0, eW, eH);
@@ -1151,12 +1532,15 @@
         paintSoftSpot(-44, -21, 6, 5, '0,0,185');
 
         eg.globalCompositeOperation = 'source-over';
-        const earthGeoTex = new THREE.CanvasTexture(eCan);
-        earthGeoTex.wrapS = THREE.RepeatWrapping;
-        earthGeoTex.wrapT = THREE.ClampToEdgeWrapping;
-        earthGeoTex.minFilter = THREE.LinearFilter;
-        earthGeoTex.magFilter = THREE.LinearFilter;
-        earthGeoTex.generateMipmaps = false;
+        const tex = new THREE.CanvasTexture(eCan);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        return tex;
+        }
+        const earthGeoTex = buildL2EarthGeoTex(512, 256);
 
         const earthShaderMat = new THREE.ShaderMaterial({
           uniforms: {
@@ -1382,8 +1766,8 @@
         );
         l2Group.add(atmo);
 
-        // Rock-solid 1024x512 Far-Side Moon with relief bumpMap (guaranteed 100% mobile GPU compatibility)
-        const mW = 2048, mH = 1024;
+        // Progressive 512x256 -> 2048x1024 Far-Side Moon with relief bumpMap
+        function buildL2MoonMaps(mW, mH, craterCount) {
         const mCan = document.createElement('canvas'); mCan.width = mW; mCan.height = mH;
         const mg = mCan.getContext('2d');
         const bCan = document.createElement('canvas'); bCan.width = mW; bCan.height = mH;
@@ -1412,7 +1796,7 @@
         mg.putImageData(mImg, 0, 0);
         bg.putImageData(bImg, 0, 0);
         // Realistic 1,100+ multi-scale lunar craters (cosine-corrected ovals, directional shadow/highlight, zero cartoon rings)
-        for (let i = 0; i < 1150; i++) {
+        for (let i = 0; i < craterCount; i++) {
           const cx = Math.random() * mW;
           const cy = 18 + Math.random() * (mH - 36);
           const lat = (0.5 - cy / mH) * Math.PI;
@@ -1457,14 +1841,19 @@
             mg.beginPath(); mg.moveTo(rx0, ry0); mg.lineTo(rx0 + Math.cos(ang) * len, ry0 + Math.sin(ang) * len); mg.stroke();
           }
         }
-        const l2MoonTex = new THREE.CanvasTexture(mCan);
-        l2MoonTex.colorSpace = THREE.SRGBColorSpace;
-        const l2MoonBump = new THREE.CanvasTexture(bCan);
+        const texM = new THREE.CanvasTexture(mCan);
+        texM.colorSpace = THREE.SRGBColorSpace;
+        const texB = new THREE.CanvasTexture(bCan);
         if (renderer && renderer.capabilities) {
           const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-          l2MoonTex.anisotropy = aniso;
-          l2MoonBump.anisotropy = aniso;
+          texM.anisotropy = aniso;
+          texB.anisotropy = aniso;
         }
+        return { map: texM, bumpMap: texB };
+        }
+        const _l2MoonInit = buildL2MoonMaps(512, 256, 260);
+        let l2MoonTex = _l2MoonInit.map;
+        let l2MoonBump = _l2MoonInit.bumpMap;
         const l2MoonMat = new THREE.MeshStandardMaterial({
           map: l2MoonTex,
           bumpMap: l2MoonBump,
@@ -1494,6 +1883,87 @@
         l2Group.userData = { earthMesh, earthShaderMat, l2Moon };
         scene.add(l2Group);
         window._l2EarthGroup = l2Group;
+        const applyEarthBmp = (bmp) => {
+          if (window._l2EarthGroup !== l2Group || !bmp) return;
+          const tex = new THREE.Texture(bmp);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.generateMipmaps = false;
+          tex.needsUpdate = true;
+          const oldEarth = earthShaderMat.uniforms.uGeoMap.value;
+          earthShaderMat.uniforms.uGeoMap.value = tex;
+          if (oldEarth && oldEarth.dispose) oldEarth.dispose();
+        };
+        const applyMoonBmps = (mBmp, bBmp) => {
+          if (window._l2EarthGroup !== l2Group || !mBmp || !bBmp) return;
+          const texM = new THREE.Texture(mBmp);
+          texM.colorSpace = THREE.SRGBColorSpace;
+          texM.needsUpdate = true;
+          const texB = new THREE.Texture(bBmp);
+          texB.needsUpdate = true;
+          if (renderer && renderer.capabilities) {
+            const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            texM.anisotropy = aniso;
+            texB.anisotropy = aniso;
+          }
+          const oldM = l2MoonMat.map, oldB = l2MoonMat.bumpMap;
+          l2MoonMat.map = texM;
+          l2MoonMat.bumpMap = texB;
+          l2MoonMat.needsUpdate = true;
+          if (oldM && oldM.dispose) oldM.dispose();
+          if (oldB && oldB.dispose) oldB.dispose();
+        };
+        window.runL2UpgradePipeline = async function() {
+          if (window._l2EarthGroup !== l2Group) return;
+          const cache = window._asTexCache;
+          // 1. L2 Moon 2048x1024 via IndexedDB -> Web Worker -> Fallback
+          let mBmp = cache ? await cache.getBitmap('l2_moon_2048_v1') : null;
+          let bBmp = cache ? await cache.getBitmap('l2_moon_bump_2048_v1') : null;
+          if (mBmp && bBmp) {
+            applyMoonBmps(mBmp, bBmp);
+          } else if (window._asTexWorker && window._asTexWorker.canWorker) {
+            const res = await window._asTexWorker.run('l2_moon', { w: 2048, h: 1024, craters: 1150 });
+            if (res && res.ok) {
+              if (cache) {
+                cache.saveBlob('l2_moon_2048_v1', res.mapBlob);
+                cache.saveBlob('l2_moon_bump_2048_v1', res.bumpBlob);
+              }
+              applyMoonBmps(res.mapBmp, res.bumpBmp);
+            }
+          } else {
+            const hiMoon = buildL2MoonMaps(2048, 1024, 1150);
+            const oldM = l2MoonMat.map, oldB = l2MoonMat.bumpMap;
+            l2MoonMat.map = hiMoon.map; l2MoonMat.bumpMap = hiMoon.bumpMap; l2MoonMat.needsUpdate = true;
+            if (oldM && oldM.dispose) oldM.dispose();
+            if (oldB && oldB.dispose) oldB.dispose();
+          }
+          // 2. L2 Earth 2048x1024 via IndexedDB -> Idle main-thread build + save
+          const eBmp = cache ? await cache.getBitmap('l2_earth_2048_v1') : null;
+          if (eBmp) {
+            applyEarthBmp(eBmp);
+          } else {
+            const buildEarthWhenIdle = () => {
+              if (window._l2EarthGroup !== l2Group) return;
+              const idleMs = performance.now() - (window._lastUserInputMs || 0);
+              const moving = Math.abs(window._camVelAz || 0) > 0.001 || Math.abs(window._camVelAlt || 0) > 0.001;
+              if (window._userDragging || moving || idleMs < 3200) { setTimeout(buildEarthWhenIdle, 800); return; }
+              try {
+                const hiEarth = buildL2EarthGeoTex(2048, 1024);
+                const oldEarth = earthShaderMat.uniforms.uGeoMap.value;
+                earthShaderMat.uniforms.uGeoMap.value = hiEarth;
+                if (oldEarth && oldEarth.dispose) oldEarth.dispose();
+                if (cache && hiEarth.image) cache.saveCanvas('l2_earth_2048_v1', hiEarth.image, 'image/png');
+              } catch (_) {}
+            };
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(buildEarthWhenIdle, { timeout: 2500 });
+            else setTimeout(buildEarthWhenIdle, 500);
+          }
+        };
+        if (window._bootSplashDone) {
+          setTimeout(() => { if (typeof window.runL2UpgradePipeline === 'function') window.runL2UpgradePipeline(); }, 150);
+        }
 
         // Detailed JWST-inspired Orbital Observatory Deck centered under observer & telescope (y = -1.60)
         const deckTexC = document.createElement('canvas'); deckTexC.width = 512; deckTexC.height = 512;
@@ -1528,17 +1998,20 @@
         deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping;
         deckTex.repeat.set(2, 2);
 
-        const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.55, metalness: 0.65 });
-        const goldFoil = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.26, metalness: 0.88, emissive: 0x78350f, emissiveIntensity: 0.20 });
-        const trussMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.78 });
+        const kaptonBump = getKaptonBumpTex();
+        const kaptonCol = getKaptonColorTex();
+        const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, bumpMap: deckTex, bumpScale: 0.018, roughness: 0.52, metalness: 0.68 });
+        const goldFoil = new THREE.MeshStandardMaterial({ map: kaptonCol, bumpMap: kaptonBump, bumpScale: 0.055, roughness: 0.24, metalness: 0.90, emissive: 0x78350f, emissiveIntensity: 0.14 });
+        const trussMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.38, metalness: 0.82 });
+        const carbonMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.55 });
 
         const deckR = 3.65;
         const deck = new THREE.Mesh(new THREE.CylinderGeometry(deckR, deckR * 0.92, 0.14, 6), deckMat);
         deck.position.set(0, -1.67, 0);
         groundGroup.add(deck);
 
-        // Aligned gold Kapton perimeter trim + sleek aerospace safety rail posts
-        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(deckR + 0.02, 0.045, 8, 6), goldFoil);
+        // Aligned crinkled gold Kapton perimeter trim + aerospace safety rail posts
+        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(deckR + 0.02, 0.048, 8, 6), goldFoil);
         rimRing.rotation.x = Math.PI / 2;
         rimRing.rotation.z = Math.PI / 6;
         rimRing.position.set(0, -1.60, 0);
@@ -1559,38 +2032,108 @@
           groundGroup.add(post);
         }
 
-        // Multi-layer JWST Kapton sunshield below the deck
-        const shieldColors = [0xcbd5e1, 0x94a3b8, 0xa8a29e];
-        for (let s = 0; s < 3; s++) {
+        // Authentic 5-layer kite-shaped JWST Kapton sunshield with spreader booms
+        const shieldTints = [0xdbeafe, 0xcbd5e1, 0xa8a29e, 0xc4b5fd, 0xd97706];
+        for (let s = 0; s < 5; s++) {
+          const sc = 1.0 + s * 0.11;
+          const ks = new THREE.Shape();
+          ks.moveTo(0, -5.8 * sc);
+          ks.lineTo(4.2 * sc, -1.2 * sc);
+          ks.lineTo(3.5 * sc, 4.9 * sc);
+          ks.lineTo(0, 6.2 * sc);
+          ks.lineTo(-3.5 * sc, 4.9 * sc);
+          ks.lineTo(-4.2 * sc, -1.2 * sc);
+          ks.closePath();
+          const sGeo = new THREE.ShapeGeometry(ks);
+          sGeo.rotateX(-Math.PI / 2);
           const sMat = new THREE.MeshStandardMaterial({
-            color: shieldColors[s],
-            roughness: 0.30 + s * 0.05,
-            metalness: 0.85,
-            emissive: s === 2 ? 0x3b1d2e : 0x1e293b,
-            emissiveIntensity: 0.16
+            color: shieldTints[s],
+            bumpMap: kaptonBump,
+            bumpScale: 0.045,
+            roughness: 0.24 + s * 0.04,
+            metalness: 0.88,
+            side: THREE.DoubleSide,
+            emissive: s === 4 ? 0x451a03 : 0x0f172a,
+            emissiveIntensity: 0.14
           });
-          const sR = 4.35 + s * 0.55;
-          const shieldLayer = new THREE.Mesh(new THREE.CylinderGeometry(sR, sR * 0.96, 0.035, 6), sMat);
-          shieldLayer.position.set(0, -1.88 - s * 0.14, 0);
+          const shieldLayer = new THREE.Mesh(sGeo, sMat);
+          shieldLayer.position.set(0, -1.86 - s * 0.13, 0);
           groundGroup.add(shieldLayer);
         }
+        // Spreader booms & tensioning masts at sunshield corners
+        [[0, -6.4], [0, 6.8], [4.6, -1.3], [-4.6, -1.3]].forEach(([bx, bz]) => {
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.72, 8), trussMat);
+          mast.position.set(bx, -2.14, bz);
+          groundGroup.add(mast);
+        });
 
-        // Photovoltaic Solar Array Wings (left & right)
-        const pvC = document.createElement('canvas'); pvC.width = 256; pvC.height = 128;
+        // JWST-style 7-segment Gold Beryllium Calibration Mirror Array + Tripod on back-left deck
+        const mirrorGrp = new THREE.Group();
+        mirrorGrp.position.set(-1.95, -0.82, -2.35);
+        mirrorGrp.rotation.y = 0.58;
+        mirrorGrp.rotation.x = -0.22;
+        const hexMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.10, metalness: 0.96, emissive: 0x78350f, emissiveIntensity: 0.12 });
+        const hexOffsets = [[0, 0]];
+        for (let k = 0; k < 6; k++) {
+          const ka = (k * Math.PI) / 3;
+          hexOffsets.push([Math.cos(ka) * 0.38, Math.sin(ka) * 0.38]);
+        }
+        hexOffsets.forEach(([hx, hy]) => {
+          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.035, 6), hexMat);
+          seg.rotation.x = Math.PI / 2;
+          seg.position.set(hx, hy, 0);
+          const back = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.04, 6), carbonMat);
+          back.rotation.x = Math.PI / 2;
+          back.position.set(hx, hy, -0.03);
+          mirrorGrp.add(seg, back);
+        });
+        const mPed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.85, 8), trussMat);
+        mPed.position.set(0, -0.45, -0.15);
+        mirrorGrp.add(mPed);
+        for (let st = 0; st < 3; st++) {
+          const sa = (st * Math.PI * 2) / 3 + Math.PI / 6;
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.92, 6), carbonMat);
+          strut.position.set(Math.cos(sa) * 0.24, Math.sin(sa) * 0.24, 0.42);
+          strut.lookAt(0, 0, 0.86);
+          strut.rotateX(Math.PI / 2);
+          mirrorGrp.add(strut);
+        }
+        const secMirror = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.05, 12), hexMat);
+        secMirror.rotation.x = Math.PI / 2;
+        secMirror.position.set(0, 0, 0.86);
+        mirrorGrp.add(secMirror);
+        groundGroup.add(mirrorGrp);
+
+        // Dual Optical Star-Tracker Baffles on front deck edge
+        [-0.75, 0.75].forEach((sx, si) => {
+          const baffle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.34, 12, 1, true), carbonMat);
+          baffle.position.set(sx, -1.42, 2.55);
+          baffle.rotation.x = 0.55;
+          baffle.rotation.z = si === 0 ? 0.25 : -0.25;
+          const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 12), goldFoil);
+          bRim.position.set(sx, -1.28, 2.64);
+          bRim.rotation.x = Math.PI / 2 + 0.55;
+          groundGroup.add(baffle, bRim);
+        });
+
+        // High-detail Monocrystalline Photovoltaic Solar Array Wings (left & right)
+        const pvC = document.createElement('canvas'); pvC.width = 512; pvC.height = 256;
         const pg = pvC.getContext('2d');
-        pg.fillStyle = '#0f2347'; pg.fillRect(0, 0, 256, 128);
-        pg.strokeStyle = 'rgba(125,211,252,0.35)'; pg.lineWidth = 2;
-        for (let x = 0; x <= 256; x += 32) { pg.beginPath(); pg.moveTo(x, 0); pg.lineTo(x, 128); pg.stroke(); }
-        for (let y = 0; y <= 128; y += 32) { pg.beginPath(); pg.moveTo(0, y); pg.lineTo(256, y); pg.stroke(); }
+        pg.fillStyle = '#081838'; pg.fillRect(0, 0, 512, 256);
+        pg.strokeStyle = 'rgba(125,211,252,0.42)'; pg.lineWidth = 2;
+        for (let x = 0; x <= 512; x += 32) { pg.beginPath(); pg.moveTo(x, 0); pg.lineTo(x, 256); pg.stroke(); }
+        for (let y = 0; y <= 256; y += 32) { pg.beginPath(); pg.moveTo(0, y); pg.lineTo(512, y); pg.stroke(); }
+        pg.strokeStyle = 'rgba(251,191,36,0.22)'; pg.lineWidth = 1;
+        for (let x = 16; x < 512; x += 32) { pg.beginPath(); pg.moveTo(x, 0); pg.lineTo(x, 256); pg.stroke(); }
         const pvTex = new THREE.CanvasTexture(pvC);
-        const pvMat = new THREE.MeshStandardMaterial({ map: pvTex, roughness: 0.22, metalness: 0.72, emissive: 0x0c1e3e, emissiveIntensity: 0.25 });
+        const pvMat = new THREE.MeshStandardMaterial({ map: pvTex, bumpMap: pvTex, bumpScale: 0.015, roughness: 0.18, metalness: 0.78, emissive: 0x0c1e3e, emissiveIntensity: 0.22 });
         [-1, 1].forEach(side => {
-          const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 8), goldFoil);
+          const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), goldFoil);
           boom.rotation.z = Math.PI / 2;
-          boom.position.set(side * 4.4, -1.72, 0.2);
+          boom.position.set(side * 4.5, -1.72, 0.2);
           groundGroup.add(boom);
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 1.35), pvMat);
-          wing.position.set(side * 5.6, -1.72, 0.2);
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.045, 1.45), pvMat);
+          wing.position.set(side * 5.8, -1.72, 0.2);
           wing.rotation.x = 0.28;
           groundGroup.add(wing);
         });
@@ -1649,18 +2192,22 @@
         // Full 360-degree rooftop observation terrace centered around observer + telescope swing area
         const floorTexC = document.createElement('canvas'); floorTexC.width = 256; floorTexC.height = 256;
         const fg = floorTexC.getContext('2d');
-        fg.fillStyle = '#151c28'; fg.fillRect(0, 0, 256, 256);
-        fg.strokeStyle = 'rgba(148,163,184,0.12)'; fg.lineWidth = 2;
-        for (let t = 0; t <= 256; t += 32) {
+        fg.fillStyle = '#151b24'; fg.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 2000; i++) {
+          fg.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.015)' : 'rgba(0,0,0,0.04)';
+          fg.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+        }
+        fg.strokeStyle = 'rgba(10,14,22,0.35)'; fg.lineWidth = 1.5;
+        for (let t = 0; t <= 256; t += 128) {
           fg.beginPath(); fg.moveTo(t, 0); fg.lineTo(t, 256); fg.stroke();
           fg.beginPath(); fg.moveTo(0, t); fg.lineTo(256, t); fg.stroke();
         }
         const floorTex = new THREE.CanvasTexture(floorTexC);
         floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-        floorTex.repeat.set(5, 5);
+        floorTex.repeat.set(4, 4);
         const floor = new THREE.Mesh(
           new THREE.BoxGeometry(7.2, 0.14, 7.2),
-          new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.90, metalness: 0.08 })
+          new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.94, metalness: 0.04 })
         );
         floor.position.set(0, -1.68, 0);
         groundGroup.add(floor);
@@ -1718,25 +2265,26 @@
         tvDish.rotation.x = Math.PI * 0.72;
         groundGroup.add(tvDish);
 
-        // Glowing night street grid far below
+        // Dark realistic night-city ground far below (no repeating grid)
         const stC = document.createElement('canvas'); stC.width = 512; stC.height = 512;
         const sg = stC.getContext('2d');
-        sg.fillStyle = '#04060c'; sg.fillRect(0, 0, 512, 512);
-        for (let g = 0; g < 512; g += 32) {
-          sg.fillStyle = g % 64 === 0 ? 'rgba(251, 191, 36, 0.28)' : 'rgba(148, 163, 184, 0.12)';
-          sg.fillRect(g, 0, 2, 512);
-          sg.fillRect(0, g, 512, 2);
+        sg.fillStyle = '#030509'; sg.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 60; i++) {
+          const bx = (i * 97) % 480, by = (i * 151) % 480;
+          sg.fillStyle = i % 2 === 0 ? 'rgba(10, 15, 26, 0.55)' : 'rgba(6, 10, 18, 0.65)';
+          sg.fillRect(bx, by, 28 + (i % 34), 24 + ((i * 3) % 30));
         }
-        for (let i = 0; i < 140; i++) {
-          sg.fillStyle = i % 3 === 0 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(248, 113, 113, 0.45)';
-          sg.fillRect((i * 73) % 508, (i * 137) % 508, 3, 3);
+        for (let i = 0; i < 220; i++) {
+          const lx = (i * 73 + (i % 7) * 19) % 508, ly = (i * 137 + (i % 5) * 23) % 508;
+          sg.fillStyle = i % 5 === 0 ? 'rgba(253, 224, 71, 0.38)' : i % 3 === 0 ? 'rgba(248, 113, 113, 0.28)' : 'rgba(186, 230, 253, 0.22)';
+          sg.fillRect(lx, ly, 1.5, 1.5);
         }
         const stTex = new THREE.CanvasTexture(stC);
         stTex.wrapS = stTex.wrapT = THREE.RepeatWrapping;
-        stTex.repeat.set(8, 8);
+        stTex.repeat.set(6, 6);
         const cityGround = new THREE.Mesh(
           new THREE.PlaneGeometry(240, 240),
-          new THREE.MeshBasicMaterial({ map: stTex })
+          new THREE.MeshBasicMaterial({ map: stTex, fog: true })
         );
         cityGround.rotation.x = -Math.PI / 2;
         cityGround.position.y = -6.5;
@@ -1816,23 +2364,28 @@
         tvGroup.add(tvShaft, tvPod, tvSpire, tvBeacon);
         tvGroup.position.set(34, 0, -48);
         groundGroup.add(tvGroup);
+        window._blinkBeacons.push(tvBeacon);
+
         return;
       }
 
-      // Continuous 360-degree terrain
+      // Continuous 360-degree terrain with seamless horizon fade
       const isHighland = (loc.id === 'mountain' || loc.id === 'atacama' || loc.id === 'arctic');
-      const segs = isHighland ? 128 : 56;
-      const tSize = isHighland ? 280 : 140;
+      const segs = isHighland ? 176 : 64;
+      const tSize = isHighland ? 280 : 180;
       const terrainGeo = new THREE.PlaneGeometry(tSize, tSize, segs, segs);
       terrainGeo.rotateX(-Math.PI / 2);
       const pos = terrainGeo.attributes.position;
       const vCols = new Float32Array(pos.count * 3);
       const mNoise = (x, z) => Math.sin(x * 0.065) * Math.cos(z * 0.065) * 0.50 + Math.sin(x * 0.14 + z * 0.11) * 0.30 + Math.cos(x * 0.33 - z * 0.29) * 0.20;
       const mRidge = (x, z) => {
-        const n = mNoise(x, z);
-        const r1 = 1.0 - Math.abs(Math.sin(x * 0.036 + n * 1.45) * Math.cos(z * 0.036 - n * 1.15));
-        const r2 = 1.0 - Math.abs(Math.sin(x * 0.082 - z * 0.071 + n));
-        return r1 * r1 * 0.72 + r2 * r2 * 0.28;
+        const wx = x + mNoise(x * 0.8, z * 0.8) * 6.5;
+        const wz = z + mNoise(z * 0.8, x * 0.8) * 6.5;
+        const n = mNoise(wx, wz);
+        const r1 = 1.0 - Math.abs(Math.sin(wx * 0.036 + n * 1.45) * Math.cos(wz * 0.036 - n * 1.15));
+        const r2 = 1.0 - Math.abs(Math.sin(wx * 0.088 - wz * 0.075 + n));
+        const r3 = 1.0 - Math.abs(Math.cos(wx * 0.19 + wz * 0.17));
+        return r1 * r1 * 0.62 + r2 * r2 * 0.28 + r3 * r3 * 0.10;
       };
 
       for (let i = 0; i < pos.count; i++) {
@@ -1840,163 +2393,230 @@
         const d = Math.hypot(vx, vz);
         let y = 0;
         if (loc.id === 'mountain' || loc.id === 'atacama' || loc.id === 'arctic') {
-          if (d > 15.5) {
-            const innerBlend = Math.min(1, (d - 15.5) / 22.0);
+          const startD = (loc.id === 'mountain') ? 48.0 : 34.0;
+          if (d > startD) {
+            const innerBlend = Math.min(1, (d - startD) / 26.0);
             const smoothInner = innerBlend * innerBlend * (3 - 2 * innerBlend);
-            const outerFade = d > 106 ? Math.max(0.0, 1.0 - (d - 106) / 28.0) : 1.0;
+            const outerFade = d > 112 ? Math.max(0.0, 1.0 - (d - 112) / 26.0) : 1.0;
             const smoothOuter = outerFade * outerFade * (3 - 2 * outerFade);
-            const ringProfile = Math.sin(Math.min(1, (d - 15.5) / 108.0) * Math.PI * 0.85);
-            const ridgeH = mRidge(vx, vz);
-            const detail = Math.abs(mNoise(vx * 1.6, vz * 1.6)) * 1.9;
+            const ringProfile = Math.sin(Math.min(1, (d - startD) / 88.0) * Math.PI * 0.88);
+            const ridgeH = Math.pow(mRidge(vx, vz), 1.45);
+            const detail = Math.abs(mNoise(vx * 2.1, vz * 2.1)) * 1.6;
             const ang = Math.atan2(vz, vx);
-            const peakMod = 0.78 + 0.32 * Math.sin(ang * 5.0 + 0.8) + 0.18 * Math.cos(ang * 9.0 - 0.4);
-            y = (ridgeH * 15.5 * peakMod + ringProfile * 7.2 + detail) * smoothInner * smoothOuter;
+            const peakMod = 0.78 + 0.36 * Math.sin(ang * 5.0 + 0.8) + 0.24 * Math.cos(ang * 9.0 - 0.4);
+            y = (ridgeH * 25.0 * peakMod + ringProfile * 4.2 + detail) * smoothInner * smoothOuter;
           }
           pos.setY(i, y);
-          const rockVar = 0.85 + 0.30 * Math.max(0, mNoise(vx * 0.45, vz * 0.45));
+          const rockVar = 0.82 + 0.34 * Math.max(0, mNoise(vx * 0.45, vz * 0.45));
           if (loc.id === 'atacama') {
             y *= 0.62;
             pos.setY(i, y);
             const sandMix = Math.max(0, Math.min(1, 0.5 + mNoise(vx * 0.6, vz * 0.6) * 0.5));
-            vCols[i * 3] = (0.14 + sandMix * 0.10) * rockVar;
-            vCols[i * 3 + 1] = (0.075 + sandMix * 0.05) * rockVar;
-            vCols[i * 3 + 2] = (0.048 + sandMix * 0.03) * rockVar;
+            const strata = Math.sin(y * 1.4 + mNoise(vx * 0.3, vz * 0.3) * 2.0) * 0.03;
+            vCols[i * 3] = (0.15 + sandMix * 0.11 + strata) * rockVar;
+            vCols[i * 3 + 1] = (0.078 + sandMix * 0.052 + strata * 0.5) * rockVar;
+            vCols[i * 3 + 2] = (0.048 + sandMix * 0.030) * rockVar;
           } else if (loc.id === 'arctic') {
-            y *= 0.48;
+            y *= 0.50;
             pos.setY(i, y);
             const iceMix = Math.max(0, Math.min(1, 0.55 + mNoise(vx * 0.7, vz * 0.7) * 0.45));
-            vCols[i * 3] = (0.16 + iceMix * 0.16) * rockVar;
-            vCols[i * 3 + 1] = (0.21 + iceMix * 0.18) * rockVar;
-            vCols[i * 3 + 2] = (0.28 + iceMix * 0.22) * rockVar;
+            vCols[i * 3] = (0.17 + iceMix * 0.18) * rockVar;
+            vCols[i * 3 + 1] = (0.22 + iceMix * 0.20) * rockVar;
+            vCols[i * 3 + 2] = (0.30 + iceMix * 0.24) * rockVar;
           } else {
-            const snowMix = Math.max(0, Math.min(1, (y - 7.4 + mNoise(vx * 0.8, vz * 0.8) * 2.2) / 5.4));
-            vCols[i * 3] = (0.048 + snowMix * 0.23) * rockVar;
-            vCols[i * 3 + 1] = (0.060 + snowMix * 0.26) * rockVar;
-            vCols[i * 3 + 2] = (0.088 + snowMix * 0.31) * rockVar;
+            const snowMix = Math.max(0, Math.min(1, (y - 11.5 + mNoise(vx * 0.8, vz * 0.8) * 1.8) / 4.8));
+            vCols[i * 3] = (0.045 + snowMix * 0.24) * rockVar;
+            vCols[i * 3 + 1] = (0.058 + snowMix * 0.27) * rockVar;
+            vCols[i * 3 + 2] = (0.086 + snowMix * 0.32) * rockVar;
           }
         } else if (d > 4.2) {
-          const blend = Math.min(1, (d - 4.2) / 14);
-          const hill = (Math.sin(vx * 0.14) * Math.cos(vz * 0.14) + Math.sin(vx * 0.07 + vz * 0.09)) * 0.75;
-          y = Math.max(-0.4, hill * blend);
+          const blend = Math.min(1, (d - 4.2) / 16);
+          const outerF = d > 62 ? Math.max(0, 1.0 - (d - 62) / 24.0) : 1.0;
+          const hill = (Math.sin(vx * 0.12) * Math.cos(vz * 0.12) + Math.sin(vx * 0.06 + vz * 0.08) * 1.2) * 0.85;
+          y = Math.max(-0.4, hill * blend * outerF);
           pos.setY(i, y);
         }
       }
       terrainGeo.computeVertexNormals();
+      const rockTex = getRealisticRockTex();
       let terrainMat;
       if (isHighland) {
         terrainGeo.setAttribute('color', new THREE.BufferAttribute(vCols, 3));
-        if (!window._mtnRockTex) {
-          const rc = document.createElement('canvas'); rc.width = 512; rc.height = 512;
-          const rg = rc.getContext('2d');
-          rg.fillStyle = '#8b95a5'; rg.fillRect(0, 0, 512, 512);
-          for (let i = 0; i < 16000; i++) {
-            const rx = Math.random() * 512, ry = Math.random() * 512;
-            const sz = 1 + Math.random() * 3.5;
-            rg.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.12)';
-            rg.fillRect(rx, ry, sz, sz);
-          }
-          const rTex = new THREE.CanvasTexture(rc);
-          rTex.wrapS = rTex.wrapT = THREE.RepeatWrapping;
-          rTex.repeat.set(20, 20);
-          window._mtnRockTex = rTex;
-        }
         terrainMat = new THREE.MeshStandardMaterial({
           vertexColors: true,
-          map: window._mtnRockTex,
-          bumpMap: window._mtnRockTex,
-          bumpScale: 0.32,
+          map: rockTex,
+          bumpMap: rockTex,
+          bumpScale: 0.16,
           roughness: 0.94,
           metalness: 0.03
         });
+        if (loc.id === 'mountain') {
+          terrainMat.onBeforeCompile = (shader) => {
+            shader.vertexShader = shader.vertexShader
+              .replace('#include <common>', '#include <common>\nvarying vec3 vMtnWorldPos;\nvarying vec3 vMtnWorldNorm;')
+              .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMtnWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvMtnWorldNorm = normalize(mat3(modelMatrix) * objectNormal);');
+            shader.fragmentShader = shader.fragmentShader
+              .replace('#include <common>', `#include <common>
+varying vec3 vMtnWorldPos;
+varying vec3 vMtnWorldNorm;
+float mtnHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float mtnNoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mtnHash(i), mtnHash(i + vec2(1.0, 0.0)), f.x),
+             mix(mtnHash(i + vec2(0.0, 1.0)), mtnHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float mtnRockH(vec2 p){
+  float r1 = 1.0 - abs(mtnNoise(p * 0.42) * 2.0 - 1.0);
+  float r2 = 1.0 - abs(mtnNoise(p * 1.35 + vec2(3.1, 7.4)) * 2.0 - 1.0);
+  float r3 = mtnNoise(p * 4.80);
+  return r1 * r1 * 0.55 + r2 * r2 * 0.30 + r3 * 0.15;
+}`)
+              .replace('#include <color_fragment>', `#include <color_fragment>
+  float mSlope = clamp(vMtnWorldNorm.y, 0.0, 1.0);
+  float n1 = mtnNoise(vMtnWorldPos.xz * 0.32);
+  float n2 = mtnNoise(vMtnWorldPos.xz * 1.25);
+  float n3 = mtnNoise(vMtnWorldPos.xz * 4.60);
+  float nF = n1 * 0.48 + n2 * 0.32 + n3 * 0.20;
+  float strata = sin(vMtnWorldPos.y * 2.2 + n1 * 3.5) * 0.5 + 0.5;
+  vec3 valleyBase = vec3(0.038, 0.050, 0.075) * (0.88 + 0.24 * nF);
+  vec3 graniteCliff = vec3(0.088, 0.106, 0.142) * (0.84 + 0.28 * strata);
+  float heightT = smoothstep(1.5, 8.5, vMtnWorldPos.y);
+  vec3 rockCol = mix(valleyBase, graniteCliff, max(heightT * 0.78, (1.0 - mSlope) * 0.85));
+  float snowAlt = smoothstep(10.5, 14.5, vMtnWorldPos.y + (n1 - 0.5) * 2.2 + (n2 - 0.5) * 0.9);
+  float snowSlope = smoothstep(0.60, 0.78, mSlope + (n2 - 0.5) * 0.10);
+  float snowPatch = snowAlt * snowSlope;
+  vec3 alpineSnow = mix(vec3(0.36, 0.43, 0.56), vec3(0.62, 0.70, 0.84), n2 * 0.6 + n3 * 0.4);
+  diffuseColor.rgb = mix(rockCol, alpineSnow, snowPatch) * (0.85 + 0.26 * diffuseColor.rgb);`)
+              .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  {
+    float eps = 0.20;
+    float hC = mtnRockH(vMtnWorldPos.xz);
+    float hX = mtnRockH(vMtnWorldPos.xz + vec2(eps, 0.0));
+    float hZ = mtnRockH(vMtnWorldPos.xz + vec2(0.0, eps));
+    vec3 fdx = dFdx(vMtnWorldPos);
+    vec3 fdy = dFdy(vMtnWorldPos);
+    vec3 faceN = normalize(cross(fdx, fdy));
+    vec3 viewFaceN = normalize((viewMatrix * vec4(faceN, 0.0)).xyz);
+    float rockRelief = mix(1.05, 0.22, smoothstep(0.35, 0.85, snowPatch)) * smoothstep(0.8, 5.0, vMtnWorldPos.y + 0.8);
+    vec3 wPerturb = vec3((hC - hX) / eps * rockRelief, 0.0, (hC - hZ) / eps * rockRelief);
+    normal = normalize(mix(normal, viewFaceN, 0.88) + (viewMatrix * vec4(wPerturb, 0.0)).xyz);
+  }`);
+          };
+        }
       } else {
-        terrainMat = new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.96, metalness: 0.0 });
+        const grassTex = makeGrassTexture();
+        terrainMat = new THREE.MeshStandardMaterial({ map: grassTex, bumpMap: grassTex, bumpScale: 0.18, roughness: 0.96, metalness: 0.0 });
       }
       const terrain = new THREE.Mesh(terrainGeo, terrainMat);
       terrain.position.y = -1.65;
       groundGroup.add(terrain);
 
       if (loc.id === 'meadow') {
-        // Wooden field observation deck under telescope & laptop table
-        const woodC = document.createElement('canvas'); woodC.width = 256; woodC.height = 256;
-        const wg = woodC.getContext('2d');
-        wg.fillStyle = '#2d1c10'; wg.fillRect(0, 0, 256, 256);
-        for (let p = 0; p < 16; p++) {
-          wg.fillStyle = p % 2 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(120,75,40,0.16)';
-          wg.fillRect(0, p * 16, 256, 14);
-          wg.fillStyle = '#0f0804';
-          wg.fillRect(0, p * 16 + 14, 256, 2);
-        }
-        const woodTex = new THREE.CanvasTexture(woodC);
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 4.0), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88 }));
+        const woodTex = makeWoodDeckTexture();
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 4.0), new THREE.MeshStandardMaterial({ map: woodTex, bumpMap: woodTex, bumpScale: 0.02, roughness: 0.88 }));
         deck.position.set(0.15, -1.56, -1.45);
         groundGroup.add(deck);
 
-        // Low pine silhouette trees & bushes around perimeter
-        const treeMat = new THREE.MeshStandardMaterial({ color: 0x06120c, roughness: 0.98 });
-        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1a1109, roughness: 0.95 });
-        for (let i = 0; i < 26; i++) {
-          const ang = (i / 26) * Math.PI * 2 + (i % 3) * 0.09;
-          const dist = 16 + (i % 5) * 4.5;
+        // Organic multi-tier pine silhouettes around perimeter
+        const treeMat = new THREE.MeshStandardMaterial({ color: 0x081710, roughness: 0.97 });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1e130a, roughness: 0.95 });
+        for (let i = 0; i < 30; i++) {
+          const ang = (i / 30) * Math.PI * 2 + (i % 3) * 0.09;
+          const dist = 15.5 + (i % 5) * 4.8;
           const tx = Math.sin(ang) * dist, tz = -Math.cos(ang) * dist;
-          const hScale = 0.8 + (i % 4) * 0.35;
-          const tree = new THREE.Group();
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.2 * hScale, 6), trunkMat);
-          trunk.position.y = 0.6 * hScale;
-          tree.add(trunk);
-          for (let tier = 0; tier < 5; tier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.35 - tier * 0.23) * hScale, (1.45 - tier * 0.14) * hScale, 9), treeMat);
-            cone.position.y = (1.1 + tier * 0.72) * hScale;
-            cone.rotation.y = tier * 0.55;
-            tree.add(cone);
-          }
+          const hScale = 0.78 + (i % 4) * 0.36;
+          const tree = buildRealisticPineTree(hScale, false, treeMat, trunkMat);
           tree.position.set(tx, -1.65, tz);
+          tree.rotation.y = i * 1.1;
           groundGroup.add(tree);
         }
-
-        // Cozy astronomer's tent + red lantern glow + deck step + warm embers in the distance
-        const tent = new THREE.Mesh(new THREE.ConeGeometry(1.45, 1.55, 4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88 }));
-        tent.rotation.y = Math.PI * 0.25;
-        tent.position.set(-5.8, -0.88, -6.2);
-        const tentGlow = new THREE.PointLight(0xef4444, 1.1, 6.5);
-        tentGlow.position.set(-5.4, -1.1, -5.8);
-        const deckStep = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.45), new THREE.MeshStandardMaterial({ color: 0x2d1c10, roughness: 0.9 }));
-        deckStep.position.set(0.15, -1.63, 0.72);
-        const emberLight = new THREE.PointLight(0xf97316, 0.85, 7.5);
-        emberLight.position.set(6.5, -1.35, -7.8);
-        const emberCore = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
-        emberCore.position.set(6.5, -1.58, -7.8);
-        groundGroup.add(tent, tentGlow, deckStep, emberLight, emberCore);
-      } else if (loc.id === 'mountain') {
-        // Dark alpine pines around lower valley foothills
-        const alpinePineMat = new THREE.MeshStandardMaterial({ color: 0x040b09, roughness: 0.98 });
-        for (let i = 0; i < 18; i++) {
-          const ang = (i / 18) * Math.PI * 2 + 0.2;
-          const dist = 14 + (i % 3) * 4.5;
-          const tx = Math.sin(ang) * dist, tz = -Math.cos(ang) * dist;
-          if (Math.abs(tx + 7.5) < 4 && Math.abs(tz + 11) < 4) continue;
-          const tree = new THREE.Group();
-          for (let tier = 0; tier < 5; tier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.05 - tier * 0.18, 1.35 - tier * 0.12, 9), alpinePineMat);
-            cone.position.y = 0.7 + tier * 0.65;
-            cone.rotation.y = tier * 0.6;
-            tree.add(cone);
-          }
-          tree.position.set(tx, -1.65, tz);
-          groundGroup.add(tree);
-        }
-        // 3D Alpine boulders around the plateau perimeter
-        const boulderMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.94 });
-        for (let b = 0; b < 14; b++) {
-          const ba = (b / 14) * Math.PI * 2 + 0.4;
-          const bd = 8.5 + (b % 3) * 3.8;
-          const bx = Math.sin(ba) * bd, bz = -Math.cos(ba) * bd;
-          if (Math.abs(bx + 7.5) < 4 && Math.abs(bz + 11) < 4) continue;
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + (b % 3) * 0.28, 0), boulderMat);
-          rock.position.set(bx, -1.52, bz);
-          rock.scale.set(1.2, 0.72, 1.0);
-          rock.rotation.set(b * 0.5, b * 0.9, 0);
+        // Natural field boulders
+        const fieldRockMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.25, color: 0x3f4c5c, roughness: 0.95 });
+        for (let b = 0; b < 10; b++) {
+          const ba = (b / 10) * Math.PI * 2 + 0.6;
+          const bd = 8.0 + (b % 3) * 3.5;
+          const rock = new THREE.Mesh(makeDisplacedRockGeo(0.32 + (b % 3) * 0.18, b * 2.3), fieldRockMat);
+          rock.position.set(Math.sin(ba) * bd, -1.54, -Math.cos(ba) * bd);
+          rock.scale.set(1.25, 0.68, 1.0);
           groundGroup.add(rock);
         }
+
+        // Cozy astronomer's dome tent + red lantern glow + deck step + stone-ring campfire
+        const tent = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
+        tent.position.set(-5.8, -1.62, -6.2);
+        tent.scale.set(1.15, 0.95, 1.25);
+        const tentGlow = new THREE.PointLight(0xef4444, 1.15, 7.0);
+        tentGlow.position.set(-5.4, -1.1, -5.8);
+        const deckStep = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.45), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.9 }));
+        deckStep.position.set(0.15, -1.63, 0.72);
+        const emberLight = new THREE.PointLight(0xf97316, 1.0, 8.5);
+        emberLight.position.set(6.5, -1.25, -7.8);
+        const emberCore = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
+        emberCore.position.set(6.5, -1.56, -7.8);
+        for (let s = 0; s < 8; s++) {
+          const sa = (s / 8) * Math.PI * 2;
+          const st = new THREE.Mesh(makeDisplacedRockGeo(0.14, s * 1.7), fieldRockMat);
+          st.position.set(6.5 + Math.sin(sa) * 0.42, -1.60, -7.8 + Math.cos(sa) * 0.42);
+          st.scale.set(1.1, 0.65, 1.0);
+          groundGroup.add(st);
+        }
+        groundGroup.add(tent, tentGlow, deckStep, emberLight, emberCore);
+      } else if (loc.id === 'mountain') {
+        // Organic alpine pines around lower valley foothills
+        const alpinePineMat = new THREE.MeshStandardMaterial({ color: 0x0b1a1d, roughness: 0.96 });
+        const alpineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x1a120b, roughness: 0.95 });
+        for (let i = 0; i < 22; i++) {
+          const ang = (i / 22) * Math.PI * 2 + 0.2;
+          const dist = 19 + (i % 4) * 5.2;
+          const tx = Math.sin(ang) * dist, tz = -Math.cos(ang) * dist;
+          if (Math.abs(tx + 7.5) < 4.5 && Math.abs(tz + 11) < 4.5) continue;
+          const tree = buildRealisticPineTree(0.85 + (i % 3) * 0.22, true, alpinePineMat, alpineTrunkMat);
+          tree.position.set(tx, -1.65, tz);
+          tree.rotation.y = i * 0.9;
+          groundGroup.add(tree);
+        }
+        // Displaced jagged granite boulders around the plateau perimeter
+        const boulderMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.28, color: 0x475569, roughness: 0.94 });
+        for (let b = 0; b < 16; b++) {
+          const ba = (b / 16) * Math.PI * 2 + 0.4;
+          const bd = 8.2 + (b % 3) * 3.8;
+          const bx = Math.sin(ba) * bd, bz = -Math.cos(ba) * bd;
+          if (Math.abs(bx + 7.5) < 4 && Math.abs(bz + 11) < 4) continue;
+          const rock = new THREE.Mesh(makeDisplacedRockGeo(0.42 + (b % 3) * 0.26, b * 3.1), boulderMat);
+          rock.position.set(bx, -1.52, bz);
+          rock.scale.set(1.25, 0.72, 1.05);
+          rock.rotation.set(b * 0.3, b * 0.9, 0);
+          groundGroup.add(rock);
+        }
+        // 2nd distant towering jagged alpine range for deep parallax silhouette
+        const farPts = 128;
+        const farGeo = new THREE.CylinderGeometry(168, 174, 34, farPts, 1, true);
+        const fp = farGeo.attributes.position;
+        for (let i = 0; i < fp.count; i++) {
+          const fy = fp.getY(i);
+          if (fy > 0) {
+            const ang = Math.atan2(fp.getZ(i), fp.getX(i));
+            const hPeak = (1.0 - Math.abs(Math.sin(ang * 7.0 + 0.5))) * 16.0 + (1.0 - Math.abs(Math.cos(ang * 13.0 - 1.1))) * 9.0 + Math.sin(ang * 23.0) * 3.5;
+            fp.setY(i, -2.0 + hPeak);
+          } else {
+            fp.setY(i, -12.0);
+          }
+        }
+        farGeo.computeVertexNormals();
+        const farMtn = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: 0x091122, roughness: 0.98, side: THREE.BackSide }));
+        farMtn.position.y = 4.0;
+        groundGroup.add(farMtn);
+
+        // Soft ground-hugging valley mist
+        const mistMat = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+          vertexShader: 'varying float vY; void main(){ vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: 'varying float vY; void main(){ float t = clamp((vY + 2.5) / 5.0, 0.0, 1.0); float a = pow(sin(t * 3.14159), 1.8) * 0.11; gl_FragColor = vec4(0.14, 0.21, 0.35, a); }'
+        });
+        const valleyMist = new THREE.Mesh(new THREE.CylinderGeometry(58, 58, 5.0, 40, 1, true), mistMat);
+        valleyMist.position.y = -0.2;
+        groundGroup.add(valleyMist);
 
         // Concrete observation pad under player's tripod with low safety bollards
         const padMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.90, metalness: 0.1 });
@@ -2104,52 +2724,89 @@
         obsWin.rotation.y = Math.PI * 0.42;
         groundGroup.add(obsBase, obsCollar, obsDome, obsSlit, obsScope, obsDoorLed, obsWin, metMast, metBeacon, obsIntLight, padRail);
       } else if (loc.id === 'atacama') {
-        // Atacama Desert ALMA Plateau: red-ochre rocks + 3 giant ALMA radio telescope dishes on the horizon
-        const desertRockMat = new THREE.MeshStandardMaterial({ color: 0x452216, roughness: 0.95 });
-        for (let r = 0; r < 22; r++) {
-          const ra = (r / 22) * Math.PI * 2;
+        // Atacama Desert ALMA Plateau: displaced red-ochre rocks + detailed ALMA 12m radio antennas
+        const desertRockMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.30, color: 0x5c2d1d, roughness: 0.95 });
+        for (let r = 0; r < 24; r++) {
+          const ra = (r / 24) * Math.PI * 2;
           const rd = 6.5 + (r % 5) * 4.2;
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 + (r % 3) * 0.25, 0), desertRockMat);
+          const rock = new THREE.Mesh(makeDisplacedRockGeo(0.32 + (r % 3) * 0.24, r * 2.7), desertRockMat);
           rock.position.set(Math.sin(ra) * rd, -1.52, -Math.cos(ra) * rd);
-          rock.scale.set(1.3, 0.65, 1.1);
+          rock.scale.set(1.35, 0.62, 1.12);
           rock.rotation.y = r * 1.1;
           groundGroup.add(rock);
         }
-        const almaWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38, metalness: 0.35, side: THREE.DoubleSide });
-        const almaSteel = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.7 });
-        [[-14, -22, 0.4], [12, -26, -0.3], [24, -15, -0.7]].forEach(([ax, az, rotY]) => {
-          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 2.2, 12), almaSteel);
-          ped.position.set(ax, -0.55, az);
-          const dish = new THREE.Mesh(new THREE.SphereGeometry(2.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.38), almaWhite);
-          dish.position.set(ax, 1.35, az);
+        const almaWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.36, metalness: 0.38, side: THREE.DoubleSide });
+        const almaSteel = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.72 });
+        [[-14, -22, 0.4], [12, -26, -0.3], [24, -15, -0.7], [-26, -10, 0.9]].forEach(([ax, az, rotY]) => {
+          const antGrp = new THREE.Group();
+          antGrp.position.set(ax, -1.65, az);
+          antGrp.rotation.y = rotY;
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.78, 2.2, 12), almaSteel);
+          ped.position.y = 1.1;
+          const yoke = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.55, 0.85), almaSteel);
+          yoke.position.y = 2.2;
+          const dish = new THREE.Mesh(new THREE.SphereGeometry(2.15, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.38), almaWhite);
+          dish.position.y = 2.95;
           dish.rotation.x = Math.PI * 0.72;
-          dish.rotation.z = rotY;
-          const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-          beacon.position.set(ax, 2.6, az);
-          groundGroup.add(ped, dish, beacon);
+          const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.35, 8), almaSteel);
+          feed.position.set(0, 3.65, 0.95);
+          feed.rotation.x = 0.75;
+          const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+          beacon.position.set(0, 4.35, 1.35);
+          window._blinkBeacons.push(beacon);
+          antGrp.add(ped, yoke, dish, feed, beacon);
+          groundGroup.add(antGrp);
         });
       } else if (loc.id === 'arctic') {
-        // Arctic Polar Station: icebergs, snowdrifts, elevated station cabin with warm amber windows, and faint horizon aurora curtain
-        const iceMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.22, metalness: 0.15, transparent: true, opacity: 0.82 });
-        for (let i = 0; i < 16; i++) {
-          const ia = (i / 16) * Math.PI * 2 + 0.15;
-          const idist = 11 + (i % 4) * 5.5;
-          const berg = new THREE.Mesh(new THREE.ConeGeometry(1.1 + (i % 3) * 0.5, 2.4 + (i % 3) * 1.1, 5), iceMat);
-          berg.position.set(Math.sin(ia) * idist, -0.65, -Math.cos(ia) * idist);
+        // Arctic Polar Station: jagged glacial icebergs, stilted research cabin, met mast, and animated GLSL Aurora Borealis
+        const iceMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.18, color: 0x7dd3fc, roughness: 0.24, metalness: 0.15, transparent: true, opacity: 0.86 });
+        for (let i = 0; i < 18; i++) {
+          const ia = (i / 18) * Math.PI * 2 + 0.15;
+          const idist = 11 + (i % 4) * 5.8;
+          const berg = new THREE.Mesh(makeDisplacedRockGeo(1.0 + (i % 3) * 0.55, i * 4.1), iceMat);
+          berg.position.set(Math.sin(ia) * idist, -0.75, -Math.cos(ia) * idist);
+          berg.scale.set(1.15, 1.7 + (i % 3) * 0.5, 0.95);
           berg.rotation.y = i * 0.7;
           groundGroup.add(berg);
         }
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.65, 2.2), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
-        cabin.position.set(-8.5, -0.35, -12.0);
-        const cabinWin = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, 0.08), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
-        cabinWin.position.set(-8.5, -0.25, -10.88);
-        const cabinLight = new THREE.PointLight(0xf59e0b, 1.3, 9.0);
-        cabinLight.position.set(-8.5, -0.2, -10.2);
-        const auroraMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.14, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
-        const auroraArc = new THREE.Mesh(new THREE.CylinderGeometry(85, 85, 22, 32, 1, true, -0.9, 1.8), auroraMat);
-        auroraArc.position.set(0, 16, 0);
-        groundGroup.add(cabin, cabinWin, cabinLight, auroraArc);
+        const stiltMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6, metalness: 0.7 });
+        [[-9.9, -12.9], [-7.1, -12.9], [-9.9, -11.1], [-7.1, -11.1]].forEach(([sx, sz]) => {
+          const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.4, 8), stiltMat);
+          stilt.position.set(sx, -1.0, sz);
+          groundGroup.add(stilt);
+        });
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.55, 2.2), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72 }));
+        cabin.position.set(-8.5, -0.25, -12.0);
+        const cabinWin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.48, 0.08), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        cabinWin.position.set(-8.5, -0.18, -10.88);
+        const cabinAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 2.2, 6), stiltMat);
+        cabinAnt.position.set(-7.3, 1.5, -12.4);
+        const cabinLight = new THREE.PointLight(0xf59e0b, 1.35, 9.5);
+        cabinLight.position.set(-8.5, -0.1, -10.1);
+        const auroraMat = new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0.0 } },
+          transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: `
+            uniform float uTime;
+            varying vec2 vUv;
+            void main() {
+              float edge = smoothstep(0.0, 0.18, vUv.x) * (1.0 - smoothstep(0.82, 1.0, vUv.x));
+              float vert = smoothstep(0.0, 0.25, vUv.y) * pow(1.0 - vUv.y, 1.45);
+              float wave = sin(vUv.x * 26.0 + uTime * 0.45) * 0.5 + 0.5;
+              float ray = sin(vUv.x * 78.0 - uTime * 0.75 + wave * 3.0) * 0.5 + 0.5;
+              float alpha = edge * vert * (0.28 + 0.72 * wave * ray) * 0.34;
+              vec3 col = mix(vec3(0.08, 0.88, 0.52), vec3(0.54, 0.32, 0.92), smoothstep(0.35, 0.92, vUv.y));
+              gl_FragColor = vec4(col, alpha);
+            }
+          `
+        });
+        window._arcticAuroraMat = auroraMat;
+        const auroraArc = new THREE.Mesh(new THREE.CylinderGeometry(85, 85, 26, 48, 1, true, -1.0, 2.0), auroraMat);
+        auroraArc.position.set(0, 17, 0);
+        groundGroup.add(cabin, cabinWin, cabinAnt, cabinLight, auroraArc);
       }
+      if (typeof updateTimeOfDayAtmosphere === 'function') updateTimeOfDayAtmosphere(true);
     }
     buildEnvironment();
 

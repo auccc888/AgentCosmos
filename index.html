@@ -462,6 +462,9 @@
       pointer-events: auto;
       cursor: pointer;
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .compass-dir { color: #fde047; font-weight: 900; }
     .compass-bortle { color: #86efac; font-size: 9.5px; padding: 1px 5px; border-radius: 999px; background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.3); }
@@ -922,7 +925,12 @@
       pointer-events: none;
       transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       z-index: 100;
-      white-space: nowrap;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      box-sizing: border-box;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.3;
       box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
@@ -1305,13 +1313,20 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      width: min(320px, 88vw);
+      width: min(344px, 90vw);
+      padding: 28px 22px 22px;
+      border-radius: 24px;
+      background: linear-gradient(165deg, rgba(12, 19, 36, 0.82) 0%, rgba(6, 10, 22, 0.88) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
     .splash-aperture {
       position: relative;
-      width: 84px;
-      height: 84px;
-      margin-bottom: 20px;
+      width: 88px;
+      height: 88px;
+      margin-bottom: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1320,59 +1335,60 @@
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      border: 1.5px solid transparent;
+      border: 1.5px dashed rgba(56, 189, 248, 0.35);
+      border-top-style: solid;
       border-top-color: #38bdf8;
-      border-right-color: rgba(56, 189, 248, 0.35);
-      animation: splashSpin 4.2s linear infinite;
-      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.45));
+      animation: splashSpin 6.5s linear infinite;
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
     }
     .splash-arc-gold {
       position: absolute;
-      inset: 9px;
+      inset: 10px;
       border-radius: 50%;
       border: 1.5px solid transparent;
       border-bottom-color: #fbbf24;
-      border-left-color: rgba(251, 191, 36, 0.3);
-      animation: splashSpinRev 5.8s linear infinite;
-      filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.35));
+      border-left-color: rgba(167, 139, 250, 0.45);
+      animation: splashSpinRev 4.4s linear infinite;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.35));
     }
     .splash-core-lens {
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 32%, rgba(56, 189, 248, 0.25), rgba(15, 23, 42, 0.85) 70%);
-      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: radial-gradient(circle at 32% 30%, rgba(56, 189, 248, 0.30), rgba(15, 23, 42, 0.92) 72%);
+      border: 1px solid rgba(186, 230, 253, 0.30);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.2), 0 0 24px rgba(14, 165, 233, 0.18);
+      box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.25), 0 0 28px rgba(14, 165, 233, 0.22);
     }
     @keyframes splashSpin { to { transform: rotate(360deg); } }
     @keyframes splashSpinRev { to { transform: rotate(-360deg); } }
     .splash-title {
-      font-size: 25px;
+      font-size: 24px;
       font-weight: 900;
-      letter-spacing: 1.6px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
-      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 60%, #fde68a 100%);
+      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 55%, #fde68a 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 16px rgba(56, 189, 248, 0.28));
+      filter: drop-shadow(0 2px 14px rgba(56, 189, 248, 0.28));
     }
     .splash-progress-block {
       width: 100%;
-      margin-top: 28px;
+      margin-top: 22px;
     }
     .splash-bar-outer {
       position: relative;
       width: 100%;
-      margin-bottom: 11px;
+      margin-bottom: 10px;
     }
     .splash-bar-wrap {
       position: relative;
       width: 100%;
-      height: 3px;
-      background: rgba(148, 163, 184, 0.16);
+      height: 7px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.12);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -1381,9 +1397,18 @@
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #0284c7, #38bdf8, #fde68a);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+      background: linear-gradient(90deg, #0284c7 0%, #38bdf8 45%, #818cf8 75%, #fde68a 100%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
       will-change: width;
+    }
+    .splash-tip {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: #64748b;
+      width: 100%;
     }
     .splash-bar-glow {
       position: absolute;
@@ -1490,7 +1515,7 @@
         </div>
       </div>
       <div class="splash-title">AgentScope 3D</div>
-      <div id="splashSub" style="font-size:10.5px;color:#64748b;font-weight:700;margin-top:5px;letter-spacing:0.6px;text-transform:uppercase;">Симулятор телескопов и реального неба • v5.46.39</div>
+      <div id="splashSub" style="font-size:10.5px;color:#64748b;font-weight:700;margin-top:5px;letter-spacing:0.6px;text-transform:uppercase;">Симулятор телескопов и реального неба • v5.46.64</div>
       <div class="splash-progress-block">
         <div class="splash-bar-outer">
           <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
@@ -1498,9 +1523,10 @@
         </div>
         <div class="splash-meta-row">
           <div id="splashStatus">Инициализация небесной сферы J2000...</div>
-          <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><span id="splashEta" style="font-size:10.5px;font-weight:700;color:#7dd3fc;">~3 сек</span><div id="splashPct">0%</div></div>
+          <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><span id="splashEta" style="font-size:10.5px;font-weight:700;color:#7dd3fc;">~2 сек</span><div id="splashPct">0%</div></div>
         </div>
       </div>
+      <div class="splash-tip" id="splashTip">J2000 • Реальные эфемериды планет, 21 спутника и туманностей</div>
     </div>
   </div>
   <script>
@@ -1670,7 +1696,7 @@
       };
       const bootLang = detectBootLang();
       const subEl = document.getElementById('splashSub');
-      if (subEl) subEl.textContent = (bootLang === 'en' ? '3D Telescope & Real Sky Simulator • v5.46.39' : bootLang === 'ua' ? 'Симулятор телескопів та реального неба • v5.46.39' : 'Симулятор телескопов и реального неба • v5.46.39');
+      if (subEl) subEl.textContent = (bootLang === 'en' ? '3D Telescope & Real Sky Simulator • v5.46.64' : bootLang === 'ua' ? 'Симулятор телескопів та реального неба • v5.46.64' : 'Симулятор телескопов и реального неба • v5.46.64');
       document.title = bootLang === 'en' ? 'AgentScope 3D — Telescope Simulator' : bootLang === 'ua' ? 'AgentScope 3D — Симулятор телескопа' : 'AgentScope 3D — Симулятор телескопа';
       const fill = document.getElementById('splashBarFill');
       const glow = document.getElementById('splashBarGlow');
@@ -1715,6 +1741,7 @@
         }
         if (typeof idx === 'number' && idx > stageIdx) {
           stageIdx = Math.min(steps.length - 1, idx);
+          if (st) st.textContent = steps[stageIdx][1];
         }
       };
       window._markBootReady = function() {
@@ -1744,18 +1771,18 @@
 
       function tick(now) {
         if (done) return;
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
+        const dt = Math.min(0.10, Math.max(0.001, (now - lastTickMs) / 1000));
         lastTickMs = now;
         if (bootReady) {
           const rem = 100 - displayPct;
-          const speed = Math.max(22, Math.min(38, rem * 2.6 + 10));
+          const speed = Math.max(95, rem * 5.2 + 25);
           displayPct = Math.min(100, displayPct + speed * dt);
         } else {
-          // Smooth continuous movement toward 94% without ever stalling or jumping
+          // Smooth continuous glide toward targetPct without snapping
           const ceiling = 94;
           const baseSpeed = displayPct < targetPct
-            ? Math.max(18, Math.min(34, (targetPct - displayPct) * 2.8))
-            : Math.max(5.5, (ceiling - displayPct) * 0.35);
+            ? Math.max(18, Math.min(50, (targetPct - displayPct) * 3.2))
+            : Math.max(5.0, (ceiling - displayPct) * 0.30);
           displayPct = Math.min(ceiling, displayPct + baseSpeed * dt);
         }
         const shownPct = Math.max(lastShownPct, Math.min(100, Math.round(displayPct)));
@@ -1771,10 +1798,12 @@
           const elapsedSec = (now - bootStartMs) / 1000;
           if (bootReady) {
             etaEl.textContent = shownPct >= 99 ? (bootLang === 'en' ? 'Ready!' : bootLang === 'ua' ? 'Готово!' : 'Готово!') : ('~1' + secUnit);
-          } else if (elapsedSec < 2.5 && displayPct < 12) {
-            etaEl.textContent = '~4' + secUnit;
+          } else if (elapsedSec < 1.2) {
+            etaEl.textContent = '~3' + secUnit;
           } else {
-            const estRem = Math.max(1, Math.min(25, Math.round(elapsedSec * (100 - displayPct) / Math.max(8, displayPct))));
+            const rateRem = elapsedSec * (100 - displayPct) / Math.max(6, displayPct);
+            const stageRem = Math.max(1.0, (98 - targetPct) * 0.045);
+            const estRem = Math.max(1, Math.min(25, Math.round(Math.max(rateRem, stageRem))));
             etaEl.textContent = '~' + estRem + secUnit;
           }
         }
@@ -1812,7 +1841,7 @@
       <div class="brand">
         <div class="brand-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.46.39</span>
+        <span class="ver-pill" id="appVersionBadge">v5.46.64</span>
       </div>
       <div class="wallet-row">
 <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;" title="Leaderboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></button>
@@ -2398,7 +2427,31 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
-        <strong>v5.46.39</strong> — Исправлена ошибка <code>getCenteredObject is not defined</code> в <code>ui.js</code>, убрано зависание прогресс-бара на 7% и улучшен расчёт оставшегося времени загрузки.<br>
+        <strong>v5.46.64</strong> — Переработана локация «Горы»: отодвинуты ближние холмы (d > 48м), добавлены резкие гранёные скальные грани без размазанного снега на нижних склонах и снежные шапки только на верхних пиках.<br>
+        <strong>v5.46.63</strong> — Возвращён прежний стиль экрана загрузки (стеклянная карточка, Млечный Путь, галактика и звёзды с лучами) с упаковкой в корень архива.<br>
+        <strong>v5.46.61</strong> — Упаковка файлов в корень архива, фикс ширины <code>.toast</code> (<code>width: max-content</code>) и защита <code>.compass-ribbon</code> от переполнения.<br>
+        <strong>v5.46.60</strong> — Исправлен скачок камеры 1x в небо при ручном наведении телескопа (инерция больше не перебрасывает <code>camAz/camAlt</code>) и перенос длинных уведомлений <code>.toast</code> в границы экрана.<br>
+        <strong>v5.46.59</strong> — Автофокус (EAF) и автонаводка (GoTo) теперь работают только на телескопах от Ньютон 130/650 (Tier 3+); на бинокле и 70–90мм трубах наводка и фокусировка вручную.<br>
+        <strong>v5.46.58</strong> — Исправлен uVisScale во всех 7 шейдерах туманностей и галактик (M42, M31, M51, M104, M57, M1, IC434), добавлено скотопическое обесцвечивание uColorMix на малых апертурах, уменьшен угловой размер M42 и сохранена яркость звёзд Трапеции.<br>
+        <strong>v5.46.57</strong> — Единая физика апертуры и выходного зрачка для всех 13 телескопов: проницание звёзд, яркость скоплений (M15/M37/Плеяды), туманностей/галактик и потемнение планет при малом зрачке.<br>
+        <strong>v5.46.56</strong> — Реальная физика светосилы апертуры (D) и выходного зрачка (D/M) для туманностей/галактик, уменьшен угловой размер Ориона (M42) в 32x, горы отодвинуты дальше и переведены на резкие грани скал.<br>
+        <strong>v5.46.55</strong> — Попиксельный рельеф нормалей (<code>normal_fragment_maps</code>) и повышенная детализация сетки гор (176×176) — убрана гладкость «пластилина», добавлены резкие грани скал и уступы.<br>
+        <strong>v5.46.54</strong> — Балкон в городе теперь 1-я стартовая локация (0 ✨), а Ночная поляна — 2-я загородная локация (500 ✨, Bortle 4, +12% ✨).<br>
+        <strong>v5.46.53</strong> — Новый экран загрузки (стеклянная карточка телеметрии обсерватории), убраны чёрные пятна в Горах (плавный склон и чистая порода) и убрана сетка/оранжевая стена в Городе.<br>
+        <strong>v5.46.52</strong> — Убрано мыло с гор (высокочастотный 5-октавный микрорельеф гранита/трещин и снега + тайлинг <code>96×96</code>) и переделана земля в Городе (убрана неоновая сетка и яркое оранжевое зарево, добавлен тёмный асфальт с фонарями).<br>
+        <strong>v5.46.51</strong> — Исправлена синтаксическая ошибка переноса строки в GLSL-шейдере гор (<code>sky_env.js</code>).<br>
+        <strong>v5.46.50</strong> — Апгрейд реализма Гор (попиксельный GLSL-шейдер гранита/снега по крутизне склона + второй дальний горный хребет) и Орбиты (5-слойный ромбовидный тепловой щит JWST, мятая золотая фольга MLI, 7-сегментное бериллиевое зеркало и звёздные датчики).<br>
+        <strong>v5.46.49</strong> — Убрано мигание неба и гор при повороте камеры (фиксирован скачущий <code>sunLight</code> и синхронизация <code>hemiLight/moonDirLight</code>), а все 6 локаций обновлены: органичные пушистые ели, скалы со смещённой геометрией, текстура пород и травы с <code>bumpMap</code>, горная дымка, городская засветка, детализированные антенны ALMA, живое полярное сияние и мятая золотая фольга MLI на орбите.<br>
+        <strong>v5.46.48</strong> — Убраны фризы после загрузки: постобработка 4K/2K-текстур Юпитера и Марса перенесена в <code>Web Worker</code> + <code>IndexedDB</code>, а планеты и спутники с CDN больше не дублируют лишнюю фоновую генерацию.<br>
+        <strong>v5.46.48</strong> — Ультра-быстрый запуск (1–3с): тяжёлая генерация Луны орбиты 2K вынесена в фоновый <code>Web Worker</code> (отдельное ядро CPU), а все сгенерированные карты планет, спутников и орбиты кэшируются в <code>IndexedDB</code> для мгновенного повторного входа.<br>
+        <strong>v5.46.48</strong> — Добавлены реальные текстуры NASA/USGS/Cassini/Galileo/Voyager/Viking для 17 спутников планет (Ио, Европа, Ганимед, Каллисто, Титан, Мимас, Энцелад, Тефия, Диона, Рея, Япет, Фобос, Деймос, Миранда, Титания, Оберон, Тритон) с процедурным фолбэком.<br>
+        <strong>v5.46.48</strong> — Исправлен оттенок планет (Марс, Меркурий, Нептун, Юпитер) при быстрой загрузке 2K/8K-текстур с CDN до фонового прогрева.<br>
+        <strong>v5.46.48</strong> — Предварительный прогрев всех текстур планет, спутников и орбиты перенесён обратно в экран загрузки (пошагово с паузой 18мс, чтобы полоска двигалась плавно без фризов), чтобы после входа сцена работала максимально плавно.<br>
+        <strong>v5.46.48</strong> — Убраны микрофризы при вращении камеры: фоновые текстуры теперь ждут полной остановки инерции (2.5с без касаний), убраны покадровые аллокации векторов/матриц в <code>animate3D</code>.<br>
+        <strong>v5.46.48</strong> — Убран 6-секундный хвост анимации после готовности и лаги после входа: фоновая генерация текстур планет и орбиты запускается только после закрытия заставки, с паузой во время свайпов и 512×256 для спутников планет.<br>
+        <strong>v5.46.48</strong> — Убраны резкие скачки прогресс-бара (2%→23%→49%→70%), загрузка теперь идёт плавно, а таймер оставшегося времени считает честно без залипания на ~1 сек.<br>
+        <strong>v5.46.48</strong> — Убрано 24-секундное зависание экрана загрузки на 7%: отложенная генерация текстур 21 спутника планет, прогрессивная подгрузка Земли/Луны на орбите (512→2048px) и параллельная загрузка скриптов.<br>
+        <strong>v5.46.48</strong> — Исправлена ошибка <code>getCenteredObject is not defined</code> в <code>ui.js</code>, убрано зависание прогресс-бара на 7% и улучшен расчёт оставшегося времени загрузки.<br>
         <strong>v5.46.38</strong> — На Орбите возвращена старая круглая наблюдательная платформа с антенной и маячками.<br>
         <strong>v5.46.37</strong> — Тепловой щит и солнечные панели на Орбите приподняты в поле зрения, а угол наклона камеры вниз расширен до -48°.<br>
         <strong>v5.46.36</strong> — Плутон и Чёрная дыра защищены от фоновой перезаписи текстур и скейлинга яркости DSO.<br>
@@ -2613,15 +2666,15 @@
 
   <div class="toast" id="toast"></div>
 
-  <link rel="preload" as="script" href="data_astro.js?v=5.46.39" />
-  <link rel="preload" as="script" href="sky_env.js?v=5.46.39" />
-  <link rel="preload" as="script" href="textures_rig.js?v=5.46.39" />
-  <link rel="preload" as="script" href="celestial.js?v=5.46.39" />
-  <link rel="preload" as="script" href="ui.js?v=5.46.39" />
-  <link rel="preload" as="script" href="engine.js?v=5.46.39" />
+  <link rel="preload" as="script" href="data_astro.js?v=5.46.64" />
+  <link rel="preload" as="script" href="sky_env.js?v=5.46.64" />
+  <link rel="preload" as="script" href="textures_rig.js?v=5.46.64" />
+  <link rel="preload" as="script" href="celestial.js?v=5.46.64" />
+  <link rel="preload" as="script" href="ui.js?v=5.46.64" />
+  <link rel="preload" as="script" href="engine.js?v=5.46.64" />
   <script>
     (function(){
-      var ver = '5.46.39';
+      var ver = '5.46.64';
       var queue = [
         ['data_astro.js', 22, 0],
         ['sky_env.js', 38, 1],
@@ -2630,24 +2683,19 @@
         ['ui.js', 88, 3],
         ['engine.js', 95, 4]
       ];
-      function loadNext(idx) {
-        if (idx >= queue.length) return;
-        var item = queue[idx];
+      queue.forEach(function(item) {
         var sc = document.createElement('script');
         sc.src = item[0] + '?v=' + ver;
         sc.async = false;
         sc.onload = function() {
           if (window._setBootProgress) window._setBootProgress(item[1], item[2]);
-          setTimeout(function() { loadNext(idx + 1); }, 16);
         };
         sc.onerror = function() {
           var b = document.getElementById('bootDiagBox');
           if (b) { b.style.display = 'block'; b.textContent += ' 404:' + item[0]; }
-          loadNext(idx + 1);
         };
         document.body.appendChild(sc);
-      }
-      loadNext(0);
+      });
     })();
   </script>
 </body>

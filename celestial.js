@@ -254,10 +254,11 @@
         }
       } else       if (obj.isNebula || obj.isGalaxy) {
         grp.lookAt(0, 0, 0);
-        const sSize = obj.isGalaxy ? obj.radius * 5.6 : obj.radius * 4.8;
+        const sSize = obj.id === 'orion' ? obj.radius * 2.15 : (obj.isGalaxy ? obj.radius * 4.4 : obj.radius * 3.0);
         if (obj.isGalaxy) {
           if (obj.id === 'whirlpool') {
             const m51Mat = new THREE.ShaderMaterial({
+              uniforms: { uVisScale: { value: 1.0 }, uColorMix: { value: 1.0 } },
               transparent: true,
               depthWrite: false,
               blending: THREE.AdditiveBlending,
@@ -273,6 +274,8 @@
               fragmentShader: `
                 precision highp float;
                 uniform float uTime;
+                uniform float uVisScale;
+                uniform float uColorMix;
                 varying vec2 vUv;
                 float hash21(vec2 p) {
                   p = fract(p * vec2(123.34, 456.21));
@@ -342,6 +345,9 @@
                   float vig = pow(1.0 - smoothstep(0.44, 0.96, length(p)), 1.8);
                   col *= vig;
                   float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
+                  float lumaV = dot(col, vec3(0.25, 0.55, 0.20));
+                  vec3 scotV = vec3(lumaV * 0.78, lumaV * 0.94, lumaV * 0.96);
+                  col = mix(scotV, col, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
                   float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
                   gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
                 }
@@ -350,6 +356,7 @@
             grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m51Mat));
           } else if (obj.id === 'sombrero') {
             const m104Mat = new THREE.ShaderMaterial({
+              uniforms: { uVisScale: { value: 1.0 }, uColorMix: { value: 1.0 } },
               transparent: true,
               depthWrite: false,
               blending: THREE.AdditiveBlending,
@@ -365,6 +372,7 @@
               fragmentShader: `
                 precision highp float;
                 uniform float uVisScale;
+                uniform float uColorMix;
                 varying vec2 vUv;
                 float hash21(vec2 p) {
                   p = fract(p * vec2(123.34, 456.21));
@@ -413,6 +421,9 @@
 
                   float vig = pow(1.0 - smoothstep(0.45, 0.96, length(p)), 1.8);
                   col *= vig;
+                  float lumaV = dot(col, vec3(0.25, 0.55, 0.20));
+                  vec3 scotV = vec3(lumaV * 0.80, lumaV * 0.94, lumaV * 0.96);
+                  col = mix(scotV, col, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
                   float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
                   float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
                   gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
@@ -423,6 +434,7 @@
           } else {
             // 16K-grade M31 Andromeda matching real astrophotography: compact creamy-gold core, warm amber-brown dust lanes, silky lavender-blue outer arms
           const m31Mat = new THREE.ShaderMaterial({
+            uniforms: { uVisScale: { value: 1.0 }, uColorMix: { value: 1.0 } },
             transparent: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
@@ -437,6 +449,8 @@
             `,
             fragmentShader: `
               precision highp float;
+              uniform float uVisScale;
+              uniform float uColorMix;
               varying vec2 vUv;
 
               float hash21(vec2 p) {
@@ -532,6 +546,9 @@
 
                 float vig = pow(1.0 - smoothstep(0.42, 0.95, length(p)), 1.8);
                 galLight *= vig;
+                float lumaV = dot(galLight, vec3(0.25, 0.55, 0.20));
+                vec3 scotV = vec3(lumaV * 0.80, lumaV * 0.94, lumaV * 0.96);
+                galLight = mix(scotV, galLight, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
                 float alpha = clamp(max(galLight.r, max(galLight.g, galLight.b)), 0.0, 1.0) * vig;
                 float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
                 gl_FragColor = vec4(max(vec3(0.0), galLight * alpha + dither * vig), 1.0);
@@ -543,6 +560,7 @@
         } else {
           if (obj.id === 'ring_neb') {
             const m57Mat = new THREE.ShaderMaterial({
+              uniforms: { uVisScale: { value: 1.0 }, uColorMix: { value: 1.0 } },
               transparent: true,
               depthWrite: false,
               blending: THREE.AdditiveBlending,
@@ -557,6 +575,8 @@
               `,
               fragmentShader: `
                 precision highp float;
+                uniform float uVisScale;
+                uniform float uColorMix;
                 varying vec2 vUv;
                 float hash21(vec2 p) {
                   p = fract(p * vec2(127.1, 311.7));
@@ -605,6 +625,9 @@
 
                   float vig = pow(1.0 - smoothstep(0.48, 0.96, length(p)), 1.8);
                   col *= vig;
+                  float lumaV = dot(col, vec3(0.25, 0.55, 0.20));
+                  vec3 scotV = vec3(lumaV * 0.72, lumaV * 0.96, lumaV * 0.90);
+                  col = mix(scotV, col, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
                   float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
                   float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
                   gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
@@ -614,7 +637,7 @@
             grp.add(new THREE.Mesh(new THREE.PlaneGeometry(sSize, sSize), m57Mat));
           } else if (obj.id === 'crab') {
             const m1Mat = new THREE.ShaderMaterial({
-              uniforms: { uTime: { value: 0.0 } },
+              uniforms: { uTime: { value: 0.0 }, uVisScale: { value: 1.0 }, uColorMix: { value: 1.0 } },
               transparent: true,
               depthWrite: false,
               blending: THREE.AdditiveBlending,
@@ -630,6 +653,8 @@
               fragmentShader: `
                 precision highp float;
                 uniform float uTime;
+                uniform float uVisScale;
+                uniform float uColorMix;
                 varying vec2 vUv;
                 float hash21(vec2 p) {
                   p = fract(p * vec2(127.1, 311.7));
@@ -692,6 +717,9 @@
                   float vBase = max(0.0, 1.0 - smoothstep(0.44, 0.96, length(p)));
                   float vig = vBase * vBase;
                   col *= vig;
+                  float lumaV = dot(col, vec3(0.25, 0.55, 0.20));
+                  vec3 scotV = vec3(lumaV * 0.75, lumaV * 0.95, lumaV * 0.90);
+                  col = mix(scotV, col, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
                   float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
                   float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
                   gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
@@ -705,7 +733,7 @@
             grp.add(m1Mesh);
           } else if (obj.id === 'horsehead') {
             const ic434Mat = new THREE.ShaderMaterial({
-              uniforms: { uVisScale: { value: 1.0 } },
+              uniforms: { uVisScale: { value: 1.0 }, uColorMix: { value: 1.0 } },
               transparent: true,
               depthWrite: false,
               blending: THREE.AdditiveBlending,
@@ -720,6 +748,8 @@
               `,
               fragmentShader: `
                 precision highp float;
+                uniform float uVisScale;
+                uniform float uColorMix;
                 varying vec2 vUv;
                 float hash21(vec2 p) {
                   p = fract(p * vec2(127.1, 311.7));
@@ -883,7 +913,10 @@
                   col *= vig;
                   float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
                   float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
-                  gl_FragColor = vec4(max(vec3(0.0), (col * uVisScale) * alpha + dither * vig), 1.0);
+                  float lumaV = dot(col, vec3(0.25, 0.55, 0.20));
+                  vec3 scotV = vec3(lumaV * 0.72, lumaV * 0.94, lumaV * 0.92);
+                  col = mix(scotV, col, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
+                  gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
                 }
               `
             });
@@ -891,6 +924,7 @@
           } else {
             // 16K-grade procedural GPU shader for Orion Nebula (M42 + M43 + Fish Mouth + Trapezium + H-alpha/O-III wings)
           const m42Mat = new THREE.ShaderMaterial({
+            uniforms: { uVisScale: { value: 1.0 }, uColorMix: { value: 1.0 } },
             transparent: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
@@ -905,6 +939,8 @@
             `,
             fragmentShader: `
               precision highp float;
+              uniform float uVisScale;
+              uniform float uColorMix;
               varying vec2 vUv;
 
               float hash21(vec2 p) {
@@ -1011,18 +1047,26 @@
                 vec3 m43Col = mix(vec3(0.86, 0.34, 0.56), vec3(1.0, 0.88, 0.94), exp(-length(m43q) * 14.0));
                 col += m43Col * m43Env * 0.92;
 
-                // Trapezium stars + M43 central star + bright blue bottom-right star (theta2/LP Ori)
-                float trap =
-                  starDot(p, center + vec2(-0.014, 0.012), 0.007) +
-                  starDot(p, center + vec2(0.016, 0.007), 0.008) +
-                  starDot(p, center + vec2(-0.005, -0.015), 0.007) +
-                  starDot(p, center + vec2(0.013, -0.016), 0.006);
-                col += vec3(0.92, 0.97, 1.0) * trap * 0.85;
-                col += vec3(1.0, 0.92, 0.96) * starDot(p, vec2(-0.26, 0.42), 0.010) * 0.85;
-                col += vec3(0.68, 0.86, 1.0) * starDot(p, vec2(0.24, -0.36), 0.013) * 1.15;
-
-                float vig = pow(1.0 - smoothstep(0.38, 0.95, length(p)), 1.8);
+                float vig = pow(1.0 - smoothstep(0.35, 0.92, length(p)), 1.8);
                 col *= vig;
+                float wingMask = mix(exp(-r * 2.4), 1.0, clamp((uVisScale - 0.20) / 0.75, 0.0, 1.0));
+                col *= wingMask;
+                float lumaV = dot(col, vec3(0.22, 0.58, 0.20));
+                vec3 scotV = vec3(lumaV * 0.68, lumaV * 0.98, lumaV * 0.88);
+                col = mix(scotV, col, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
+
+                // Trapezium stars + M43 central star + bright blue bottom-right stars stay crisp
+                float trap =
+                  starDot(p, center + vec2(-0.016, 0.014), 0.009) +
+                  starDot(p, center + vec2(0.018, 0.008), 0.010) +
+                  starDot(p, center + vec2(-0.006, -0.017), 0.009) +
+                  starDot(p, center + vec2(0.015, -0.018), 0.008);
+                vec3 starsCol = vec3(0.92, 0.97, 1.0) * trap * 1.15;
+                starsCol += vec3(1.0, 0.94, 0.98) * starDot(p, vec2(-0.26, 0.42), 0.011) * 0.90;
+                starsCol += vec3(0.72, 0.88, 1.0) * starDot(p, vec2(0.24, -0.36), 0.014) * 1.20;
+                starsCol += vec3(0.82, 0.92, 1.0) * starDot(p, vec2(0.32, -0.44), 0.010) * 0.85;
+                col += starsCol * vig;
+
                 float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
                 float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
                 gl_FragColor = vec4(max(vec3(0.0), col * alpha + dither * vig), 1.0);
@@ -1049,7 +1093,9 @@
         }
         pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
         pGeo.setAttribute('color', new THREE.Float32BufferAttribute(pCol, 3));
-        grp.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ map: makeRoundStarTexture(), size: 2.1, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+        const dsoStarsPts = new THREE.Points(pGeo, new THREE.PointsMaterial({ map: makeRoundStarTexture(), size: 2.1, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        dsoStarsPts.userData.isDsoStars = true;
+        grp.add(dsoStarsPts);
         // Fine deep-sky dust & H-II knot shimmer layer
         const dGeo = new THREE.BufferGeometry();
         const dPos = [], dCol = [];
@@ -1058,7 +1104,7 @@
           const r = Math.pow(Math.random(), 0.72) * obj.radius * (obj.isGalaxy ? 2.5 : 1.9);
           const a = Math.random() * Math.PI * 2;
           dPos.push(Math.cos(a) * r, Math.sin(a) * r, (Math.random() - 0.5) * 0.25);
-          if (obj.isNebula) { dCol.push(0.95, 0.42, 0.72); }
+          if (obj.isNebula) { dCol.push(0.62, 0.84, 0.92); }
           else { dCol.push(0.58, 0.78, 1.0); }
         }
         dGeo.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3));
@@ -1224,7 +1270,8 @@
           : ['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? makeHiResDwarfMap(obj.id, maxTex)
           : makePlanetMaps(obj.id)
         );
-        const deferTex = !obj.isBlackHole && obj.id !== 'moon' && obj.id !== 'pluto';
+        const hasCdnTex = Boolean(obj.id === 'mercury' || obj.id === 'mars' || obj.id === 'jupiter' || obj.id === 'saturn' || obj.id === 'neptune');
+        const deferTex = !obj.isBlackHole && obj.id !== 'moon' && obj.id !== 'pluto' && !hasCdnTex;
         const maps = (obj.isBlackHole || deferTex) ? null : buildMapsForObj();
         const isRockyDetail = ['mars', 'mercury', 'pluto', 'ceres', 'haumea', 'makemake', 'eris'].includes(obj.id);
         const planetSunDirUniform = { value: computeSunDirForObj(obj) };
@@ -1312,6 +1359,34 @@
           const texTask = {
             id: obj.id,
             done: false,
+            tryCache: async function() {
+              if (this.done || sphereMat._hasRealHiResTex) return true;
+              const cache = window._asTexCache;
+              if (!cache) return false;
+              const mBmp = await cache.getBitmap('planet_' + obj.id + '_v1');
+              if (!mBmp || this.done || sphereMat._hasRealHiResTex) return false;
+              const bBmp = (obj.id === 'moon' || obj.id === 'saturn') ? null : await cache.getBitmap('planet_' + obj.id + '_bump_v1');
+              this.done = true;
+              const texM = new THREE.Texture(mBmp);
+              texM.wrapS = THREE.RepeatWrapping;
+              texM.anisotropy = 8;
+              texM.minFilter = THREE.LinearMipmapLinearFilter;
+              texM.magFilter = THREE.LinearFilter;
+              texM.needsUpdate = true;
+              sphereMat.map = texM;
+              if (bBmp) {
+                const texB = new THREE.Texture(bBmp);
+                texB.wrapS = THREE.RepeatWrapping;
+                texB.needsUpdate = true;
+                sphereMat.bumpMap = texB;
+              }
+              sphereMat.color.setHex(obj.id === 'saturn' ? 0xeed29a : 0xffffff);
+              if (['pluto', 'uranus', 'ceres', 'haumea', 'makemake', 'eris'].includes(obj.id)) {
+                sphereMat.emissiveMap = texM;
+              }
+              sphereMat.needsUpdate = true;
+              return true;
+            },
             apply: function() {
               if (this.done) return;
               this.done = true;
@@ -1326,6 +1401,13 @@
                 sphereMat.emissiveMap = m.map;
               }
               sphereMat.needsUpdate = true;
+              const cache = window._asTexCache;
+              if (cache && m.map && m.map.image) {
+                cache.saveCanvas('planet_' + obj.id + '_v1', m.map.image, 'image/webp', 0.90);
+                if (m.bumpMap && m.bumpMap.image && obj.id !== 'moon' && obj.id !== 'saturn') {
+                  cache.saveCanvas('planet_' + obj.id + '_bump_v1', m.bumpMap.image, 'image/webp', 0.85);
+                }
+              }
             }
           };
           window._deferredPlanetTexQueue.push(texTask);
@@ -1471,137 +1553,45 @@
                 pg.putImageData(pImg, 0, 0);
                 finalTex = new THREE.CanvasTexture(pc);
               } catch (_) { finalTex = tex; }
-            } else if (obj.id === 'jupiter' && tex.image) {
-              try {
-                const maxCap = Math.min(maxTex || 2048, is8k ? 4096 : 2048);
-                const jw = Math.min(maxCap, Math.max(1024, tex.image.width || 2048));
-                const jh = Math.max(512, Math.floor(jw * 0.5));
-                const jc = document.createElement('canvas'); jc.width = jw; jc.height = jh;
-                const jg = jc.getContext('2d');
-                jg.drawImage(tex.image, 0, 0, jw, jh);
-                const jImg = jg.getImageData(0, 0, jw, jh);
-                const jd = jImg.data;
-                const src = new Uint8ClampedArray(jd);
-                const rowStride = jw * 4;
-                for (let y = 0; y < jh; y++) {
-                  const latNorm = Math.abs(y / jh - 0.5) * 2.0;
-                  const polarT = Math.max(0, Math.min(1, (latNorm - 0.44) / 0.46));
-                  const polarW = polarT * polarT * (3 - 2 * polarT);
-                  const ym = y > 0 ? y - 1 : 0;
-                  const yp = y < jh - 1 ? y + 1 : jh - 1;
-                  for (let x = 0; x < jw; x++) {
-                    const idx = y * rowStride + x * 4;
-                    const xm = x > 0 ? x - 1 : jw - 1;
-                    const xp = x < jw - 1 ? x + 1 : 0;
-                    const iL = y * rowStride + xm * 4;
-                    const iR = y * rowStride + xp * 4;
-                    const iU = ym * rowStride + x * 4;
-                    const iD = yp * rowStride + x * 4;
-
-                    let r = src[idx], g = src[idx + 1], b = src[idx + 2];
-                    // Micro-sharpening for crisp festoons, eddies, and Great Red Spot
-                    const blurR = (src[iL] + src[iR] + src[iU] + src[iD]) * 0.25;
-                    const blurG = (src[iL + 1] + src[iR + 1] + src[iU + 1] + src[iD + 1]) * 0.25;
-                    const blurB = (src[iL + 2] + src[iR + 2] + src[iU + 2] + src[iD + 2]) * 0.25;
-                    r += (r - blurR) * 0.55;
-                    g += (g - blurG) * 0.55;
-                    b += (b - blurB) * 0.55;
-
-                    // S-curve contrast around midtones
-                    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
-                    const sLum = lum + (lum - 0.52) * 0.28 * (1.0 - Math.abs(lum - 0.5) * 1.4);
-                    const scale = lum > 0.01 ? (sLum / lum) : 1.0;
-                    r *= scale; g *= scale; b *= scale;
-
-                    // Chromatic separation: warm caramel/terracotta belts vs unified cool-taupe polar hoods
-                    const warmth = Math.max(0, (r - b) / 255.0);
-                    if (warmth > 0.06) {
-                      const satBoost = Math.min(0.42, (warmth - 0.06) * 1.35) * (1.0 - polarW * 0.88);
-                      r *= (1.0 + satBoost * 0.34);
-                      g *= (1.0 + satBoost * 0.06);
-                      b *= (1.0 - satBoost * 0.36);
+            } else if ((obj.id === 'jupiter' || obj.id === 'mars') && tex.image && window._asTexWorker && window._asTexWorker.canWorker) {
+              finalTex = tex;
+              if (obj.id === 'jupiter') finalTex.colorSpace = THREE.SRGBColorSpace;
+              const maxCap = Math.min(maxTex || 2048, is8k ? 4096 : 2048);
+              const pw = Math.min(maxCap, Math.max(1024, tex.image.width || 2048));
+              const ph = Math.max(512, Math.floor(pw * 0.5));
+              const cacheKey = 'hi_' + obj.id + '_' + (is8k ? '4k' : '2k') + '_v1';
+              (async () => {
+                try {
+                  const cache = window._asTexCache;
+                  let outBmp = cache ? await cache.getBitmap(cacheKey) : null;
+                  if (!outBmp && typeof createImageBitmap === 'function') {
+                    const srcBmp = await createImageBitmap(tex.image);
+                    const res = await window._asTexWorker.run(obj.id === 'jupiter' ? 'process_jupiter' : 'process_mars', { bmp: srcBmp, w: pw, h: ph }, [srcBmp]);
+                    if (res && res.ok) {
+                      outBmp = res.mapBmp;
+                      if (cache && res.mapBlob) cache.saveBlob(cacheKey, res.mapBlob);
                     }
-                    if (polarW > 0.001) {
-                      const pLum = 0.299 * r + 0.587 * g + 0.114 * b;
-                      const pMix = polarW * 0.62;
-                      r = r * (1.0 - pMix) + (pLum * 0.94) * pMix;
-                      g = g * (1.0 - pMix) + (pLum * 0.94) * pMix;
-                      b = b * (1.0 - pMix) + (pLum * 1.00) * pMix;
-                    }
-                    jd[idx] = Math.max(0, Math.min(255, r)) | 0;
-                    jd[idx + 1] = Math.max(0, Math.min(255, g)) | 0;
-                    jd[idx + 2] = Math.max(0, Math.min(255, b)) | 0;
-                    jd[idx + 3] = 255;
                   }
-                }
-                jg.putImageData(jImg, 0, 0);
-                finalTex = new THREE.CanvasTexture(jc);
-                finalTex.colorSpace = THREE.SRGBColorSpace;
-              } catch (_) {
-                finalTex = tex;
-                finalTex.colorSpace = THREE.SRGBColorSpace;
-              }
-            } else if (obj.id === 'mars' && tex.image) {
-              try {
-                const maxCap = Math.min(maxTex || 2048, is8k ? 4096 : 2048);
-                const mw = Math.min(maxCap, Math.max(1024, tex.image.width || 2048));
-                const mh = Math.max(512, Math.floor(mw * 0.5));
-                const mc = document.createElement('canvas'); mc.width = mw; mc.height = mh;
-                const mg = mc.getContext('2d');
-                mg.drawImage(tex.image, 0, 0, mw, mh);
-                const mImg = mg.getImageData(0, 0, mw, mh);
-                const md = mImg.data;
-                // Soften dark albedo extremes & keep natural dusty terracotta Mars palette
-                for (let i = 0; i < md.length; i += 4) {
-                  let r = md[i], g = md[i + 1], b = md[i + 2];
-                  r = r * 0.88 + 20;
-                  g = g * 0.88 + 14;
-                  b = b * 0.88 + 10;
-                  md[i] = Math.min(255, r) | 0;
-                  md[i + 1] = Math.min(255, g) | 0;
-                  md[i + 2] = Math.min(255, b) | 0;
-                }
-                for (let x = 0; x < mw; x++) {
-                  const lon = (x / mw) * Math.PI * 2.0;
-                  const nEdge = 0.095 + 0.016 * Math.sin(lon * 3.0 + 0.4) + 0.010 * Math.cos(lon * 7.0 - 1.1) + 0.006 * Math.sin(lon * 13.0);
-                  const sEdge = 0.072 + 0.012 * Math.cos(lon * 2.0 + 1.2) + 0.008 * Math.sin(lon * 5.0 + 0.6) + 0.004 * Math.cos(lon * 11.0);
-                  const nRows = Math.floor(mh * (nEdge + 0.045));
-                  const sStart = Math.floor(mh * (1.0 - sEdge - 0.038));
-                  for (let y = 0; y < nRows; y++) {
-                    const ny = y / mh;
-                    const t = 1.0 - Math.max(0, Math.min(1, (ny - (nEdge - 0.022)) / 0.052));
-                    if (t <= 0.001) continue;
-                    const idx = (y * mw + x) * 4;
-                    const lum = (0.299 * md[idx] + 0.587 * md[idx + 1] + 0.114 * md[idx + 2]) / 255.0;
-                    const spiral = Math.sin(lon * 4.0 + ny * 90.0) * 0.5 + 0.5;
-                    const trough = Math.max(0.32, Math.min(1.0, lum * 1.12 + 0.30 - (1.0 - spiral) * 0.16 * (1.0 - t * 0.45)));
-                    const ice = t * t * (3 - 2 * t) * trough * 0.88;
-                    md[idx] = (md[idx] * (1 - ice) + 236 * ice) | 0;
-                    md[idx + 1] = (md[idx + 1] * (1 - ice) + 232 * ice) | 0;
-                    md[idx + 2] = (md[idx + 2] * (1 - ice) + 228 * ice) | 0;
+                  if (outBmp) {
+                    const hiTex = new THREE.Texture(outBmp);
+                    if (obj.id === 'jupiter') hiTex.colorSpace = THREE.SRGBColorSpace;
+                    hiTex.anisotropy = 8;
+                    hiTex.minFilter = THREE.LinearMipmapLinearFilter;
+                    hiTex.magFilter = THREE.LinearFilter;
+                    hiTex.needsUpdate = true;
+                    sphereMat.map = hiTex;
+                    sphereMat.bumpMap = hiTex;
+                    sphereMat.needsUpdate = true;
                   }
-                  for (let y = sStart; y < mh; y++) {
-                    const sy = (mh - 1 - y) / mh;
-                    const t = 1.0 - Math.max(0, Math.min(1, (sy - (sEdge - 0.018)) / 0.045));
-                    if (t <= 0.001) continue;
-                    const idx = (y * mw + x) * 4;
-                    const lum = (0.299 * md[idx] + 0.587 * md[idx + 1] + 0.114 * md[idx + 2]) / 255.0;
-                    const trough = Math.max(0.35, Math.min(1.0, lum * 1.10 + 0.30));
-                    const ice = t * t * (3 - 2 * t) * trough * 0.86;
-                    md[idx] = (md[idx] * (1 - ice) + 234 * ice) | 0;
-                    md[idx + 1] = (md[idx + 1] * (1 - ice) + 230 * ice) | 0;
-                    md[idx + 2] = (md[idx + 2] * (1 - ice) + 226 * ice) | 0;
-                  }
-                }
-                mg.putImageData(mImg, 0, 0);
-                finalTex = new THREE.CanvasTexture(mc);
-              } catch (_) { finalTex = tex; }
+                } catch (_) {}
+              })();
             }
             finalTex.anisotropy = 8;
             finalTex.minFilter = THREE.LinearMipmapLinearFilter;
             finalTex.magFilter = THREE.LinearFilter;
             sphereMat._hasRealHiResTex = true;
             sphereMat.map = finalTex;
+            sphereMat.color.setHex(obj.id === 'saturn' ? 0xeed29a : 0xffffff);
             if (obj.id === 'moon' || obj.id === 'pluto' || obj.id === 'mars' || obj.id === 'jupiter') {
               sphereMat.bumpMap = finalTex;
               sphereMat.bumpScale = obj.id === 'pluto' ? 0.009 : (obj.id === 'jupiter' ? 0.004 : (obj.id === 'mars' ? (is8k ? 0.024 : 0.016) : (is8k ? 0.022 : 0.012)));
@@ -1735,7 +1725,7 @@
       function makeMoonTexture(name) {
         window._moonTexCache = window._moonTexCache || {};
         if (window._moonTexCache[name]) return window._moonTexCache[name];
-        const W = 1024, H = 512;
+        const W = 512, H = 256;
         const c = document.createElement('canvas'); c.width = W; c.height = H;
         const g = c.getContext('2d');
         const bc = document.createElement('canvas'); bc.width = W; bc.height = H;
@@ -2105,14 +2095,35 @@
         ]
       };
       if (PLANET_MOONS[obj.id]) {
+        const REAL_MOON_TEX_URLS = {
+          Io: 'https://cdn.jsdelivr.net/gh/Sanghel/solar-system-3d@develop/public/textures/satellites/io.jpg',
+          Europa: 'https://cdn.jsdelivr.net/gh/Sanghel/solar-system-3d@develop/public/textures/satellites/europa.jpg',
+          Ganymede: 'https://cdn.jsdelivr.net/gh/Sanghel/solar-system-3d@develop/public/textures/satellites/ganymede.jpg',
+          Callisto: 'https://cdn.jsdelivr.net/gh/Sanghel/solar-system-3d@develop/public/textures/satellites/callisto.jpg',
+          Titan: 'https://cdn.jsdelivr.net/gh/Sanghel/solar-system-3d@develop/public/textures/satellites/titan.jpg',
+          Triton: 'https://cdn.jsdelivr.net/gh/Sanghel/solar-system-3d@develop/public/textures/satellites/triton.jpg',
+          Mimas: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/mimas.jpg',
+          Enceladus: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/enceladus.jpg',
+          Tethys: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/tethys.jpg',
+          Dione: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/dione.jpg',
+          Rhea: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/rhea.jpg',
+          Iapetus: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/iapetus.jpg',
+          Phobos: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/phobos.jpg',
+          Deimos: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/deimos.jpg',
+          Miranda: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/miranda.jpg',
+          Titania: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/titania.jpg',
+          Oberon: 'https://cdn.jsdelivr.net/gh/hyqzz/Solar-Wanderer@main/public/textures/oberon.jpg'
+        };
+        const moonTexLoader = new THREE.TextureLoader();
+        moonTexLoader.setCrossOrigin('anonymous');
         grp.userData.planetRadius = obj.radius;
         grp.userData.moons = PLANET_MOONS[obj.id].map(gm => {
-          const mTex = makeMoonTexture(gm.name);
           const isTitan = gm.name === 'Titan';
+          const cachedMoonTex = window._moonTexCache && window._moonTexCache[gm.name];
           const moonMat = new THREE.MeshStandardMaterial({
-            color: isTitan ? 0xffd596 : 0xffffff,
-            map: mTex.map,
-            bumpMap: mTex.bumpMap,
+            color: isTitan ? 0xffd596 : (cachedMoonTex ? 0xffffff : 0xcbd5e1),
+            map: cachedMoonTex ? cachedMoonTex.map : null,
+            bumpMap: cachedMoonTex ? cachedMoonTex.bumpMap : null,
             bumpScale: isTitan ? 0.002 : 0.055,
             emissive: 0x000000,
             emissiveIntensity: 0.0,
@@ -2128,6 +2139,86 @@
               isRocky: !isTitan,
               isMoonRim: !isTitan,
               isUltraRes: !isTitan
+            });
+          }
+          if (!cachedMoonTex && !REAL_MOON_TEX_URLS[gm.name]) {
+            if (!window._deferredPlanetTexQueue) window._deferredPlanetTexQueue = [];
+            if (!window._deferredMoonTexByParent) window._deferredMoonTexByParent = {};
+            if (!window._deferredMoonTexByParent[obj.id]) window._deferredMoonTexByParent[obj.id] = [];
+            const moonTask = {
+              id: obj.id + '_' + gm.name,
+              done: false,
+              tryCache: async function() {
+                if (this.done || moonMat._hasRealMoonTex) return true;
+                const cache = window._asTexCache;
+                if (!cache) return false;
+                const mBmp = await cache.getBitmap('moon_' + gm.name + '_v1');
+                if (!mBmp || this.done || moonMat._hasRealMoonTex) return false;
+                const bBmp = await cache.getBitmap('moon_' + gm.name + '_bump_v1');
+                this.done = true;
+                const texM = new THREE.Texture(mBmp);
+                texM.anisotropy = 8;
+                texM.wrapS = THREE.RepeatWrapping;
+                texM.wrapT = THREE.ClampToEdgeWrapping;
+                texM.needsUpdate = true;
+                moonMat.map = texM;
+                if (bBmp) {
+                  const texB = new THREE.Texture(bBmp);
+                  texB.anisotropy = 4;
+                  texB.wrapS = THREE.RepeatWrapping;
+                  texB.wrapT = THREE.ClampToEdgeWrapping;
+                  texB.needsUpdate = true;
+                  moonMat.bumpMap = texB;
+                }
+                moonMat.color.setHex(isTitan ? 0xffd596 : 0xffffff);
+                moonMat.needsUpdate = true;
+                return true;
+              },
+              apply: function() {
+                if (this.done) return;
+                this.done = true;
+                if (moonMat._hasRealMoonTex) return;
+                const mTex = makeMoonTexture(gm.name);
+                if (!mTex || moonMat._hasRealMoonTex) return;
+                moonMat.map = mTex.map;
+                moonMat.bumpMap = mTex.bumpMap;
+                moonMat.color.setHex(isTitan ? 0xffd596 : 0xffffff);
+                moonMat.needsUpdate = true;
+                const cache = window._asTexCache;
+                if (cache && mTex.map && mTex.map.image) {
+                  cache.saveCanvas('moon_' + gm.name + '_v1', mTex.map.image, 'image/webp', 0.90);
+                  if (mTex.bumpMap && mTex.bumpMap.image) {
+                    cache.saveCanvas('moon_' + gm.name + '_bump_v1', mTex.bumpMap.image, 'image/webp', 0.85);
+                  }
+                }
+              }
+            };
+            window._deferredPlanetTexQueue.push(moonTask);
+            window._deferredMoonTexByParent[obj.id].push(moonTask);
+          }
+          if (REAL_MOON_TEX_URLS[gm.name]) {
+            moonTexLoader.load(REAL_MOON_TEX_URLS[gm.name], realMoonTex => {
+              realMoonTex.anisotropy = 8;
+              realMoonTex.wrapS = THREE.RepeatWrapping;
+              realMoonTex.wrapT = THREE.ClampToEdgeWrapping;
+              realMoonTex.minFilter = THREE.LinearMipmapLinearFilter;
+              realMoonTex.magFilter = THREE.LinearFilter;
+              moonMat._hasRealMoonTex = true;
+              moonMat.map = realMoonTex;
+              moonMat.bumpMap = realMoonTex;
+              moonMat.bumpScale = isTitan ? 0.002 : 0.028;
+              moonMat.color.setHex(isTitan ? 0xffd596 : 0xffffff);
+              moonMat.needsUpdate = true;
+            }, undefined, () => {
+              if (!moonMat._hasRealMoonTex) {
+                const mTex = makeMoonTexture(gm.name);
+                if (mTex) {
+                  moonMat.map = mTex.map;
+                  moonMat.bumpMap = mTex.bumpMap;
+                  moonMat.color.setHex(isTitan ? 0xffd596 : 0xffffff);
+                  moonMat.needsUpdate = true;
+                }
+              }
             });
           }
           const mGeo = new THREE.SphereGeometry(gm.size, 64, 48);
@@ -2554,6 +2645,7 @@
       window._camVelAz = window._camVelAz * 0.45 + dAz * 0.55;
       window._camVelAlt = window._camVelAlt * 0.45 + dAlt * 0.55;
       window._lastDragMoveMs = performance.now();
+      window._lastUserInputMs = window._lastDragMoveMs;
       if (nakedEyeMode) {
         camAz += dAz;
         camAlt = Math.max((typeof getLocation === 'function' && getLocation().id === 'orbit') ? -48 : -18, Math.min(88, camAlt + dAlt));
@@ -2571,6 +2663,7 @@
       dragging = false;
       activePointerId = null;
       window._userDragging = false;
+      window._lastUserInputMs = performance.now();
       if (performance.now() - (window._lastDragMoveMs || 0) > 70) {
         window._camVelAz = 0; window._camVelAlt = 0;
       }
@@ -2633,19 +2726,55 @@
 
 
     window.ensurePlanetTextures = function(objId) {
-      if (!objId || !window._deferredPlanetTexMap) return;
-      const t = window._deferredPlanetTexMap[objId];
-      if (t && !t.done) t.apply();
-    };
-    window.startDeferredPlanetTextures = function() {
-      const q = window._deferredPlanetTexQueue;
-      if (!q || !q.length) return;
-      function nextOne() {
-        while (q.length && q[0].done) q.shift();
-        if (!q.length) return;
-        const item = q.shift();
-        try { item.apply(); } catch (_) {}
-        if (q.length) setTimeout(nextOne, 850);
+      if (!objId) return;
+      if (window._deferredPlanetTexMap) {
+        const t = window._deferredPlanetTexMap[objId];
+        if (t && !t.done) t.apply();
       }
-      setTimeout(nextOne, 650);
+      if (window._deferredMoonTexByParent && window._deferredMoonTexByParent[objId]) {
+        window._deferredMoonTexByParent[objId].forEach(mt => {
+          if (mt && !mt.done) mt.apply();
+        });
+      }
+    };
+    window.startBackgroundTexPipeline = async function() {
+      const waitSplash = () => new Promise(res => {
+        const chk = () => window._bootSplashDone ? res() : setTimeout(chk, 150);
+        chk();
+      });
+      await waitSplash();
+      if (typeof window.runL2UpgradePipeline === 'function') {
+        try { window.runL2UpgradePipeline(); } catch (_) {}
+      }
+      const q = window._deferredPlanetTexQueue || [];
+      // 1. Fast IndexedDB cache pass (non-blocking, ~5ms per cached texture)
+      for (let i = 0; i < q.length; i++) {
+        const t = q[i];
+        if (t && !t.done && typeof t.tryCache === 'function') {
+          try { await t.tryCache(); } catch (_) {}
+        }
+      }
+      // 2. Gentle idle pass for any remaining uncached textures (only when not dragging/gliding)
+      let idx = 0;
+      function scheduleIdle(delay) {
+        if (typeof requestIdleCallback === 'function') {
+          setTimeout(() => requestIdleCallback(runNext, { timeout: 2000 }), delay);
+        } else {
+          setTimeout(runNext, delay);
+        }
+      }
+      function runNext() {
+        while (idx < q.length && q[idx].done) idx++;
+        if (idx >= q.length) return;
+        const idleMs = performance.now() - (window._lastUserInputMs || 0);
+        const moving = Math.abs(window._camVelAz || 0) > 0.001 || Math.abs(window._camVelAlt || 0) > 0.001;
+        if (window._userDragging || moving || idleMs < 2400) {
+          scheduleIdle(650);
+          return;
+        }
+        try { q[idx].apply(); } catch (_) {}
+        idx++;
+        if (idx < q.length) scheduleIdle(900);
+      }
+      scheduleIdle(1200);
     };

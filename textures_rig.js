@@ -395,7 +395,7 @@
         }
 
         // Mini 32mm Guide Scope + red anodized guide camera on top rail for Tier 3+ or GoTo/Laptop rigs
-        if (tripod.tier >= 3 || ownedOptics.includes('laptop') || ownedOptics.includes('goto_mount')) {
+        if (tripod.tier >= 3 || ownedOptics.includes('laptop') || (ownedOptics.includes('goto_mount') && sc.tier >= 3)) {
           const gY = tRadius + 0.070;
           const gTube = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 14), metalDark);
           gTube.rotation.x = Math.PI / 2;
@@ -655,7 +655,7 @@
         }
         scopeTubePivot.add(fKnob, fFine);
       });
-      if (ownedOptics.includes('autofocus')) {
+      if (ownedOptics.includes('autofocus') && sc.tier >= 3) {
         const eafBox = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.042), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3, metalness: 0.7 }));
         if (isNewt) eafBox.position.set(-tRadius - 0.036, 0.02, -tLen * 0.34 - 0.055);
         else eafBox.position.set(-0.056, -0.014, tLen * 0.5 + 0.038);
@@ -686,7 +686,7 @@
         fineKnob.position.copy(knob.position);
       }
       scopeTubePivot.add(knob, fineKnob);
-      if (ownedOptics.includes('autofocus')) {
+      if (ownedOptics.includes('autofocus') && sc.tier >= 3) {
         const eafBox = new THREE.Mesh(
           new THREE.BoxGeometry(0.036, 0.044, 0.044),
           new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.72 })
@@ -761,7 +761,7 @@
 
       const hasVideoCam = ownedOptics.includes('videocam') && videoCamActive;
       const hasLaptop = ownedOptics.includes('laptop');
-      const hasGoTo = ownedOptics.includes('goto_mount');
+      const hasGoTo = ownedOptics.includes('goto_mount') && sc.tier >= 3;
 
       // Video-Eyepiece (Red anodized CMOS AstroCam cylinder) replacing visual cup when active
       if (hasVideoCam) {
@@ -1448,7 +1448,9 @@ float uMicroRelief(vec3 p) {
       if (!obj || obj.isNebula || obj.isGalaxy || obj.isBlackHole) return;
       const sunDir = computeSunDirForObj(obj);
       if (obj.id === 'moon' || ['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id)) moonSunDirUniform.value.copy(sunDir);
-      sunLight.position.copy(sunDir.clone().multiplyScalar(120));
+      if (typeof nakedEyeMode === 'undefined' || !nakedEyeMode) {
+        sunLight.position.copy(sunDir.clone().multiplyScalar(120));
+      }
     }
 
     // Fast seamless 2D Noise + FBM for photorealistic planetary surfaces & bump maps

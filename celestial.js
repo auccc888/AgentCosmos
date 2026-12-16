@@ -972,7 +972,7 @@
               float ridged(vec2 p) {
                 float v = 0.0, a = 0.55;
                 mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < 5; i++) {
                   float n = 1.0 - abs(noise2(p) * 2.0 - 1.0);
                   v += a * (n * n);
                   p = rot * p * 2.15 + vec2(3.7, 9.2);
@@ -980,12 +980,12 @@
                 }
                 return v;
               }
-              float starDot(vec2 p, vec2 c, float rad) {
+              float starDot(vec2 p, vec2 c, float rad, float spikeStr) {
                 float d = length(p - c);
                 float core = exp(-d * d / (rad * rad));
-                float halo = exp(-d / (rad * 4.5)) * 0.35;
-                float spike = (exp(-abs(p.x - c.x) * 260.0) * exp(-abs(p.y - c.y) * 28.0) +
-                               exp(-abs(p.y - c.y) * 260.0) * exp(-abs(p.x - c.x) * 28.0)) * 0.45;
+                float halo = exp(-d / (rad * 4.2)) * 0.32;
+                float spike = (exp(-abs(p.x - c.x) * 320.0) * exp(-abs(p.y - c.y) * 24.0) +
+                               exp(-abs(p.y - c.y) * 320.0) * exp(-abs(p.x - c.x) * 24.0)) * spikeStr;
                 return core + halo + spike;
               }
 
@@ -996,58 +996,73 @@
                 float r = length(q);
                 float ang = atan(q.y, q.x);
 
-                vec2 warp1 = vec2(fbm(q * 3.4 + vec2(1.2, 4.1)), fbm(q * 3.4 + vec2(6.3, 2.7))) - 0.5;
-                vec2 warp2 = vec2(fbm(q * 7.8 + warp1 * 1.8), fbm(q * 7.8 + warp1 * 1.8 + vec2(4.4, 8.1))) - 0.5;
-                vec2 qw = q + warp1 * 0.16 + warp2 * 0.06;
+                vec2 warp1 = vec2(fbm(q * 3.2 + vec2(1.2, 4.1)), fbm(q * 3.2 + vec2(6.3, 2.7))) - 0.5;
+                vec2 warp2 = vec2(fbm(q * 7.6 + warp1 * 1.9), fbm(q * 7.6 + warp1 * 1.9 + vec2(4.4, 8.1))) - 0.5;
+                vec2 qw = q + warp1 * 0.17 + warp2 * 0.065;
 
-                // Sweeping Hubble/JWST M42 silhouette + filamentary curtains + iconic Orion Bar
-                float wingAngle = cos(ang - 0.28) * 0.36 + sin(ang * 2.0 + 0.8) * 0.24;
-                float env = exp(-length(qw * vec2(0.86, 1.04)) * (2.10 - wingAngle));
-                float fil = fbm(qw * 9.5 + vec2(cos(ang), sin(ang)) * 1.35);
-                float ridgeFil = ridged(qw * 16.0 + warp2 * 2.8);
-                float fineFil = noise2(qw * 42.0 + warp2 * 4.0);
-                float wisp = 0.5 + 0.5 * sin(ang * 10.0 + fbm(qw * 13.5) * 6.2);
+                // Sweeping radial & curtain-like filaments matching Hubble 87834.jpg
+                float wingAngle = cos(ang - 0.24) * 0.38 + sin(ang * 2.0 + 0.72) * 0.26;
+                float env = exp(-length(qw * vec2(0.82, 1.00)) * (1.92 - wingAngle));
+                vec2 radDir = vec2(cos(ang), sin(ang));
+                float radialStream = fbm(vec2(ang * 3.6 + warp1.x * 1.8, r * 7.5 - warp1.y * 1.4));
+                float fil = fbm(qw * 9.8 + radDir * 1.65);
+                float ridgeFil = ridged(qw * 17.5 + warp2 * 3.1);
+                float fineFil = noise2(qw * 48.0 + warp2 * 4.5);
+                float wisp = 0.5 + 0.5 * sin(ang * 12.0 + fbm(qw * 14.0) * 6.5);
+
                 // Razor-sharp diagonal Orion Bar ionization front below-left of Trapezium
-                float barDist = abs((q.y + 0.16) * 0.82 + (q.x - 0.04) * 0.57 + warp1.y * 0.032 + warp2.x * 0.012);
-                float orionBar = exp(-barDist * 42.0) * smoothstep(-0.36, 0.0, q.x) * (1.0 - smoothstep(0.18, 0.42, q.x)) * (0.55 + 0.65 * ridgeFil);
-                float gasDensity = env * (0.28 + 0.48 * fil + 0.34 * ridgeFil + 0.18 * wisp + 0.18 * fineFil) + orionBar * 0.56;
+                float barDist = abs((q.y + 0.15) * 0.80 + (q.x - 0.03) * 0.60 + warp1.y * 0.028 + warp2.x * 0.011);
+                float orionBar = exp(-barDist * 48.0) * smoothstep(-0.38, 0.0, q.x) * (1.0 - smoothstep(0.18, 0.44, q.x)) * (0.60 + 0.65 * ridgeFil);
 
-                // Controlled creamy-gold Huygens/Trapezium core (crisp micro-filaments, never blown-out)
-                float coreDetail = 0.64 + 0.52 * fbm(qw * 28.0) + 0.24 * ridgeFil;
-                float coreGlow = (exp(-r * 11.5) * 0.65 + exp(-r * 4.6) * 0.28) * coreDetail;
-                vec3 huygensCol = vec3(1.00, 0.93, 0.80);
+                // Arched copper shock fronts in the right wing (87834.jpg)
+                float rightShock = exp(-abs(length(qw - vec2(0.46, -0.02)) - 0.18 + warp2.x * 0.04) * 28.0) * smoothstep(0.18, 0.48, q.x) * (0.55 + 0.55 * ridgeFil);
 
-                // Hubble color zones matching 83026.jpg
-                vec3 hAlphaPink = vec3(0.86, 0.28, 0.50);
-                vec3 o3Teal = vec3(0.34, 0.70, 0.80);
-                vec3 copperOrange = vec3(0.90, 0.42, 0.20);
-                vec3 warmOchre = vec3(0.76, 0.50, 0.28);
-                vec3 deepSlate = vec3(0.22, 0.38, 0.52);
+                float gasDensity = env * (0.24 + 0.36 * fil + 0.26 * radialStream + 0.34 * ridgeFil + 0.16 * wisp + 0.16 * fineFil)
+                                 + orionBar * 0.64 + rightShock * 0.38;
 
-                // Lower pink basin + left teal-cyan veil + right copper/orange cloud
-                vec3 nebCol = mix(hAlphaPink, warmOchre, smoothstep(-0.15, 0.35, q.x + warp1.x * 0.15) * 0.65);
-                nebCol = mix(nebCol, copperOrange, smoothstep(0.14, 0.56, q.x + warp1.x * 0.2) * (0.45 + 0.55 * fil) * 0.85);
-                nebCol = mix(nebCol, o3Teal, (1.0 - smoothstep(-0.36, -0.02, q.x + warp1.x * 0.12)) * (1.0 - smoothstep(-0.35, 0.25, q.y)) * 0.82);
-                nebCol = mix(nebCol, deepSlate, smoothstep(0.45, 0.90, r) * 0.50);
+                // Luminous creamy-white/warm-gold Huygens & Trapezium core with crisp inner dust tendrils
+                float coreDetail = 0.62 + 0.54 * fbm(qw * 30.0) + 0.28 * ridgeFil;
+                float coreGlow = (exp(-r * 11.0) * 0.72 + exp(-r * 4.4) * 0.32) * coreDetail;
+                vec3 huygensCol = vec3(1.00, 0.95, 0.84);
 
-                vec3 col = nebCol * gasDensity * 1.25 + huygensCol * coreGlow;
+                // Hubble 87834.jpg color zones
+                vec3 hAlphaPink = vec3(0.92, 0.24, 0.50);
+                vec3 deepMagenta = vec3(0.76, 0.16, 0.44);
+                vec3 o3Teal = vec3(0.24, 0.72, 0.72);
+                vec3 copperRust = vec3(0.90, 0.36, 0.16);
+                vec3 warmOchre = vec3(0.72, 0.44, 0.22);
+                vec3 deepSlate = vec3(0.18, 0.32, 0.46);
 
-                // Smooth, velvety Fish Mouth dark dust lane (zero harsh cutouts)
-                vec2 fm = q - vec2(-0.20, 0.07);
-                float fmDist = abs(fm.y - fm.x * 0.26 + (warp1.y * 0.05));
-                float fmMask = smoothstep(-0.42, 0.02, q.x) * (1.0 - smoothstep(-0.10, 0.05, q.x)) * exp(-fmDist * 11.0);
-                float softDust = smoothstep(0.44, 0.88, fbm(qw * 6.2 + vec2(3.1, 7.4)));
-                float darkWedge = clamp(fmMask * 0.82 + smoothstep(0.14, 0.48, r) * softDust * 0.42, 0.0, 0.86);
-                col *= exp(-darkWedge * vec3(1.1, 1.55, 1.95));
+                // Lower-left vivid magenta-pink basin + left emerald-teal veil + right burnt copper-rust wing
+                vec3 nebCol = mix(hAlphaPink, deepMagenta, smoothstep(0.12, 0.52, -q.y) * 0.55);
+                nebCol = mix(nebCol, warmOchre, smoothstep(-0.12, 0.34, q.x + warp1.x * 0.15) * 0.68);
+                nebCol = mix(nebCol, copperRust, smoothstep(0.16, 0.56, q.x + warp1.x * 0.18) * (0.48 + 0.52 * fil) * 0.92);
+                nebCol = mix(nebCol, o3Teal, (1.0 - smoothstep(-0.38, -0.04, q.x + warp1.x * 0.10)) * (1.0 - smoothstep(-0.36, 0.24, q.y)) * 0.86);
+                nebCol = mix(nebCol, deepSlate, smoothstep(0.48, 0.92, r) * 0.52);
 
-                // M43 (De Mairan's Nebula) pink-violet upper-left lobe
-                vec2 m43q = p - vec2(-0.26, 0.42);
+                vec3 col = nebCol * gasDensity * 1.28 + huygensCol * coreGlow;
+
+                // Sculpted Fish Mouth dark dust wedge + warm golden-brown backlit dust edges
+                vec2 fm = q - vec2(-0.22, 0.08);
+                float fmDist = abs(fm.y - fm.x * 0.24 + (warp1.y * 0.048));
+                float fmMask = smoothstep(-0.46, 0.02, q.x) * (1.0 - smoothstep(-0.08, 0.06, q.x)) * exp(-fmDist * 11.5);
+                float softDust = smoothstep(0.42, 0.86, fbm(qw * 6.8 + vec2(3.1, 7.4)));
+                float darkWedge = clamp(fmMask * 0.88 + smoothstep(0.12, 0.46, r) * softDust * 0.44, 0.0, 0.90);
+                // Warm amber-brown edge along dense dust silhouette
+                float dustEdge = smoothstep(0.25, 0.65, fmMask) * (1.0 - smoothstep(0.65, 0.92, fmMask));
+                col += vec3(0.45, 0.22, 0.08) * dustEdge * 0.48;
+                col *= exp(-darkWedge * vec3(1.15, 1.65, 2.05));
+
+                // M43 (De Mairan's Nebula) comma-shaped upper-left pink-violet lobe + separating dark dust arc
+                vec2 m43q = p - vec2(-0.27, 0.43);
                 vec2 m43w = m43q + warp1 * 0.04;
-                float m43Env = exp(-length(m43w * vec2(1.12, 0.95)) * 6.8) * (0.62 + 0.50 * fbm(m43w * 10.0));
-                vec3 m43Col = mix(vec3(0.86, 0.34, 0.56), vec3(1.0, 0.88, 0.94), exp(-length(m43q) * 14.0));
-                col += m43Col * m43Env * 0.92;
+                float m43Lane = exp(-abs(length(m43q - vec2(-0.05, 0.02)) - 0.11 + warp2.x * 0.02) * 32.0) * smoothstep(0.06, -0.06, m43q.x);
+                col *= (1.0 - clamp(m43Lane * 0.78, 0.0, 0.82));
+                float m43Env = exp(-length(m43w * vec2(1.10, 0.92)) * 6.6) * (0.64 + 0.52 * fbm(m43w * 11.0));
+                vec3 m43Col = mix(vec3(0.90, 0.30, 0.56), vec3(1.0, 0.88, 0.96), exp(-length(m43q) * 14.0));
+                col += m43Col * m43Env * 0.96;
 
-                float vig = pow(1.0 - smoothstep(0.35, 0.92, length(p)), 1.8);
+                float vig = pow(1.0 - smoothstep(0.36, 0.93, length(p)), 1.8);
                 col *= vig;
                 float wingMask = mix(exp(-r * 2.4), 1.0, clamp((uVisScale - 0.20) / 0.75, 0.0, 1.0));
                 col *= wingMask;
@@ -1055,16 +1070,18 @@
                 vec3 scotV = vec3(lumaV * 0.68, lumaV * 0.98, lumaV * 0.88);
                 col = mix(scotV, col, clamp(uColorMix, 0.0, 1.0)) * uVisScale;
 
-                // Trapezium stars + M43 central star + bright blue bottom-right stars stay crisp
+                // Trapezium + M43 central star + bright Hubble diffraction-spike foreground stars
                 float trap =
-                  starDot(p, center + vec2(-0.016, 0.014), 0.009) +
-                  starDot(p, center + vec2(0.018, 0.008), 0.010) +
-                  starDot(p, center + vec2(-0.006, -0.017), 0.009) +
-                  starDot(p, center + vec2(0.015, -0.018), 0.008);
-                vec3 starsCol = vec3(0.92, 0.97, 1.0) * trap * 1.15;
-                starsCol += vec3(1.0, 0.94, 0.98) * starDot(p, vec2(-0.26, 0.42), 0.011) * 0.90;
-                starsCol += vec3(0.72, 0.88, 1.0) * starDot(p, vec2(0.24, -0.36), 0.014) * 1.20;
-                starsCol += vec3(0.82, 0.92, 1.0) * starDot(p, vec2(0.32, -0.44), 0.010) * 0.85;
+                  starDot(p, center + vec2(-0.016, 0.014), 0.0085, 0.28) +
+                  starDot(p, center + vec2(0.018, 0.008), 0.0095, 0.35) +
+                  starDot(p, center + vec2(-0.006, -0.017), 0.0085, 0.25) +
+                  starDot(p, center + vec2(0.015, -0.018), 0.0075, 0.22);
+                vec3 starsCol = vec3(0.92, 0.97, 1.0) * trap * 1.18;
+                starsCol += vec3(1.0, 0.94, 0.98) * starDot(p, vec2(-0.27, 0.43), 0.010, 0.42) * 0.95;
+                starsCol += vec3(0.55, 0.82, 1.0) * starDot(p, vec2(0.28, -0.44), 0.013, 0.55) * 1.25;
+                starsCol += vec3(0.88, 0.94, 1.0) * starDot(p, vec2(0.05, 0.68), 0.011, 0.75) * 1.15;
+                starsCol += vec3(0.84, 0.92, 1.0) * starDot(p, vec2(-0.56, 0.05), 0.010, 0.65) * 1.05;
+                starsCol += vec3(0.88, 0.95, 1.0) * starDot(p, vec2(-0.52, -0.62), 0.011, 0.72) * 1.10;
                 col += starsCol * vig;
 
                 float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0) * vig;
@@ -1282,11 +1299,11 @@
               fog: false,
               map: maps ? maps.map : null,
               bumpMap: (obj.id === 'moon' || !maps) ? null : maps.bumpMap,
-              bumpScale: obj.id === 'pluto' ? 0.12 : (['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? 0.048 : (obj.id === 'mars' ? 0.012 : 0.006)),
+              bumpScale: obj.id === 'pluto' ? 0.12 : (['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? 0.24 : (obj.id === 'mars' ? 0.012 : 0.006)),
               color: obj.id === 'saturn' ? 0xeed29a : (maps ? 0xffffff : obj.color),
               emissive: (['pluto', 'uranus', 'ceres', 'haumea', 'makemake', 'eris'].includes(obj.id)) ? 0xffffff : obj.color,
               emissiveMap: (['pluto', 'uranus', 'ceres', 'haumea', 'makemake', 'eris'].includes(obj.id)) && maps ? maps.map : null,
-              emissiveIntensity: obj.id === 'uranus' ? 0.06 : (obj.id === 'pluto' ? 0.00 : (['ceres', 'haumea', 'makemake', 'eris'].includes(obj.id) ? 0.03 : 0.0)),
+              emissiveIntensity: obj.id === 'uranus' ? 0.06 : 0.00,
               roughness: obj.id === 'moon' ? 0.96 : 0.92,
               metalness: 0.02,
               transparent: false,
@@ -1309,21 +1326,7 @@
             dg.fillStyle = `rgb(${v|0},${v|0},${v|0})`;
             dg.fillRect(x, y, 1.5, 1.5);
           }
-          for (let i = 0; i < 75; i++) {
-            const cx = Math.random() * 512, cy = Math.random() * 512, cr = 3 + Math.pow(Math.random(), 2) * 24;
-            for (const ox of [-512, 0, 512]) {
-              for (const oy of [-512, 0, 512]) {
-                if (cx + ox < -cr || cx + ox > 512 + cr || cy + oy < -cr || cy + oy > 512 + cr) continue;
-                const cg = dg.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, cr);
-                cg.addColorStop(0, 'rgba(90,90,90,0.45)');
-                cg.addColorStop(0.76, 'rgba(115,115,115,0.28)');
-                cg.addColorStop(0.90, 'rgba(205,205,205,0.40)');
-                cg.addColorStop(1, 'rgba(128,128,128,0)');
-                dg.fillStyle = cg;
-                dg.beginPath(); dg.arc(cx + ox, cy + oy, cr, 0, Math.PI * 2); dg.fill();
-              }
-            }
-          }
+
           const dt = new THREE.CanvasTexture(dc);
           dt.wrapS = THREE.RepeatWrapping;
           dt.wrapT = THREE.RepeatWrapping;
@@ -1725,7 +1728,7 @@
       function makeMoonTexture(name) {
         window._moonTexCache = window._moonTexCache || {};
         if (window._moonTexCache[name]) return window._moonTexCache[name];
-        const W = 512, H = 256;
+        const W = 1024, H = 512;
         const c = document.createElement('canvas'); c.width = W; c.height = H;
         const g = c.getContext('2d');
         const bc = document.createElement('canvas'); bc.width = W; bc.height = H;
@@ -1968,7 +1971,7 @@
                 const peak = (cr.r > 18 && d < 0.22) ? (1.0 - d / 0.22) * cr.depth * 0.35 : 0.0;
                 hVal = hVal - bowl * 0.78 + rim + peak;
                 // Deep crater bowl shadow, crisp bright rim & central peak
-                const shade = -bowl * 22 + rim * 76 + peak * 72 + (cr.brightRim * rim * 88);
+                const shade = -bowl * 12 + rim * 18 + peak * 28 + (cr.brightRim * rim * 24);
                 r += shade; gr += shade; b += shade;
               } else if (cr.brightRim > 0.18) {
                 const ejecta = Math.max(0, 1.0 - (d - 1.0) / 0.30) * cr.brightRim * 52;
@@ -1993,7 +1996,7 @@
             const idx = y * W + x;
             const gx = hField[y * W + xp] - hField[y * W + xm];
             const gy = hField[yp * W + x] - hField[ym * W + x];
-            const slope = (-gx * 0.75 - gy * 0.65) * 88;
+            const slope = Math.max(-72, Math.min(58, (-gx * 0.78 - gy * 0.62) * 340));
             const p = idx * 4;
             data[p] = clamp255(data[p] + slope);
             data[p + 1] = clamp255(data[p + 1] + slope);
@@ -2006,21 +2009,33 @@
         g.putImageData(img, 0, 0);
         bg.putImageData(bimg, 0, 0);
 
-        // Tectonic lineae, chasms, and wispy terrain overlays
+        // Organic sinuous tectonic lineae & chasms (never ruler-straight lines)
+        const strokeSinuous = (ctx, sx, sy, ang, len, segs, jitter) => {
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          let cx = sx, cy = sy, curAng = ang;
+          const step = len / segs;
+          for (let s = 0; s < segs; s++) {
+            curAng += (rnd() - 0.5) * jitter;
+            cx += Math.cos(curAng) * step;
+            cy += Math.sin(curAng) * step * 0.5;
+            ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
+        };
         if (name === 'Europa') {
           for (let i = 0; i < 48; i++) {
             const x1 = rnd() * W, y1 = 18 + rnd() * (H - 36);
             const ang = (rnd() - 0.5) * 2.4, len = 110 + rnd() * 280;
-            const x2 = x1 + Math.cos(ang) * len, y2 = y1 + Math.sin(ang) * len * 0.5;
             const eAlpha = 0.22 + rnd() * 0.20;
             const eLw = 1.6 + rnd() * 2.4;
             for (const ox of [-W, 0, W]) {
               g.strokeStyle = `rgba(148,92,62,${(eAlpha * 0.55).toFixed(2)})`;
               g.lineWidth = eLw * 2.2;
-              g.beginPath(); g.moveTo(x1 + ox, y1); g.lineTo(x2 + ox, y2); g.stroke();
+              strokeSinuous(g, x1 + ox, y1, ang, len, 6, 0.28);
               g.strokeStyle = `rgba(126,68,42,${eAlpha.toFixed(2)})`;
               g.lineWidth = eLw * 0.75;
-              g.beginPath(); g.moveTo(x1 + ox, y1); g.lineTo(x2 + ox, y2); g.stroke();
+              strokeSinuous(g, x1 + ox, y1, ang, len, 6, 0.28);
             }
           }
         } else if (name === 'Dione' || name === 'Tethys' || name === 'Titania' || name === 'Charon') {
@@ -2029,17 +2044,16 @@
             const x1 = (name === 'Dione' ? W * 0.45 : 0) + rnd() * W * 0.55;
             const y1 = 24 + rnd() * (H - 48);
             const ang = (rnd() - 0.5) * 1.4, len = 45 + rnd() * 120;
-            const x2 = x1 + Math.cos(ang) * len, y2 = y1 + Math.sin(ang) * len * 0.45;
-            g.strokeStyle = name === 'Dione' ? 'rgba(245,250,255,0.42)' : 'rgba(65,58,52,0.48)';
-            g.lineWidth = name === 'Charon' ? 2.4 : 1.3;
-            g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+            g.strokeStyle = name === 'Dione' ? 'rgba(245,250,255,0.40)' : 'rgba(65,58,52,0.44)';
+            g.lineWidth = name === 'Charon' ? 2.2 : 1.3;
+            strokeSinuous(g, x1, y1, ang, len, 5, 0.42);
           }
         } else if (name === 'Phobos') {
           for (let i = 0; i < 16; i++) {
             const y1 = 30 + rnd() * (H - 60);
-            g.strokeStyle = 'rgba(42,38,34,0.35)';
+            g.strokeStyle = 'rgba(42,38,34,0.32)';
             g.lineWidth = 1.1;
-            g.beginPath(); g.moveTo(0, y1); g.lineTo(W, y1 + (rnd() - 0.5) * 32); g.stroke();
+            strokeSinuous(g, 0, y1, (rnd() - 0.5) * 0.08, W, 10, 0.14);
           }
         }
 
@@ -2206,7 +2220,7 @@
               moonMat._hasRealMoonTex = true;
               moonMat.map = realMoonTex;
               moonMat.bumpMap = realMoonTex;
-              moonMat.bumpScale = isTitan ? 0.002 : 0.028;
+              moonMat.bumpScale = isTitan ? 0.002 : 0.085;
               moonMat.color.setHex(isTitan ? 0xffd596 : 0xffffff);
               moonMat.needsUpdate = true;
             }, undefined, () => {

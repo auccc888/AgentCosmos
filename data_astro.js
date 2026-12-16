@@ -6,7 +6,7 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.46.64';
+    const APP_VERSION = '5.46.76';
     const LAST_UPDATED_AT = '16.12.2026 17:09';
     function safeJsonParse(raw, fallback) {
       if (!raw) return fallback;
@@ -26,9 +26,12 @@
         if (typeof indexedDB === 'undefined') return Promise.resolve(null);
         dbPromise = new Promise(res => {
           try {
-            const req = indexedDB.open('AgentScopeTexCache', 1);
-            req.onupgradeneeded = () => {
+            const req = indexedDB.open('AgentScopeTexCache', 4);
+            req.onupgradeneeded = (ev) => {
               const db = req.result;
+              if (ev.oldVersion < 4 && db.objectStoreNames.contains('tex')) {
+                try { db.deleteObjectStore('tex'); } catch (_) {}
+              }
               if (!db.objectStoreNames.contains('tex')) db.createObjectStore('tex');
             };
             req.onsuccess = () => res(req.result);
@@ -294,7 +297,7 @@
     }
     function isOwnerAdmin() {
       const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (u && (u.username || '').toLowerCase() === 'agentikss') return true;
+      if (u && (String(u.id) === '1122698145' || (u.username || '').toLowerCase() === 'agentikss')) return true;
       // Allow local Acode / localhost preview only, never on public https://
       if (!u && (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return true;
       return false;

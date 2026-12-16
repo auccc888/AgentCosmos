@@ -118,7 +118,7 @@
       if (laptopViewMode && laptopScreenMesh) {
         const lapTarget = new THREE.Vector3();
         laptopScreenMesh.getWorldPosition(lapTarget);
-        const lapDist = Math.max(0.56, 0.23 / Math.max(0.40, (camera.aspect || 0.55) * 0.384));
+        const lapDist = Math.max(0.56, 0.175 / (Math.max(0.35, camera.aspect || 0.5) * 0.3838));
         const lapCamPos = laptopScreenMesh.localToWorld(new THREE.Vector3(0, -0.025, lapDist));
         if (!window._fovAnimActive) camera.position.lerp(lapCamPos, 0.28);
         camera.up.set(0, 1, 0);

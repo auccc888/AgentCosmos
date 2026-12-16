@@ -1805,64 +1805,161 @@ float uMicroRelief(vec3 p) {
         const x = Math.sin(s * 12.9898 + 78.233) * 43758.5453;
         return x - Math.floor(x);
       };
+      const clamp255 = (v) => v < 0 ? 0 : (v > 255 ? 255 : (v | 0));
+      const h2 = (ix, iy) => {
+        const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453;
+        return n - Math.floor(n);
+      };
+      const vNoise = (x, y) => {
+        const ix = Math.floor(x), iy = Math.floor(y);
+        const fx = x - ix, fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+        const a = h2(ix, iy), b = h2(ix + 1, iy), cc = h2(ix, iy + 1), d = h2(ix + 1, iy + 1);
+        return a + (b - a) * ux + (cc - a) * uy + (a - b - cc + d) * ux * uy;
+      };
+      const fbm = (x, y, oct = 5) => {
+        let v = 0, amp = 0.5, freq = 1;
+        for (let i = 0; i < oct; i++) {
+          v += amp * vNoise(x * freq, y * freq);
+          freq *= 2.07;
+          amp *= 0.5;
+        }
+        return v;
+      };
+
+      // Realistic 3D-shaded irregular craters (deep sun-shadowed inner wall, bright sunlit opposite wall, zero O-rings)
+      const applyRealCraters = (craterCount, maxRFrac, ejectaStrength, seedOff, reliefScale = 1.0) => {
+        const img = g.getImageData(0, 0, W, H);
+        const data = img.data;
+        const bImg = bg.createImageData(W, H);
+        const bData = bImg.data;
+        const hField = new Float32Array(W * H);
+
+        // Natural rocky/icy multi-octave terrain heightfield
+        for (let y = 0; y < H; y++) {
+          const v = y / H;
+          const lat = (v - 0.5) * Math.PI;
+          const cosLat = Math.max(0.22, Math.cos(lat));
+          for (let x = 0; x < W; x++) {
+            const u = x / W;
+            const nBase = fbm(u * 14.0, v * 7.0, 5);
+            const nFine = vNoise(u * 85.0 * cosLat, v * 42.5);
+            hField[y * W + x] = ((nBase - 0.5) * 0.42 + (nFine - 0.5) * 0.14) * reliefScale;
+          }
+        }
+
+        const craters = [];
+        for (let i = 0; i < craterCount; i++) {
+          const cx = rng(seedOff + i * 13 + 1) * W;
+          const cy = (0.06 + rng(seedOff + i * 13 + 2) * 0.88) * H;
+          const r = (0.0045 + Math.pow(rng(seedOff + i * 13 + 3), 2.35) * maxRFrac) * H;
+          const depth = (0.28 + rng(seedOff + i * 13 + 4) * 0.42) * reliefScale;
+          const phase = rng(seedOff + i * 13 + 5) * Math.PI * 2;
+          const brightRim = rng(seedOff + i * 13 + 6) > 0.78 ? ejectaStrength * (0.4 + rng(seedOff + i * 13 + 7) * 0.6) : 0.0;
+          craters.push({ cx, cy, r, depth, phase, brightRim });
+        }
+
+        for (let ci = 0; ci < craters.length; ci++) {
+          const cr = craters[ci];
+          const maxD = cr.r * 1.38;
+          const y0 = Math.max(0, Math.floor(cr.cy - maxD));
+          const y1 = Math.min(H - 1, Math.ceil(cr.cy + maxD));
+          const x0 = Math.floor(cr.cx - maxD);
+          const x1 = Math.ceil(cr.cx + maxD);
+          for (let y = y0; y <= y1; y++) {
+            const dy = y - cr.cy;
+            for (let xRaw = x0; xRaw <= x1; xRaw++) {
+              const x = ((xRaw % W) + W) % W;
+              let dx = x - cr.cx;
+              if (dx > W * 0.5) dx -= W;
+              if (dx < -W * 0.5) dx += W;
+              const distSq = dx * dx + dy * dy;
+              if (distSq > maxD * maxD) continue;
+              const ang = Math.atan2(dy, dx);
+              // Scalloped/polygonal natural rim perturbation (never a perfect geometric circle)
+              const wobble = 1.0 + 0.055 * Math.sin(ang * 3.0 + cr.phase) + 0.035 * Math.cos(ang * 5.0 - cr.phase * 1.3);
+              const d = (Math.sqrt(distSq) / cr.r) * wobble;
+              const idx = y * W + x;
+              const p = idx * 4;
+              if (d < 1.02) {
+                // Realistic flat-floored / steep-walled impact crater profile
+                const wall = Math.pow(Math.max(0, Math.min(1, (d - 0.15) / 0.72)), 1.6);
+                const bowl = (1.0 - wall) * cr.depth;
+                const rim = Math.exp(-Math.pow((d - 0.92) / 0.10, 2)) * cr.depth * 0.42;
+                const peak = (cr.r > H * 0.024 && d < 0.18) ? (1.0 - d / 0.18) * cr.depth * 0.28 : 0.0;
+                hField[idx] = hField[idx] - bowl + rim + peak;
+                // Subtle natural albedo darkening on deep floor only (no bright ring!)
+                const floorDark = (1.0 - wall) * -10 * cr.depth;
+                data[p] = clamp255(data[p] + floorDark);
+                data[p + 1] = clamp255(data[p + 1] + floorDark);
+                data[p + 2] = clamp255(data[p + 2] + floorDark);
+              } else if (cr.brightRim > 0.01) {
+                const rayMod = 0.45 + 0.55 * Math.sin(ang * 7.0 + cr.phase);
+                const ej = Math.max(0, 1.0 - (d - 1.02) / 0.36) * cr.brightRim * rayMod * 18;
+                data[p] = clamp255(data[p] + ej);
+                data[p + 1] = clamp255(data[p + 1] + ej);
+                data[p + 2] = clamp255(data[p + 2] + ej);
+              }
+            }
+          }
+        }
+
+        // Strong directional 3D normal shading (crisp shadowed inner wall + sunlit opposite wall)
+        for (let y = 0; y < H; y++) {
+          const ym = Math.max(0, y - 1), yp = Math.min(H - 1, y + 1);
+          for (let x = 0; x < W; x++) {
+            const xm = (x - 1 + W) % W, xp = (x + 1) % W;
+            const idx = y * W + x;
+            const gx = hField[y * W + xp] - hField[y * W + xm];
+            const gy = hField[yp * W + x] - hField[ym * W + x];
+            const rawSlope = -gx * 0.78 - gy * 0.62;
+            const shade = Math.max(-82, Math.min(64, rawSlope * 760));
+            const p = idx * 4;
+            data[p] = clamp255(data[p] + shade);
+            data[p + 1] = clamp255(data[p + 1] + shade);
+            data[p + 2] = clamp255(data[p + 2] + shade);
+            const bv = clamp255(128 + hField[idx] * 240);
+            bData[p] = bv; bData[p + 1] = bv; bData[p + 2] = bv; bData[p + 3] = 255;
+          }
+        }
+        g.putImageData(img, 0, 0);
+        bg.putImageData(bImg, 0, 0);
+      };
 
       if (id === 'ceres') {
-        // Heavily cratered rocky gray dwarf planet + bright Occator salt spots
-        g.fillStyle = '#787b80';
-        g.fillRect(0, 0, W, H);
-        bg.fillStyle = '#808080';
-        bg.fillRect(0, 0, W, H);
-        for (let i = 0; i < 420; i++) {
-          const x = rng(i * 5 + 1) * W, y = rng(i * 5 + 2) * H;
-          const rad = (0.02 + rng(i * 5 + 3) * 0.11) * H;
-          const v = Math.round(92 + rng(i * 5 + 4) * 58);
-          const gr = g.createRadialGradient(x, y, 1, x, y, rad);
-          gr.addColorStop(0, `rgba(${v},${v},${v + 2},0.35)`);
-          gr.addColorStop(1, `rgba(${v},${v},${v + 2},0)`);
-          g.fillStyle = gr;
-          g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+        // Real NASA Dawn Ceres (1797450715959.jpeg): warm dusty stone-taupe gray + 1100 dense multi-scale 3D craters + Occator/Haulani faculae
+        const img = g.createImageData(W, H);
+        const d = img.data;
+        for (let y = 0; y < H; y++) {
+          const v = y / H;
+          for (let x = 0; x < W; x++) {
+            const u = x / W;
+            const n = fbm(u * 10.0, v * 5.0, 5);
+            const n2 = fbm(u * 32.0 + 3.1, v * 16.0 + 1.7, 4);
+            const base = 128 + (n - 0.5) * 34 + (n2 - 0.5) * 18;
+            const p = (y * W + x) * 4;
+            d[p] = clamp255(base + 4);
+            d[p + 1] = clamp255(base);
+            d[p + 2] = clamp255(base - 6);
+            d[p + 3] = 255;
+          }
         }
-        // 320 multi-scale impact craters (color + bump relief)
-        for (let i = 0; i < 320; i++) {
-          const x = rng(i * 11 + 7) * W, y = (0.06 + rng(i * 11 + 8) * 0.88) * H;
-          const r = (0.004 + Math.pow(rng(i * 11 + 9), 2.1) * 0.055) * H;
-          // Bright rim
-          g.strokeStyle = 'rgba(205, 208, 214, 0.48)';
-          g.lineWidth = Math.max(1.2, r * 0.16);
-          g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
-          // Dark bowl
-          const cg = g.createRadialGradient(x - r * 0.12, y - r * 0.12, r * 0.1, x, y, r * 0.92);
-          cg.addColorStop(0, 'rgba(62, 64, 70, 0.65)');
-          cg.addColorStop(0.75, 'rgba(92, 95, 100, 0.40)');
-          cg.addColorStop(1, 'rgba(120, 123, 128, 0)');
-          g.fillStyle = cg;
-          g.beginPath(); g.arc(x, y, r * 0.92, 0, Math.PI * 2); g.fill();
-          // Bump rim & bowl
-          bg.strokeStyle = 'rgba(235, 235, 235, 0.65)';
-          bg.lineWidth = Math.max(1.2, r * 0.18);
-          bg.beginPath(); bg.arc(x, y, r, 0, Math.PI * 2); bg.stroke();
-          bg.fillStyle = 'rgba(40, 40, 40, 0.45)';
-          bg.beginPath(); bg.arc(x, y, r * 0.82, 0, Math.PI * 2); bg.fill();
-        }
-        // Occator Crater with bright white salt spots (Cerealia & Vinalia Faculae)
-        const ox = W * 0.54, oy = H * 0.48, or = H * 0.042;
-        g.strokeStyle = 'rgba(225, 228, 235, 0.72)'; g.lineWidth = 2.5;
-        g.beginPath(); g.arc(ox, oy, or, 0, Math.PI * 2); g.stroke();
-        [[ox, oy, or * 0.28], [ox + or * 0.36, oy - or * 0.12, or * 0.16], [ox + or * 0.22, oy + or * 0.24, or * 0.12]].forEach(([sx, sy, sr]) => {
+        g.putImageData(img, 0, 0);
+        // Dense multi-scale cratering: large/medium basins + hundreds of crisp small pockmark craters
+        applyRealCraters(950, 0.048, 0.42, 1000, 1.38);
+        // Occator Crater & Haulani bright salt spots (Cerealia & Vinalia Faculae)
+        const ox = W * 0.54, oy = H * 0.48, or = H * 0.040;
+        [[ox, oy, or * 0.24], [ox + or * 0.34, oy - or * 0.12, or * 0.13], [W * 0.42, H * 0.56, or * 0.18]].forEach(([sx, sy, sr]) => {
           const sg = g.createRadialGradient(sx, sy, 0.5, sx, sy, sr);
-          sg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-          sg.addColorStop(0.55, 'rgba(235, 244, 255, 0.72)');
-          sg.addColorStop(1, 'rgba(220, 230, 240, 0)');
+          sg.addColorStop(0, 'rgba(248, 252, 255, 0.94)');
+          sg.addColorStop(0.50, 'rgba(218, 232, 246, 0.52)');
+          sg.addColorStop(1, 'rgba(190, 205, 220, 0)');
           g.fillStyle = sg;
           g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
         });
       } else if (id === 'haumea') {
-        // Rough crystalline banded icy gray-white surface + dark spot
         g.fillStyle = '#c8ccd2';
         g.fillRect(0, 0, W, H);
-        bg.fillStyle = '#808080';
-        bg.fillRect(0, 0, W, H);
-        // Horizontal crystalline striations / rough ice grain
         for (let i = 0; i < 650; i++) {
           const x = rng(i * 7 + 1) * W, y = rng(i * 7 + 2) * H;
           const rw = (0.03 + rng(i * 7 + 3) * 0.12) * W;
@@ -1870,18 +1967,7 @@ float uMicroRelief(vec3 p) {
           const v = Math.round(135 + rng(i * 7 + 5) * 95);
           g.fillStyle = `rgba(${v},${v + 2},${v + 5},0.22)`;
           g.fillRect(x - rw * 0.5, y - rh * 0.5, rw, rh);
-          const bv = Math.round(80 + rng(i * 7 + 6) * 100);
-          bg.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
-          bg.fillRect(x - rw * 0.5, y - rh * 0.5, rw, rh);
         }
-        // Fine icy pitting & micro-craters
-        for (let i = 0; i < 400; i++) {
-          const x = rng(i * 13 + 3) * W, y = rng(i * 13 + 4) * H;
-          const r = (0.002 + rng(i * 13 + 5) * 0.012) * H;
-          g.fillStyle = rng(i * 19) > 0.5 ? 'rgba(95,98,105,0.32)' : 'rgba(248,250,255,0.32)';
-          g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-        }
-        // Famous dark reddish-gray spot on Haumea
         const dx = W * 0.44, dy = H * 0.50;
         const dg = g.createRadialGradient(dx, dy, H * 0.02, dx, dy, H * 0.18);
         dg.addColorStop(0, 'rgba(115, 86, 78, 0.72)');
@@ -1889,61 +1975,59 @@ float uMicroRelief(vec3 p) {
         dg.addColorStop(1, 'rgba(180, 182, 188, 0)');
         g.fillStyle = dg;
         g.beginPath(); g.arc(dx, dy, H * 0.18, 0, Math.PI * 2); g.fill();
+        applyRealCraters(280, 0.030, 0.28, 2000, 1.05);
       } else if (id === 'makemake') {
-        // Warm terracotta / rusty-pink mottled crust with bright frost streaks & craters
-        g.fillStyle = '#b46252';
-        g.fillRect(0, 0, W, H);
-        bg.fillStyle = '#808080';
-        bg.fillRect(0, 0, W, H);
-        for (let i = 0; i < 360; i++) {
-          const x = rng(i * 9 + 1) * W, y = rng(i * 9 + 2) * H;
-          const rad = (0.025 + rng(i * 9 + 3) * 0.12) * H;
-          const pick = rng(i * 9 + 4);
-          const col = pick > 0.65 ? 'rgba(240, 198, 180, 0.28)' : (pick > 0.3 ? 'rgba(148, 72, 60, 0.32)' : 'rgba(208, 128, 108, 0.28)');
-          const gr = g.createRadialGradient(x, y, 2, x, y, rad);
-          gr.addColorStop(0, col);
-          gr.addColorStop(1, 'rgba(180,98,82,0)');
-          g.fillStyle = gr;
-          g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+        // Authentic Makemake (87864.jpg): rich marbled tholin-rust red, terracotta & pale cream-ochre icy highlands
+        const img = g.createImageData(W, H);
+        const d = img.data;
+        for (let y = 0; y < H; y++) {
+          const v = y / H;
+          for (let x = 0; x < W; x++) {
+            const u = x / W;
+            const warpX = fbm(u * 6.0, v * 3.0, 3) * 0.24;
+            const warpY = fbm(u * 6.0 + 5.2, v * 3.0 + 2.8, 3) * 0.18;
+            const m1 = fbm((u + warpX) * 8.5, (v + warpY) * 4.2, 5);
+            const m2 = fbm(u * 22.0 + 1.9, v * 11.0 + 4.3, 4);
+            const t = Math.max(0, Math.min(1, (m1 * 0.72 + m2 * 0.28 - 0.22) / 0.56));
+            // Blend deep tholin rust (#6d271c) -> terracotta (#b35842) -> pale cream-frost (#dfc2ae)
+            let r, gr, b;
+            if (t < 0.52) {
+              const k = t / 0.52;
+              r = 109 + (179 - 109) * k;
+              gr = 39 + (88 - 39) * k;
+              b = 28 + (66 - 28) * k;
+            } else {
+              const k = (t - 0.52) / 0.48;
+              r = 179 + (223 - 179) * k;
+              gr = 88 + (194 - 88) * k;
+              b = 66 + (174 - 66) * k;
+            }
+            const grain = (vNoise(u * 96.0, v * 48.0) - 0.5) * 26;
+            const p = (y * W + x) * 4;
+            d[p] = clamp255(r + grain);
+            d[p + 1] = clamp255(gr + grain * 0.8);
+            d[p + 2] = clamp255(b + grain * 0.7);
+            d[p + 3] = 255;
+          }
         }
-        // Bright pale methane-frost tectonic streaks & craters
-        for (let f = 0; f < 45; f++) {
-          const x1 = rng(f * 17 + 1) * W, y1 = (0.1 + rng(f * 17 + 2) * 0.8) * H;
-          const ang = (rng(f * 17 + 3) - 0.5) * 1.6;
-          const len = (0.06 + rng(f * 17 + 4) * 0.14) * H;
-          g.strokeStyle = 'rgba(250, 224, 212, 0.32)';
-          g.lineWidth = 1.5 + rng(f * 17 + 5) * 2.5;
-          g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 + Math.cos(ang) * len, y1 + Math.sin(ang) * len); g.stroke();
-        }
-        for (let i = 0; i < 160; i++) {
-          const x = rng(i * 11 + 5) * W, y = (0.08 + rng(i * 11 + 6) * 0.84) * H;
-          const r = (0.004 + Math.pow(rng(i * 11 + 7), 2) * 0.032) * H;
-          g.strokeStyle = 'rgba(252, 222, 210, 0.52)'; g.lineWidth = Math.max(1.1, r * 0.18);
-          g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
-          g.fillStyle = 'rgba(110, 48, 38, 0.45)';
-          g.beginPath(); g.arc(x, y, r * 0.85, 0, Math.PI * 2); g.fill();
-          bg.strokeStyle = 'rgba(225,225,225,0.55)'; bg.lineWidth = Math.max(1, r * 0.18);
-          bg.beginPath(); bg.arc(x, y, r, 0, Math.PI * 2); bg.stroke();
-          bg.fillStyle = 'rgba(50,50,50,0.4)';
-          bg.beginPath(); bg.arc(x, y, r * 0.8, 0, Math.PI * 2); bg.fill();
-        }
+        g.putImageData(img, 0, 0);
+        applyRealCraters(240, 0.034, 0.28, 3000, 1.55);
       } else {
-        // Eris: bright icy blue-white surface with dark charcoal-slate patches & fine tectonic cracks
-        g.fillStyle = '#d8e3f0';
-        g.fillRect(0, 0, W, H);
-        bg.fillStyle = '#808080';
-        bg.fillRect(0, 0, W, H);
-        for (let i = 0; i < 320; i++) {
-          const x = rng(i * 7 + 1) * W, y = rng(i * 7 + 2) * H;
-          const rad = (0.03 + rng(i * 7 + 3) * 0.12) * H;
-          const col = rng(i * 7 + 4) > 0.5 ? 'rgba(244, 249, 255, 0.35)' : 'rgba(176, 194, 216, 0.30)';
-          const gr = g.createRadialGradient(x, y, 2, x, y, rad);
-          gr.addColorStop(0, col);
-          gr.addColorStop(1, 'rgba(216,227,240,0)');
-          g.fillStyle = gr;
-          g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+        // Eris: icy blue-white surface with charcoal-slate regions & realistic 3D craters
+        const img = g.createImageData(W, H);
+        const d = img.data;
+        for (let y = 0; y < H; y++) {
+          const v = y / H;
+          for (let x = 0; x < W; x++) {
+            const u = x / W;
+            const n = fbm(u * 9.0, v * 4.5, 5);
+            const t = Math.max(0, Math.min(1, (n - 0.25) / 0.5));
+            const r = 165 + t * 76, gr = 182 + t * 65, b = 204 + t * 50;
+            const p = (y * W + x) * 4;
+            d[p] = clamp255(r); d[p + 1] = clamp255(gr); d[p + 2] = clamp255(b); d[p + 3] = 255;
+          }
         }
-        // Dark charcoal-slate cryovolcanic/fracture regions (upper-right & scattered)
+        g.putImageData(img, 0, 0);
         [[0.55, 0.34, 0.14], [0.59, 0.42, 0.11], [0.49, 0.30, 0.09], [0.56, 0.56, 0.06]].forEach(([ux, vy, ur]) => {
           for (let k = 0; k < 28; k++) {
             const px = (ux + (rng(k * 13 + ux * 100) - 0.5) * ur * 1.4) * W;
@@ -1956,32 +2040,7 @@ float uMicroRelief(vec3 p) {
             g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
           }
         });
-        // Fine icy tectonic cracks / lineae
-        for (let cIdx = 0; cIdx < 85; cIdx++) {
-          let x = rng(cIdx * 19 + 1) * W, y = (0.1 + rng(cIdx * 19 + 2) * 0.8) * H;
-          g.strokeStyle = cIdx % 2 === 0 ? 'rgba(92, 108, 130, 0.42)' : 'rgba(255, 255, 255, 0.45)';
-          g.lineWidth = 1.2 + rng(cIdx * 19 + 3) * 1.6;
-          g.beginPath(); g.moveTo(x, y);
-          for (let seg = 0; seg < 4; seg++) {
-            x += (rng(cIdx * 31 + seg) - 0.5) * W * 0.06;
-            y += (rng(cIdx * 43 + seg) - 0.5) * H * 0.08;
-            g.lineTo(x, y);
-          }
-          g.stroke();
-        }
-        // Crisp craters
-        for (let i = 0; i < 150; i++) {
-          const x = rng(i * 11 + 2) * W, y = (0.08 + rng(i * 11 + 3) * 0.84) * H;
-          const r = (0.004 + Math.pow(rng(i * 11 + 4), 2.1) * 0.032) * H;
-          g.strokeStyle = 'rgba(255, 255, 255, 0.65)'; g.lineWidth = Math.max(1.1, r * 0.16);
-          g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
-          g.fillStyle = 'rgba(110, 128, 150, 0.48)';
-          g.beginPath(); g.arc(x, y, r * 0.85, 0, Math.PI * 2); g.fill();
-          bg.strokeStyle = 'rgba(235,235,235,0.6)'; bg.lineWidth = Math.max(1, r * 0.18);
-          bg.beginPath(); bg.arc(x, y, r, 0, Math.PI * 2); bg.stroke();
-          bg.fillStyle = 'rgba(45,45,45,0.45)';
-          bg.beginPath(); bg.arc(x, y, r * 0.8, 0, Math.PI * 2); bg.fill();
-        }
+        applyRealCraters(320, 0.036, 0.38, 4000, 1.28);
       }
 
       const tex = new THREE.CanvasTexture(c);
@@ -2253,16 +2312,7 @@ float uMicroRelief(vec3 p) {
           bg.fillStyle = bright ? 'rgba(220,220,220,0.28)' : 'rgba(38,38,38,0.28)';
           bg.beginPath(); bg.arc(mx, my, mr * 1.15, 0, Math.PI * 2); bg.fill();
         }
-        if (id === 'ceres' || id === 'eris') {
-          for (let r = 0; r < 18; r++) {
-            const rx = rng(r * 23 + 5) * W, ry = (0.15 + rng(r * 23 + 6) * 0.7) * H;
-            const len = (0.04 + rng(r * 23 + 7) * 0.10) * H;
-            const ang = rng(r * 23 + 8) * Math.PI * 2;
-            g.strokeStyle = 'rgba(236,242,250,0.22)';
-            g.lineWidth = 1.2;
-            g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + Math.cos(ang) * len, ry + Math.sin(ang) * len); g.stroke();
-          }
-        }
+
       }
       const map = new THREE.CanvasTexture(c);
       map.wrapS = THREE.RepeatWrapping;

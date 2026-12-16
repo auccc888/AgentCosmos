@@ -317,43 +317,44 @@
           float cs = cos(rot), sn = sin(rot);
           vec3 pRot = vec3(vPos.x * cs - vPos.z * sn, vPos.y, vPos.x * sn + vPos.z * cs);
 
-          // Solar granulation (convection cells)
+          // Solar granulation (rice-grain convection cells + fine intergranular lanes)
           float nWarp = fbm(pRot * 8.0 + vec3(uTime * 0.012));
-          float granCoarse = fbm(pRot * 12.0 + vec3(nWarp * 0.6));
-          float granFine = noise3(pRot * 38.0 + vec3(uTime * 0.05, -uTime * 0.04, 0.0));
-          float gran = mix(granCoarse, granFine, 0.45);
+          float granCoarse = fbm(pRot * 14.0 + vec3(nWarp * 0.55));
+          float granCell = 1.0 - abs(noise3(pRot * 46.0 + vec3(uTime * 0.04, -uTime * 0.03, 0.0)) * 2.0 - 1.0);
+          float granMicro = noise3(pRot * 96.0 + vec3(uTime * 0.06, 0.0, -uTime * 0.05));
+          float gran = mix(granCoarse, granCell * 0.72 + granMicro * 0.28, 0.58);
 
-          // Active sunspot groups (umbra + penumbra + faculae)
+          // Active sunspot groups (umbra + filamentary penumbra + bright limb faculae)
           float p1, f1, p2, f2, p3, f3, p4, f4, p5, f5, p6, f6;
-          float u1 = spotMask(pRot, normalize(vec3( 0.22,  0.18,  0.96)), 0.036, 0.088, nWarp - 0.5, p1, f1);
-          float u2 = spotMask(pRot, normalize(vec3( 0.30,  0.14,  0.94)), 0.022, 0.056, granCoarse - 0.5, p2, f2);
-          float u3 = spotMask(pRot, normalize(vec3(-0.34, -0.22,  0.91)), 0.042, 0.102, granCoarse - 0.5, p3, f3);
-          float u4 = spotMask(pRot, normalize(vec3(-0.24, -0.26,  0.93)), 0.020, 0.050, nWarp - 0.5, p4, f4);
-          float u5 = spotMask(pRot, normalize(vec3( 0.52, -0.15,  0.84)), 0.028, 0.072, nWarp - 0.5, p5, f5);
-          float u6 = spotMask(pRot, normalize(vec3(-0.12,  0.34,  0.93)), 0.024, 0.060, granCoarse - 0.5, p6, f6);
+          float u1 = spotMask(pRot, normalize(vec3( 0.22,  0.18,  0.96)), 0.034, 0.084, nWarp - 0.5, p1, f1);
+          float u2 = spotMask(pRot, normalize(vec3( 0.30,  0.14,  0.94)), 0.020, 0.052, granCoarse - 0.5, p2, f2);
+          float u3 = spotMask(pRot, normalize(vec3(-0.34, -0.22,  0.91)), 0.040, 0.098, granCoarse - 0.5, p3, f3);
+          float u4 = spotMask(pRot, normalize(vec3(-0.24, -0.26,  0.93)), 0.019, 0.048, nWarp - 0.5, p4, f4);
+          float u5 = spotMask(pRot, normalize(vec3( 0.52, -0.15,  0.84)), 0.026, 0.068, nWarp - 0.5, p5, f5);
+          float u6 = spotMask(pRot, normalize(vec3(-0.12,  0.34,  0.93)), 0.022, 0.056, granCoarse - 0.5, p6, f6);
 
           float umbra = clamp(u1 + u2 + u3 + u4 + u5 + u6, 0.0, 1.0);
           float penumbra = clamp(p1 + p2 + p3 + p4 + p5 + p6, 0.0, 1.0) * (1.0 - umbra);
           float faculae = clamp(f1 + f2 + f3 + f4 + f5 + f6, 0.0, 1.0) * (0.35 + 0.65 * (1.0 - mu));
 
-          // Limb darkening
-          float limb = pow(mu, mix(0.28, 0.52, uSolarFilter));
-          vec3 coreCol = mix(uColor, vec3(1.48, 1.18, 0.40), uSolarFilter);
-          vec3 midCol  = mix(uColor * vec3(1.0, 0.90, 0.72), vec3(1.18, 0.52, 0.07), uSolarFilter);
-          vec3 edgeCol = mix(uColor * vec3(0.95, 0.68, 0.40), vec3(0.68, 0.14, 0.02), uSolarFilter);
+          // Realistic Eddington limb darkening (bright luminous golden-cream photosphere, warm amber limb)
+          float limb = mix(pow(mu, 0.28), 0.34 + 0.66 * pow(mu, 0.48), uSolarFilter);
+          vec3 coreCol = mix(uColor, vec3(1.78, 1.50, 0.82), uSolarFilter);
+          vec3 midCol  = mix(uColor * vec3(1.0, 0.90, 0.72), vec3(1.42, 0.80, 0.18), uSolarFilter);
+          vec3 edgeCol = mix(uColor * vec3(0.95, 0.68, 0.40), vec3(0.98, 0.34, 0.05), uSolarFilter);
 
-          vec3 col = mix(edgeCol, midCol, smoothstep(0.0, 0.48, limb));
-          col = mix(col, coreCol, smoothstep(0.45, 0.98, limb));
+          vec3 col = mix(edgeCol, midCol, smoothstep(0.18, 0.58, limb));
+          col = mix(col, coreCol, smoothstep(0.54, 0.98, limb));
 
-          // Apply granulation & faculae
-          float granAmp = mix(0.05, 0.22, uSolarFilter);
-          col *= (1.0 - granAmp * 0.5 + gran * granAmp);
-          col += vec3(0.32, 0.24, 0.08) * faculae * mix(0.15, 0.55, uSolarFilter);
+          // Apply cellular granulation & bright faculae
+          float granAmp = mix(0.05, 0.18, uSolarFilter);
+          col *= (1.0 - granAmp * 0.42 + gran * granAmp);
+          col += vec3(0.42, 0.32, 0.12) * faculae * mix(0.15, 0.62, uSolarFilter);
 
           // Apply sunspot penumbra & deep umbra
           float spotVis = mix(0.22, 1.0, uSolarFilter);
-          vec3 penCol = mix(col * 0.55, vec3(0.34, 0.10, 0.02), uSolarFilter);
-          vec3 umbCol = mix(col * 0.25, vec3(0.04, 0.01, 0.005), uSolarFilter);
+          vec3 penCol = mix(col * 0.55, col * vec3(0.46, 0.30, 0.16), uSolarFilter);
+          vec3 umbCol = mix(col * 0.25, vec3(0.05, 0.015, 0.005), uSolarFilter);
           col = mix(col, penCol, penumbra * spotVis);
           col = mix(col, umbCol, umbra * spotVis);
 
@@ -2370,7 +2371,7 @@
       }
 
       // Continuous 360-degree terrain with seamless horizon fade
-      const isHighland = (loc.id === 'mountain' || loc.id === 'atacama' || loc.id === 'arctic');
+      const isHighland = (loc.id === 'atacama' || loc.id === 'arctic');
       const segs = isHighland ? 176 : 64;
       const tSize = isHighland ? 280 : 180;
       const terrainGeo = new THREE.PlaneGeometry(tSize, tSize, segs, segs);
@@ -2392,7 +2393,7 @@
         const vx = pos.getX(i), vz = pos.getZ(i);
         const d = Math.hypot(vx, vz);
         let y = 0;
-        if (loc.id === 'mountain' || loc.id === 'atacama' || loc.id === 'arctic') {
+        if (loc.id === 'atacama' || loc.id === 'arctic') {
           const startD = (loc.id === 'mountain') ? 48.0 : 34.0;
           if (d > startD) {
             const innerBlend = Math.min(1, (d - startD) / 26.0);
@@ -2504,6 +2505,8 @@ float mtnRockH(vec2 p){
   }`);
           };
         }
+      } else if (loc.id === 'mountain') {
+        terrainMat = new THREE.MeshStandardMaterial({ color: 0x263142, map: rockTex, bumpMap: rockTex, bumpScale: 0.14, roughness: 0.95, metalness: 0.04 });
       } else {
         const grassTex = makeGrassTexture();
         terrainMat = new THREE.MeshStandardMaterial({ map: grassTex, bumpMap: grassTex, bumpScale: 0.18, roughness: 0.96, metalness: 0.0 });
@@ -2589,23 +2592,88 @@ float mtnRockH(vec2 p){
           rock.rotation.set(b * 0.3, b * 0.9, 0);
           groundGroup.add(rock);
         }
-        // 2nd distant towering jagged alpine range for deep parallax silhouette
-        const farPts = 128;
+        // Crisp faceted 3D Alpine peaks (2 overlapping rings + distant silhouette, zero blurry heightmap blobs)
+        const buildAlpinePeak = (rad, h, seed, snowLine) => {
+          const raw = new THREE.ConeGeometry(rad, h, 8, 4);
+          const p = raw.attributes.position;
+          for (let i = 0; i < p.count; i++) {
+            const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+            const t = (vy + h * 0.5) / h; // 0 bottom .. 1 tip
+            if (t > 0.02 && t < 0.99) {
+              const ang = Math.atan2(vz, vx);
+              const n1 = Math.sin(ang * 3.0 + seed * 1.7 + t * 2.5);
+              const n2 = Math.cos(ang * 5.0 - seed * 2.3);
+              const scaleR = 1.0 + n1 * 0.24 + n2 * 0.14;
+              p.setX(i, vx * scaleR);
+              p.setZ(i, vz * scaleR);
+              p.setY(i, vy + n1 * h * 0.06);
+            }
+          }
+          const geo = raw.toNonIndexed();
+          geo.computeVertexNormals();
+          const gp = geo.attributes.position;
+          const gn = geo.attributes.normal;
+          const cols = new Float32Array(gp.count * 3);
+          for (let i = 0; i < gp.count; i++) {
+            const ny = gn.getY(i);
+            const hNorm = (gp.getY(i) + h * 0.5) / h;
+            const jitter = Math.sin(gp.getX(i) * 0.35 + seed) * 0.07;
+            const isSnow = (hNorm + jitter > snowLine) && ny > 0.28;
+            if (isSnow) {
+              const sShade = 0.78 + 0.22 * Math.max(0, ny);
+              cols[i * 3] = 0.44 * sShade;
+              cols[i * 3 + 1] = 0.53 * sShade;
+              cols[i * 3 + 2] = 0.68 * sShade;
+            } else {
+              const rShade = 0.65 + 0.35 * Math.max(0, hNorm);
+              cols[i * 3] = 0.055 * rShade;
+              cols[i * 3 + 1] = 0.072 * rShade;
+              cols[i * 3 + 2] = 0.105 * rShade;
+            }
+          }
+          geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+          return geo;
+        };
+        const peakMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.04, flatShading: true });
+        // Ring 1: Foothill granite crags
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2 + (i % 3) * 0.08;
+          const dist = 56 + (i % 4) * 5.5;
+          const rad = 14 + (i % 3) * 4.5;
+          const h = 12 + (i % 5) * 2.8;
+          const pk = new THREE.Mesh(buildAlpinePeak(rad, h, i * 1.9, 0.72), peakMat);
+          pk.position.set(Math.sin(ang) * dist, -1.75 + h * 0.5, -Math.cos(ang) * dist);
+          pk.rotation.y = i * 0.85;
+          groundGroup.add(pk);
+        }
+        // Ring 2: Towering snow-capped Alpine peaks
+        for (let i = 0; i < 26; i++) {
+          const ang = (i / 26) * Math.PI * 2 + 0.14;
+          const dist = 80 + (i % 3) * 9.0;
+          const rad = 20 + (i % 4) * 5.5;
+          const h = 23 + (i % 5) * 3.8;
+          const pk = new THREE.Mesh(buildAlpinePeak(rad, h, i * 3.1 + 7.0, 0.56), peakMat);
+          pk.position.set(Math.sin(ang) * dist, -1.85 + h * 0.5, -Math.cos(ang) * dist);
+          pk.rotation.y = i * 1.3;
+          groundGroup.add(pk);
+        }
+        // Ring 3: Distant faceted horizon silhouette
+        const farPts = 96;
         const farGeo = new THREE.CylinderGeometry(168, 174, 34, farPts, 1, true);
         const fp = farGeo.attributes.position;
         for (let i = 0; i < fp.count; i++) {
           const fy = fp.getY(i);
           if (fy > 0) {
             const ang = Math.atan2(fp.getZ(i), fp.getX(i));
-            const hPeak = (1.0 - Math.abs(Math.sin(ang * 7.0 + 0.5))) * 16.0 + (1.0 - Math.abs(Math.cos(ang * 13.0 - 1.1))) * 9.0 + Math.sin(ang * 23.0) * 3.5;
+            const hPeak = (1.0 - Math.abs(Math.sin(ang * 7.0 + 0.5))) * 15.0 + (1.0 - Math.abs(Math.cos(ang * 13.0 - 1.1))) * 8.5 + Math.sin(ang * 23.0) * 3.0;
             fp.setY(i, -2.0 + hPeak);
           } else {
             fp.setY(i, -12.0);
           }
         }
         farGeo.computeVertexNormals();
-        const farMtn = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: 0x091122, roughness: 0.98, side: THREE.BackSide }));
-        farMtn.position.y = 4.0;
+        const farMtn = new THREE.Mesh(farGeo, new THREE.MeshStandardMaterial({ color: 0x070d1a, roughness: 0.98, flatShading: true, side: THREE.BackSide }));
+        farMtn.position.y = 3.5;
         groundGroup.add(farMtn);
 
         // Soft ground-hugging valley mist

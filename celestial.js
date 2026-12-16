@@ -1728,7 +1728,7 @@
       function makeMoonTexture(name) {
         window._moonTexCache = window._moonTexCache || {};
         if (window._moonTexCache[name]) return window._moonTexCache[name];
-        const W = 1024, H = 512;
+        const W = 512, H = 256;
         const c = document.createElement('canvas'); c.width = W; c.height = H;
         const g = c.getContext('2d');
         const bc = document.createElement('canvas'); bc.width = W; bc.height = H;
@@ -2071,14 +2071,14 @@
 
       const PLANET_MOONS = {
         mars: [
-          { name: 'Phobos', color: 0xffffff, orbitR: obj.radius * 1.55, periodDays: 0.31891023, L0Deg: 192.0, size: obj.radius * 0.080, tilt: 0.04, irregular: [1.28, 0.92, 0.84] },
-          { name: 'Deimos', color: 0xffffff, orbitR: obj.radius * 2.25, periodDays: 1.2624407, L0Deg: 247.0, size: obj.radius * 0.060, tilt: 0.05, irregular: [1.20, 0.94, 0.88] }
+          { name: 'Phobos', color: 0xffffff, orbitR: obj.radius * 2.25, periodDays: 0.31891023, L0Deg: 192.0, size: obj.radius * 0.080, tilt: 0.04, irregular: [1.28, 0.92, 0.84] },
+          { name: 'Deimos', color: 0xffffff, orbitR: obj.radius * 3.85, periodDays: 1.2624407, L0Deg: 247.0, size: obj.radius * 0.060, tilt: 0.05, irregular: [1.20, 0.94, 0.88] }
         ],
         jupiter: [
-          { name: 'Io', color: 0xffffff, orbitR: obj.radius * 1.55, periodDays: 1.769137786, L0Deg: 106.077, size: obj.radius * 0.095, tilt: 0.05 },
-          { name: 'Europa', color: 0xffffff, orbitR: obj.radius * 2.05, periodDays: 3.551181041, L0Deg: 175.732, size: obj.radius * 0.085, tilt: 0.05 },
-          { name: 'Ganymede', color: 0xffffff, orbitR: obj.radius * 2.75, periodDays: 7.15455296, L0Deg: 120.559, size: obj.radius * 0.122, tilt: 0.05 },
-          { name: 'Callisto', color: 0xffffff, orbitR: obj.radius * 3.85, periodDays: 16.6890184, L0Deg: 84.445, size: obj.radius * 0.106, tilt: 0.05 }
+          { name: 'Io', color: 0xffffff, orbitR: obj.radius * 3.25, periodDays: 1.769137786, L0Deg: 106.077, size: obj.radius * 0.095, tilt: 0.05 },
+          { name: 'Europa', color: 0xffffff, orbitR: obj.radius * 4.95, periodDays: 3.551181041, L0Deg: 175.732, size: obj.radius * 0.085, tilt: 0.05 },
+          { name: 'Ganymede', color: 0xffffff, orbitR: obj.radius * 7.60, periodDays: 7.15455296, L0Deg: 120.559, size: obj.radius * 0.122, tilt: 0.05 },
+          { name: 'Callisto', color: 0xffffff, orbitR: obj.radius * 12.20, periodDays: 16.6890184, L0Deg: 84.445, size: obj.radius * 0.106, tilt: 0.05 }
         ],
         saturn: [
           { name: 'Mimas', color: 0xffffff, orbitR: obj.radius * 3.07, periodDays: 0.942422, L0Deg: 127.6, size: obj.radius * 0.045, tilt: 0.10 },
@@ -2090,22 +2090,22 @@
           { name: 'Iapetus', color: 0xffffff, orbitR: obj.radius * 58.94, periodDays: 79.3215, L0Deg: 76.4, size: obj.radius * 0.066, tilt: 0.25 }
         ],
         uranus: [
-          { name: 'Miranda', color: 0xffffff, orbitR: obj.radius * 1.48, periodDays: 1.413479, L0Deg: 311.0, size: obj.radius * 0.068, vertical: true },
-          { name: 'Titania', color: 0xffffff, orbitR: obj.radius * 2.10, periodDays: 8.705872, L0Deg: 24.6, size: obj.radius * 0.105, vertical: true },
-          { name: 'Oberon', color: 0xffffff, orbitR: obj.radius * 2.75, periodDays: 13.463239, L0Deg: 283.1, size: obj.radius * 0.105, vertical: true }
+          { name: 'Miranda', color: 0xffffff, orbitR: obj.radius * 2.80, periodDays: 1.413479, L0Deg: 311.0, size: obj.radius * 0.068, vertical: true },
+          { name: 'Titania', color: 0xffffff, orbitR: obj.radius * 4.25, periodDays: 8.705872, L0Deg: 24.6, size: obj.radius * 0.105, vertical: true },
+          { name: 'Oberon', color: 0xffffff, orbitR: obj.radius * 5.85, periodDays: 13.463239, L0Deg: 283.1, size: obj.radius * 0.105, vertical: true }
         ],
         neptune: [
-          { name: 'Triton', color: 0xffffff, orbitR: obj.radius * 2.25, periodDays: -5.876854, L0Deg: 264.5, size: obj.radius * 0.140, tilt: 0.32 }
+          { name: 'Triton', color: 0xffffff, orbitR: obj.radius * 5.80, periodDays: -5.876854, L0Deg: 264.5, size: obj.radius * 0.140, tilt: 0.32 }
         ],
         haumea: [
-          { name: "Hi'iaka", color: 0xffffff, orbitR: obj.radius * 2.35, periodDays: 49.12, L0Deg: 131.8, size: obj.radius * 0.22, tilt: 0.45 },
-          { name: 'Namaka', color: 0xffffff, orbitR: obj.radius * 1.85, periodDays: 18.28, L0Deg: 309.4, size: obj.radius * 0.16, tilt: -0.35 }
+          { name: "Hi'iaka", color: 0xffffff, orbitR: obj.radius * 3.45, periodDays: 49.12, L0Deg: 131.8, size: obj.radius * 0.22, tilt: 0.45 },
+          { name: 'Namaka', color: 0xffffff, orbitR: obj.radius * 2.55, periodDays: 18.28, L0Deg: 309.4, size: obj.radius * 0.16, tilt: -0.35 }
         ],
         eris: [
-          { name: 'Dysnomia', color: 0xffffff, orbitR: obj.radius * 2.4, periodDays: 15.774, L0Deg: 80.2, size: obj.radius * 0.24, tilt: 0.22 }
+          { name: 'Dysnomia', color: 0xffffff, orbitR: obj.radius * 3.50, periodDays: 15.774, L0Deg: 80.2, size: obj.radius * 0.24, tilt: 0.22 }
         ],
         pluto: [
-          { name: 'Charon', color: 0xffffff, orbitR: obj.radius * 2.35, periodDays: 6.387230, L0Deg: 223.1, size: obj.radius * 0.45, tilt: 0.18 }
+          { name: 'Charon', color: 0xffffff, orbitR: obj.radius * 3.10, periodDays: 6.387230, L0Deg: 223.1, size: obj.radius * 0.45, tilt: 0.18 }
         ]
       };
       if (PLANET_MOONS[obj.id]) {

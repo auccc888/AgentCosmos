@@ -1795,7 +1795,7 @@ float uMicroRelief(vec3 p) {
     }
 
     function makeHiResDwarfMap(id, maxTex = 2048) {
-      const W = maxTex >= 2048 ? 2048 : 1024;
+      const W = 1024;
       const H = Math.floor(W / 2);
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');

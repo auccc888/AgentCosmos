@@ -346,9 +346,11 @@
         }
       }
       window._animFrame = (window._animFrame || 0) + 1;
-      const laptopLive = nakedEyeMode && laptopScreenMesh && ownedOptics.includes('videocam') && videoCamActive;
+      const isOrbitLocNow = (typeof getLocation === 'function' && getLocation().id === 'orbit');
+      const laptopLive = nakedEyeMode && !isOrbitLocNow && laptopScreenMesh && ownedOptics.includes('videocam') && videoCamActive;
       if (laptopLive) {
-        if (window._animFrame % 2 === 0 || laptopScreenMesh.material.map !== laptopRT.texture) {
+        const lapStep = laptopViewMode ? 2 : 15;
+        if (window._animFrame % lapStep === 0 || laptopScreenMesh.material.map !== laptopRT.texture) {
         const scMag = Math.max(1, getMagnification());
         const baseLapFov = Math.max(0.85, Math.min(28, (82 / scMag) * 0.72));
         const liveFov = Math.max(getMinScopeFov(), Math.min(45, baseLapFov / laptopZoom));

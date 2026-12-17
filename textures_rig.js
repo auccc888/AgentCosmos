@@ -65,12 +65,31 @@
         metalness: isCarbonScope ? 0.56 : 0.42
       });
 
-      const isDob = (sc.id === 'dob250' || sc.id === 'dob600') && tripod.tier < 5;
+      const isOrbitRig = (typeof getLocation === 'function' && getLocation().id === 'orbit');
+      const isDob = !isOrbitRig && (sc.id === 'dob250' || sc.id === 'dob600') && tripod.tier < 5;
       const isOmni = !!tripod.full360;
-      const isPier = tripod.tier === 5 && !isOmni;
+      const isPier = !isOrbitRig && tripod.tier === 5 && !isOmni;
       const mountWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.24, metalness: 0.18 });
       const mountGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.32, metalness: 0.45 });
-      if (isDob) {
+      if (isOrbitRig) {
+        // Space-grade bolted orbital gimbal pedestal with gold Kapton MLI sleeve & passive radiator fins
+        const orbGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.24, metalness: 0.90, emissive: 0x451a03, emissiveIntensity: 0.10 });
+        const orbTiMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.30, metalness: 0.85 });
+        const orbFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.35, 0.08, 8), orbTiMat);
+        orbFlange.position.y = 0.04;
+        const orbGoldRing = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.23, 0.28, 16), orbGoldMat);
+        orbGoldRing.position.y = 0.21;
+        const orbCol = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.155, 0.64, 20), orbTiMat);
+        orbCol.position.y = 0.64;
+        for (let fi = 0; fi < 4; fi++) {
+          const fa = (fi * Math.PI) / 2 + Math.PI / 4;
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.36, 0.11), metalSilver);
+          fin.position.set(Math.cos(fa) * 0.18, 0.62, Math.sin(fa) * 0.18);
+          fin.rotation.y = -fa;
+          scopeRig.add(fin);
+        }
+        scopeRig.add(orbFlange, orbGoldRing, orbCol);
+      } else if (isDob) {
         const dobWoodMat = new THREE.MeshStandardMaterial({ color: 0x3b1c0a, roughness: 0.78 });
         const dobBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.78, 24), dobWoodMat);
         dobBase.position.y = 0.39;
@@ -808,6 +827,7 @@
         const cableMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.65 });
         const usbMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
 
+        if (!isOrbitRig) {
         // 12V LiFePO4 Power Station with digital voltmeter screen & carry handle
         const batBox = new THREE.Mesh(
           new THREE.BoxGeometry(0.23, 0.145, 0.165),
@@ -822,7 +842,9 @@
         batLed.position.set(-0.48, 0.095, 0.424);
         scopeRig.add(batBox, batHandle, batScreen, batLed);
 
-        if (hasGoTo) {
+        }
+
+        if (hasGoTo && !isOrbitRig) {
           const pwrCurve = new THREE.CatmullRomCurve3([
             new THREE.Vector3(-0.54, 0.14, 0.32),
             new THREE.Vector3(-0.24, 0.35, 0.15),
@@ -832,7 +854,65 @@
           scopeRig.add(new THREE.Mesh(new THREE.TubeGeometry(pwrCurve, 20, 0.005, 6, false), cableMat));
         }
 
-        if (hasLaptop) {
+        if (hasLaptop && isOrbitRig) {
+          // Hermetic pressurized orbital flight console + armored space monitor bolted to JWST deck
+          const tblX = -0.82, tblZ = 0.16, tblY = 0.88;
+          const orbTiMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.30, metalness: 0.85 });
+          const orbGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.24, metalness: 0.90, emissive: 0x451a03, emissiveIntensity: 0.10 });
+          const conFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.06, 8), orbTiMat);
+          conFoot.position.set(tblX, 0.03, tblZ);
+          const conMli = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.28, 12), orbGoldMat);
+          conMli.position.set(tblX, 0.19, tblZ);
+          const conPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.56, 12), orbTiMat);
+          conPillar.position.set(tblX, 0.58, tblZ);
+          const conDeck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.065, 0.30), orbTiMat);
+          conDeck.position.set(tblX, tblY, tblZ);
+          // Flight-deck status strip & passive rear radiator fins
+          const conStrip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.04), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          conStrip.position.set(tblX, tblY + 0.036, tblZ + 0.09);
+          for (let ri = -2; ri <= 2; ri++) {
+            const rFin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.16, 0.05), metalSilver);
+            rFin.position.set(tblX + ri * 0.065, tblY + 0.14, tblZ - 0.17);
+            scopeRig.add(rFin);
+          }
+          const monHousing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.032), orbTiMat);
+          monHousing.position.set(tblX, tblY + 0.145, tblZ - 0.13);
+          monHousing.rotation.x = -0.18;
+          const monGoldBack = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.21, 0.012), orbGoldMat);
+          monGoldBack.position.set(tblX, tblY + 0.145, tblZ - 0.148);
+          monGoldBack.rotation.x = -0.18;
+          if (!window._laptopScreenTex || window._laptopScreenTexIsOrbit !== true) {
+            window._laptopScreenTexIsOrbit = true;
+            const lc = document.createElement('canvas'); lc.width = 256; lc.height = 160;
+            const lg = lc.getContext('2d');
+            lg.fillStyle = '#020617'; lg.fillRect(0, 0, 256, 160);
+            lg.strokeStyle = '#0ea5e9'; lg.lineWidth = 2; lg.strokeRect(8, 8, 240, 144);
+            lg.fillStyle = '#38bdf8'; lg.font = 'bold 14px monospace'; lg.fillText('AGENTSCOPE ORBITAL LINK', 18, 28);
+            lg.strokeStyle = 'rgba(56,189,248,0.45)';
+            lg.beginPath(); lg.arc(92, 92, 42, 0, Math.PI * 2); lg.stroke();
+            lg.fillStyle = '#fde047'; lg.beginPath(); lg.arc(92, 92, 9, 0, Math.PI * 2); lg.fill();
+            lg.fillStyle = '#4ade80'; lg.font = '11px monospace';
+            lg.fillText('CMOS: LIVE', 150, 62);
+            lg.fillText('GOTO: LOCKED', 150, 82);
+            lg.fillText('TRACK: L2-SYNC', 150, 102);
+            window._laptopScreenTex = new THREE.CanvasTexture(lc);
+          }
+          const orbScreen = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.31, 0.195),
+            new THREE.MeshBasicMaterial({ map: window._laptopScreenTex, toneMapped: false })
+          );
+          orbScreen.position.set(tblX, tblY + 0.145, tblZ - 0.112);
+          orbScreen.rotation.x = -0.18;
+          laptopScreenMesh = orbScreen;
+          // Gold-braided aerospace umbilical from console to orbital mount
+          const umbCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(tblX + 0.16, 0.22, tblZ),
+            new THREE.Vector3(-0.42, 0.10, 0.10),
+            new THREE.Vector3(-0.18, 0.20, 0.04)
+          ]);
+          scopeRig.add(conFoot, conMli, conPillar, conDeck, conStrip, monHousing, monGoldBack, orbScreen);
+          scopeRig.add(new THREE.Mesh(new THREE.TubeGeometry(umbCurve, 16, 0.009, 8, false), orbGoldMat));
+        } else if (hasLaptop) {
           // Detailed aluminum/carbon folding field table with cross-braces, rubber feet, eyepiece case & red astro-torch
           const tblX = -0.78, tblZ = 0.16, tblY = 0.88;
           if (!window._tableTopTex) {
@@ -908,7 +988,8 @@
           lapBezel.position.set(tblX - 0.03, tblY + 0.13, tblZ - 0.133);
           lapBezel.rotation.x = -0.18;
           scopeRig.add(lapHinge, lapBezel);
-          if (!window._laptopScreenTex) {
+          if (!window._laptopScreenTex || window._laptopScreenTexIsOrbit !== false) {
+            window._laptopScreenTexIsOrbit = false;
             const lc = document.createElement('canvas'); lc.width = 256; lc.height = 160;
             const lg = lc.getContext('2d');
             lg.fillStyle = '#020617'; lg.fillRect(0, 0, 256, 160);

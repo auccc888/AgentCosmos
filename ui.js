@@ -14,7 +14,7 @@
         camera.position.set(0, 0, 0);
       }
       if (scopeRig) {
-        scopeRig.visible = (getLocation().id !== 'orbit') && (nakedEyeMode || !!window._3dSwapViewing);
+        scopeRig.visible = nakedEyeMode || !!window._3dSwapViewing;
       }
       const targetFov = (nakedEyeMode && laptopViewMode)
         ? 42
@@ -224,7 +224,7 @@
       if (!nakedEyeMode) {
         const isDsoTarget = !!(obj && (obj.isNebula || obj.isGalaxy || obj.isCluster));
         const sunObj = (typeof getSolarState === 'function') ? getSolarState() : null;
-        const nearSun = !!(obj && obj.id === 'sun') || (sunObj && sunObj.alt > -6 && Math.hypot(((camAz - sunObj.az + 540) % 360) - 180, camAlt - sunObj.alt) < Math.max(4.5, fovDeg * 0.75));
+        const nearSun = !!(obj && obj.id === 'sun') || (sunObj && sunObj.alt > -6 && Math.hypot(((camAz - sunObj.az + 540) % 360) - 180, camAlt - sunObj.alt) < Math.max(4.5, ((typeof camera !== 'undefined' && camera && camera.fov) ? camera.fov : 1.0) * 0.75));
         if (nearSun) {
           imgBrightness = Math.max(0.95, imgBrightness);
           if (curFilter.id !== 'solar') {
@@ -340,12 +340,11 @@
       if (cmosEl) cmosEl.classList.toggle('active', !nakedEyeMode && hasVcam);
 
       const hasLaptopOwned = ownedOptics.includes('laptop');
-      const isOrbitNow = (typeof getLocation === 'function' && getLocation().id === 'orbit');
-      if (!nakedEyeMode || !hasLaptopOwned || isOrbitNow) laptopViewMode = false;
+      if (!nakedEyeMode || !hasLaptopOwned) laptopViewMode = false;
       const nakedCtrlEl = document.getElementById('nakedEyeControls');
       if (nakedCtrlEl) nakedCtrlEl.style.display = (nakedEyeMode && !laptopViewMode) ? 'flex' : 'none';
       const enterLapBtn = document.getElementById('enterLaptopViewBtn');
-      if (enterLapBtn) enterLapBtn.style.display = (nakedEyeMode && !laptopViewMode && hasLaptopOwned && !isOrbitNow) ? 'block' : 'none';
+      if (enterLapBtn) enterLapBtn.style.display = (nakedEyeMode && !laptopViewMode && hasLaptopOwned) ? 'block' : 'none';
       const lapCtrlEl = document.getElementById('laptopViewControls');
       if (lapCtrlEl) lapCtrlEl.style.display = (nakedEyeMode && laptopViewMode) ? 'flex' : 'none';
       const lapZLbl = document.getElementById('lapZoomLabel');
@@ -1091,7 +1090,7 @@
 
       const wasNaked = nakedEyeMode;
       window._3dSwapViewing = true;
-      if (scopeRig) scopeRig.visible = (getLocation().id !== 'orbit');
+      if (scopeRig) scopeRig.visible = true;
       const mask = document.getElementById('eyepieceMask');
       if (mask && !wasNaked) mask.classList.add('naked-eye');
 
@@ -1748,85 +1747,11 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
-            <strong>v5.46.78</strong> — Оптимизация FPS в Telegram WebView: убран лишний двойной рендер экрана ноутбука на Орбите и в обычном режиме 1x, ускорена фоновая генерация карт карликовых планет и спутников в 4 раза.<br>
-            <strong>v5.46.77</strong> — Разнесены орбиты спутников Юпитера, Нептуна (Тритон больше не перекрывается тёмной стороной планеты), Марса, Урана и карликовых планет.<br>
-            <strong>v5.46.76</strong> — Фотореалистичная Церера с 950+ плотными 3D-кратерами и глубоким терминатором (как на снимках NASA Dawn), усиленный 3D-рельеф всех карликовых планет и спутников (1024×512).<br>
-            <strong>v5.46.75</strong> — Настоящие 3D-кратеры с направленными тенями, неровными валами и убранными кольцами в detail-карте, плюс новая мраморно-ржавая текстура Макемаке.<br>
-            <strong>v5.46.74</strong> — Сброшен старый кэш IndexedDB (чтобы сразу загрузились новые 3D-кратеры карликовых планет без пузырей) и исправлен режим ноутбука (скрыт на Орбите + правильный зум экрана на телефонах).<br>
-            <strong>v5.46.73</strong> — Аудит безопасности и багфикс: исправлена запись инвентаря в базу игроков, усилена защита админ-меню (полное удаление из DOM у других игроков + проверка ID/username).<br>
-            <strong>v5.46.72</strong> — Полная база данных игроков в админ-панели (показывает всех игроков, даже если они ещё не в топе, и всю телеметрию профиля/устройства/прогресса).<br>
-            <strong>v5.46.71</strong> — Реалистичная туманность Ориона (M42 в духе снимков Hubble), 3D-кратеры на карликовых планетах и спутниках вместо плоских колец и яркая фотосфера Солнца под фильтром ND5.<br>
-            <strong>v5.46.70</strong> — Добавлена рассылка в ЛС бота из админ-панели (по неактивным 3+ дня, всем или тест себе).<br>
-            <strong>v5.46.66</strong> — Живой счётчик онлайна в шапке и таблице лидеров (обновление в реальном времени каждые 20 сек).<br>
-            <strong>v5.46.65</strong> — Полная замена гор: 50 отдельных гранёных 3D-пиков (flatShading) с чётким снегом на вершинах вместо мыльной сетки.<br>
-            <strong>v5.46.64</strong> — Переработана локация «Горы» (резкие скальные грани, чистая линия снега на верхних пиках, отодвинутый горизонт).<br>
-            <strong>v5.46.63</strong> — Возвращён прежний стиль экрана загрузки (стеклянная карточка + Млечный Путь и галактика).<br>
-            <strong>v5.46.61</strong> — Исправлен скачок камеры 1x вверх (звёздные треки, силуэт обсерватории, круговая шкала прогресса).<br>
-            <strong>v5.46.61</strong> — Исправлен скачок камеры 1x вверх при ручной наводке телескопа и исправлено вылезание длинных toast-уведомлений за края экрана.<br>
-            <strong>v5.46.59</strong> — Реалистичное ограничение автофокуса (EAF) и автонаводки (GoTo): на бинокле и трубах 50–90мм фокус и наводка только ручные, EAF и GoTo работают начиная с Ньютон 130/650.<br>
-            <strong>v5.46.58</strong> — Подключён uVisScale и скотопический uColorMix ко всем 7 DSO-шейдерам, скорректирован угловой размер M42 и яркость звёзд Трапеции Ориона.<br>
-            <strong>v5.46.57</strong> — Светосила всех 13 телескопов применена к звёздному небу, Млечному Пути, звёздным скоплениям (M45, M15, M37) и планетам при высоком увеличении (потемнение малого выходного зрачка).<br>
-            <strong>v5.46.56</strong> — Реальная физика светосилы апертуры и выходного зрачка для туманностей/галактик (на 70мм F30070M при 50x Орион виден слабо, а на 250–600мм — ярко), уменьшен размер М42 в 32x и улучшены горные хребты (дальше и резче грани).<br>
-            <strong>v5.46.55</strong> — Добавлен попиксельный рельеф нормалей скал и уступов в Горах (сетка 176×176) вместо гладкого затенения.<br>
-            <strong>v5.46.54</strong> — Балкон в городе стал стартовой локацией (0 ✨), а Ночная поляна перенесена на 2-е место (500 ✨, +12% ✨ и тёмное небо за городом).<br>
-            <strong>v5.46.53</strong> — Полностью обновлён экран загрузки (стеклянная карточка запуска), убраны чёрные пятна на склонах Гор и убрана сетка пола/оранжевый фон в Городе.<br>
-            <strong>v5.46.52</strong> — Повышена резкость скал и снега в Горах (микротрещины и высокий тайлинг) и переделана ночная земля в Городе (реалистичный асфальт и мягкие фонари вместо неоновой сетки).<br>
-            <strong>v5.46.51</strong> — Исправлена синтаксическая ошибка в шейдере гор (<code>sky_env.js</code>).<br>
-            <strong>v5.46.50</strong> — Углублён реализм Гор (попиксельный шейдер гранита и снега по углу склона, дальний альпийский хребет) и Орбиты (5-слойный ромбовидный щит JWST, 7-сегментное золотое зеркало, мятая фольга MLI и звёздные датчики).<br>
-            <strong>v5.46.49</strong> — Убрано мигание неба и локаций при вращении камеры, а все 6 карт (Поляна, Балкон, Гора, Атакама, Арктика, Орбита) получили реалистичные скалы, органичные ели, <code>bumpMap</code>-породы, дымку и живое сияние.<br>
-            <strong>v5.46.48</strong> — Убраны фризы после входа: обработка 4K/2K-карт Юпитера и Марса перенесена в фоновый <code>Web Worker</code>, убрана лишняя генерация для планет и спутников с CDN.<br>
-            <strong>v5.46.47</strong> — Быстрый старт (1–3с): добавлен фоновый <code>Web Worker</code> и кэш текстур в <code>IndexedDB</code> для мгновенной загрузки без лагов.<br>
-            <strong>v5.46.46</strong> — Реальные снимки NASA/Cassini/Galileo/Voyager для 17 спутников планет (Ио, Европа, Ганимед, Каллисто, Титан, Энцелад, Фобос, Тритон и др.).<br>
-            <strong>v5.46.45</strong> — Исправлен цветовой тинт планет при ранней загрузке 2K/8K-текстур с CDN.<br>
-            <strong>v5.46.44</strong> — Все текстуры планет, спутников и орбиты прогреваются ещё на экране загрузки (плавно, без зависания) — после входа 0 фоновых подгрузок.<br>
-            <strong>v5.46.43</strong> — Убраны подлагивания при вращении: фоновые текстуры ждут 2.5с бездействия и остановки инерции, оптимизирован цикл рендера.<br>
-            <strong>v5.46.42</strong> — Убран хвост анимации загрузки после готовности и лаги после входа (фоновые текстуры теперь строятся только в простое, с паузой на свайпах).<br>
-            <strong>v5.46.41</strong> — Плавный прогресс-бар загрузки без скачков и честный таймер оставшегося времени.<br>
-            <strong>v5.46.40</strong> — Убрано зависание экрана загрузки на 7%: отложенная генерация 21 спутника планет, прогрессивная Земля/Луна на орбите и параллельная загрузка модулей.<br>
-            <strong>v5.46.39</strong> — Исправлена ошибка запуска <code>getCenteredObject is not defined</code> в подсказке новичка, добавлен плавный yield между модулями (чтобы прогресс-бар не зависал на 7%) и честный таймер ожидания на медленном 4G.<br>
-            <strong>v5.46.38</strong> — На Орбите возвращена прежняя круглая наблюдательная платформа (с золотой фольгой, антенной, радиатором и маячками по периметру).<br>
-            <strong>v5.46.37</strong> — На Орбите приподнят тепловой щит JWST и солнечные крылья, а камеру можно опустить вниз до -48°, чтобы видеть аппарат под ногами целиком.<br>
-            <strong>v5.46.36</strong> — Аудит текстур и багов: Плутон исключён из отложенной очереди (чтобы его гибридная карта всегда была готова для 2K-бленда), а Чёрная дыра исключена из фильтра яркости туманностей.<br>
-            <strong>v5.46.35</strong> — Исправлена гонка фоновой догрузки текстур: процедурный фоллбек больше не перезаписывает загруженные 2K/8K-текстуры Сатурна, Юпитера, Марса, Меркурия и Нептуна.<br>
-            <strong>v5.46.34</strong> — Убрано мыло от атмосферного блюра на высоте 10°–24° (при 100% фокусе планеты снова идеально чёткие; лёгкое размытие оставлено только у самого горизонта ниже 7°).<br>
-            <strong>v5.46.33</strong> — Реалистичная физика (инерция монтировки при свайпе, атмосферное ослабление и турбулентность у горизонта, реальная яркость туманностей в зависимости от зума/фильтров UHC и H-Alpha/CMOS), улучшена туманность Конская Голова и Пламя (убран тёмный провал и резкая граница), а на Орбите теперь аккуратный тепловой щит телескопа под ногами.<br>
-            <strong>v5.46.32</strong> — Кнопка <strong>?</strong> перенесена из верхней шапки к кнопке <code>HUD</code>, чтобы баланс ✨ никогда не уезжал за край экрана.<br>
-            <strong>v5.46.31</strong> — Плавные анимации открытия и закрытия всех модальных окон, поповера оптики, панели времени и подсказок.<br>
-            <strong>v5.46.30</strong> — Кнопка <strong>?</strong> в верхней панели для быстрого открытия инструкции и запуска обучения в любой момент.<br>
-            <strong>v5.46.29</strong> — Ускорена загрузка в 3–4 раза (сразу грузятся небо и Луна, а 2K-текстуры остальных планет дорисовываются в фоне), добавлено примерное время ожидания на экран загрузки и понятная кнопка смены времени (🕒 Время ▾).<br>
-            <strong>v5.46.28</strong> — Добавлена интерактивная инструкция для новичков (3 шага с кнопкой «Навести на Луну», авто-подбор ночи при первом запуске и справочник «📖 Как играть»).<br>
-            <strong>v5.46.27</strong> — Новые локации (Пустыня Атакама ALMA и Арктическая станция) временно скрыты в общий доступ и доступны только владельцу [Admin].<br>
-            <strong>v5.46.26</strong> — Переработаны и детализированы локации (Поляна, Городской балкон со стеклянным ограждением и телебашней, Горная обсерватория со скалами и пихтами), на Орбите добавлен космический аппарат-носитель, а также 2 новые локации: Пустыня Атакама (ALMA) и Арктическая станция.<br>
-            <strong>v5.46.25</strong> — Полный редизайн экрана загрузки, синхронизация тумана с горизонтом против мигания гор, на орбите скрыты земная тренога и столик, контрастный Млечный Путь с россыпью мелких звёзд, яркое Солнце через ND5 и фикс Фокус:NaN%.<br>
-            <strong>v5.46.24</strong> — Детализированы модельки телескопов (двухскоростной фокусер, коллимационные винты, вентилятор охлаждения, шкала широты и пузырьковый уровень), убрано мигание гор на локации, Луна полностью сливается с небом днём и ночью, переработан купол обсерватории и убрана платформа на орбите.<br>
-            <strong>v5.46.23</strong> — Полностью переделано Солнце: добавлен шейдер фотосферы с кипящей грануляцией, потемнением к краю (limb darkening), 6 группами солнечных пятен (тень + полутень + факельные поля) и протуберанцами на краю диска через фильтр ND5.<br>
-            <strong>v5.46.22</strong> — Фильтры получили реальную оптику в окуляре: Солнечный ND5 теперь обязателен для Солнца (без него пересвет и блок съёмки, ночью темнит небо), Лунный ND гасит блик яркой Луны и подчёркивает кратеры, UHC-E срезает засветку неба, а H-Alpha 7nm глубоко темнит фон, приглушает звёзды и усиливает водородные туманности.<br>
-            <strong>v5.46.21</strong> — Переделана Конская Голова под референс 86682.jpg: убран квадратный/круглый обрез краёв, заменена прямая «вилка» в туманности Пламя на живую пылевую паутину, убрана точка из шеи коня и расширен диагональный шлейф IC 434.<br>
-            <strong>v5.46.20</strong> — Обновлён экран загрузки: убрана кнопка «Пропустить», добавлено воздушное полупрозрачное стекло поверх живого космического фона с градиентным логотипом, а прогресс-бар плавно и непрерывно идёт от 0% до 100% без застреваний.<br>
-            <strong>v5.46.19</strong> — Кинематографичный GLSL-апгрейд Чёрной дыры (анимированный аккреционный диск, гравитационные дуги и доплеровское свечение), улучшена Конская Голова (волокнистые шторы IC 434, звёзды за пылью и развилка туманности Пламя), исправлен дубликат превью постера.<br>
-            <strong>v5.46.18</strong> — Добавлены реальный цикл Суперлуния и Микролуния (аномалистический месяц 27.55 дн., расстояние в тыс. км, масштабирование диска Луны и быстрые пресеты в настройках).<br>
-            <strong>v5.46.17</strong> — Исправлен баг компаса 'undefined' при отрицательном азимуте (теперь 0°–359°), исправлена щель купола обсерватории на горе (убрана торчащая коробка), а тёмная сторона Луны теперь физически сливается с цветом неба.<br>
-            <strong>v5.46.16</strong> — Возвращена исходная цветовая калибровка Сатурна (в тон к кольцам) и Нептуна; sRGB-коррекция оставлена только для обновлённого Юпитера.<br>
-            <strong>v5.46.15</strong> — Исправлена цветопередача Марса (убран переконтраст и чёрные провалы от sRGB, возвращён мягкий пыльно-терракотовый тон), доработаны полярные шапки и приглушена яркость Фобоса и Деймоса.<br>
-            <strong>v5.46.14</strong> — Выровнен цвет обоих полюсов Юпитера до единого спокойного серо-таупового оттенка; Луне и Меркурию возвращена естественная мягкая полутоновая контрастность; у Марса убраны пластиковые белые накладки на полюсах и заменены на естественные рваные ледяные шапки в текстуре.<br>
-            <strong>v5.46.13</strong> — Включено корректное sRGB-пространство для остальных 2K/8K-текстур планет и Луны (Марс, Сатурн, Нептун, Меркурий, Луна), Плутон оставлен без изменений.<br>
-            <strong>v5.46.12</strong> — Улучшен рендер Юпитера: корректное sRGB-пространство, глубокие карамельно-ржавые пояса, серо-голубые полярные шапки, резкие фестоны и лимбовое потемнение.<br>
-            <strong>v5.46.11</strong> — Полностью перерисован силуэт туманности Конская Голова (Barnard 33) с узнаваемой головой, ушами, мордой и мягким фоном IC 434.<br>
-            <strong>v5.46.1</strong> — Объекты в автонаводке GoTo разделены по категориям: Планеты и карлики, Туманности, Галактики и Чёрная дыра, Скопления, а Солнце перенесено в раздел «Звёзды и Солнце».<br>
-            <strong>v5.46.0</strong> — Повышена чёткость Сатурна (кольца + полосы), Марса (рельеф и 1024×512 база), Туманности Ориона и Конской Головы (7-октавный ridged-шейдер).<br>
-            <strong>v5.45.1</strong> — Отключено случайное скрытие интерфейса по двойному тапу/клику по небу (режим чистого экрана теперь только через кнопку <code>👁️ HUD</code>).<br>
-            <strong>v5.45.0</strong> — Быстрый выбор окуляра/Барлоу по тапу на верхний HUD, фильтр «Над горизонтом» в GoTo и мини-превью после снимка.<br>
-            <strong>v5.44.4</strong> — Добавлен <code>safeJsonParse</code> для защиты от повреждённых сохранений в <code>localStorage</code> при запуске.<br>
-            <strong>v5.44.3</strong> — Исправлен баг <code>ReferenceError: rng is not defined</code> в <code>makePlanetMaps</code> и ограничена прорисовка микрократеров только карликовыми планетами.<br>
-            <strong>v5.44.2</strong> — Возвращено полное 2K-качество карт карликовых планет (<code>2048×1024</code> + 1400 микрократеров) без потери скорости запуска.<br>
-            <strong>v5.44.1</strong> — Ускорена загрузка игры и исправлена кнопка «Пропустить» (больше не открывает пустой экран с нулями до инициализации движка).<br>
-            <strong>v5.44</strong> — Фиксы <code>performCaptureShot</code> и <code>BULB</code>, улучшенная детализация туманностей/галактик и карликовых планет (кроме Плутона), а также 6 компактных UI-фич: удержание фильтра, быстрый слайдер времени по компасу, индикатор Seeing <code>S: X/10</code>, шкала фокуса, подписи на радаре и серия дня в Атласе.<br>
+            <strong>v5.46</strong> — Большой апгрейд реализма и локаций: <strong>Балкон</strong> стал стартовой локацией, переработаны <strong>Горы</strong> (50 гранёных 3D-пиков со снегом), <strong>Орбита L2</strong> (космическая тумба, герметичный пульт с монитором и живой трансляцией CMOS), добавлены <strong>Атакама (ALMA)</strong> и <strong>Арктическая станция</strong>; реальная светосила апертуры и оптические фильтры (включая ND5 с пятнами и протуберанцами на Солнце), цикл Суперлуния/Микролуния, 3D-кратеры карликовых планет (Церера, Макемаке и др.) и разнесённые орбиты спутников, кинематографичная Чёрная дыра, Конская Голова, обучение для новичков и живой счётчик онлайна.<br>
+            <strong>v5.45</strong> — Быстрый выбор окуляра и линзы Барлоу по тапу на верхний HUD, фильтр «Над горизонтом» в GoTo и мини-превью после снимка.<br>
+            <strong>v5.44</strong> — Улучшена детализация туманностей, галактик и карликовых планет (кроме Плутона), добавлены индикатор Seeing <code>S: X/10</code>, быстрый слайдер времени по компасу, шкала фокуса, подписи на радаре и серия дня в Атласе.<br>
             <strong>v5.43</strong> — Большой <strong>3D-апгрейд каждой модели телескопа</strong>: двухствольный бинокль, открытые фермы с 8 стойками на Добсоне 600 и RC, мениск Максутова, грелка росы, болты хомутов и индивидуальные анодированные акценты.<br>
-            <strong>v5.42.2</strong> — Исправлена кнопка «Пропустить →» при загрузке и обновлён безрамочный космический экран загрузки с созвездием и планетой.<br>
-            <strong>v5.42.1</strong> — Удобное скрытие/возврат HUD: кнопка <code>👁️ HUD</code> в шапке панели управления + полупрозрачная кнопка возврата в углу при чистом экране (и двойной тап/клик).<br>
             <strong>v5.42</strong> — Новый минималистичный <strong>верхний HUD</strong>: компас, координаты, оптика и полоса суток объединены в одну аккуратную стеклянную панель, а баннеры по центру выровнены без наложений.<br>
-            <strong>v5.41.2</strong> — Убран сдвиг баннера цели на мини-радар, добавлен 2.5× суперсэмплинг кадра (720×720) и HD-постер 960×1185.<br>
-            <strong>v5.41.1</strong> — Исправлено наложение верхнего HUD, компаса и мини-радара; повышено разрешение фото в альбоме и астропостере до 576×576 HD.<br>
             <strong>v5.41</strong> — Новый кинематографичный <strong>загрузочный фон</strong> (Млечный Путь, далёкая спиральная галактика, звёзды с дифракционными лучами) и ещё более реалистичная <strong>3D-модель телескопа</strong> (гид-телескоп с красной гид-камерой, зажим седла монтировки).<br>
             <strong>v5.40</strong> — <strong>19 улучшений интерфейса без перегрузки экрана</strong>: мини-радар неба, сетка координат Alt-Az, паспорт объекта по тапу на баннер, свайп окуляров, быстрая полоса фильтров, 12V/CMOS-телеметрия, плавный счётчик ✨, счётчик Атласа и индикатор покупки в меню, сравнение телескопов ⚖️, цветные метки и избранное ★ в GoTo, «Наблюдение дня», полоска суток, двойной тап по небу для скрытия HUD, иней росы, захват EQ, статистика игрока и 3 темы оформления.<br>
             <strong>v5.39</strong> — <strong>Мини-режим нижней панели</strong> (кнопки «В телескоп» и «Снять» при сворачивании меню), просмотр фото из Атласа в виде <strong>Астропостера</strong> со штампом телеметрии и экспортом PNG, а также <strong>пилюля редких событий</strong> в HUD с наведением в один тап.<br>
@@ -2244,7 +2169,7 @@
 
     document.getElementById('enterLaptopViewBtn').addEventListener('click', () => {
       if (!ownedOptics.includes('laptop') || !laptopScreenMesh) return;
-      if (!nakedEyeMode || (typeof getLocation === 'function' && getLocation().id === 'orbit')) return;
+      if (!nakedEyeMode) return;
       laptopViewMode = true;
       manualSteerMode = false;
       playMechClick(290, 0.04);
@@ -3149,6 +3074,20 @@
         return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
       } catch { return '—'; }
     }
+    function fmtAdmAgo(ts) {
+      if (!ts) return 'нет данных';
+      const diff = Math.max(0, Date.now() - ts);
+      const sec = Math.floor(diff / 1000);
+      if (sec < 60) return 'только что';
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min} мин назад`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr} ч назад`;
+      const day = Math.floor(hr / 24);
+      if (day === 1) return 'вчера';
+      if (day < 7) return `${day} дн назад`;
+      return fmtAdmTs(ts);
+    }
     function populateAdmItemSelect() {
       const sel = document.getElementById('admItemSelect');
       if (!sel) return;
@@ -3199,20 +3138,26 @@
           }
         });
         Object.entries(onlData).forEach(([uid, o]) => {
-          if (o && typeof o.ts === 'number' && (now - o.ts) < 55000) {
-            if (merged[uid]) merged[uid].onlineNow = true;
-            else merged[uid] = { uid, name: o.name || 'Астроном', points: 0, atlasCount: 0, ts: o.ts, onlineNow: true, inTop: false };
+          if (o && typeof o.ts === 'number') {
+            const isNow = (now - o.ts) < 55000;
+            if (merged[uid]) {
+              merged[uid].onlineNow = isNow;
+              merged[uid].lastSeenTs = Math.max(merged[uid].ts || 0, o.ts);
+            } else if (isNow) {
+              merged[uid] = { uid, name: o.name || 'Астроном', points: 0, atlasCount: 0, ts: o.ts, lastSeenTs: o.ts, onlineNow: true, inTop: false };
+            }
           }
         });
-        admPlayersCache = Object.values(merged).filter(x => x && x.uid);
-        admPlayersCache.sort((a, b) => ((b.onlineNow ? 1 : 0) - (a.onlineNow ? 1 : 0)) || ((b.ts || 0) - (a.ts || 0)) || ((b.points || 0) - (a.points || 0)));
+        admPlayersCache = Object.values(merged).filter(x => x && x.uid).map(x => ({ ...x, lastSeenTs: Math.max(x.lastSeenTs || 0, x.ts || 0) }));
+        admPlayersCache.sort((a, b) => ((b.onlineNow ? 1 : 0) - (a.onlineNow ? 1 : 0)) || ((b.lastSeenTs || 0) - (a.lastSeenTs || 0)) || ((b.points || 0) - (a.points || 0)));
         const statsEl = document.getElementById('admPlayersStats');
         if (statsEl) {
           const total = admPlayersCache.length;
           const notTop = admPlayersCache.filter(x => !x.inTop).length;
           const tgCnt = admPlayersCache.filter(x => String(x.uid).startsWith('tg_')).length;
           const onlCnt = admPlayersCache.filter(x => x.onlineNow).length;
-          statsEl.innerHTML = formatAsIcons(`БД: <b>${total}</b> • Не в топе: <b>${notTop}</b> • TG: <b>${tgCnt}</b> • 🟢 Онлайн: <b>${onlCnt}</b>`);
+          const dayCnt = admPlayersCache.filter(x => x.lastSeenTs && (now - x.lastSeenTs) < 86400000).length;
+          statsEl.innerHTML = formatAsIcons(`БД: <b>${total}</b> • Не в топе: <b>${notTop}</b> • TG: <b>${tgCnt}</b> • За 24ч: <b>${dayCnt}</b> • 🟢 Онлайн: <b>${onlCnt}</b>`);
         }
         renderAdmPlayersList();
         renderAdmHiddenList();
@@ -3263,7 +3208,7 @@
         row('Часовой пояс', escHtml(rec.tz || '—')) +
         row('Источник / Входов', `${escHtml(rec.referrer || '—')} • ${rec.sessions || 1} сесс.`) +
         row('Первый вход', fmtAdmTs(rec.firstSeenTs)) +
-        row('Последняя активность', fmtAdmTs(rec.ts)) +
+        row('Последний раз онлайн', rec.onlineNow ? '<span style="color:#4ade80;font-weight:800;">🟢 Сейчас в игре</span>' : `${fmtAdmAgo(rec.lastSeenTs || rec.ts)} <span style="color:#94a3b8;">(${fmtAdmTs(rec.lastSeenTs || rec.ts)})</span>`) +
         (rec.userAgent ? `<div style="margin-top:4px;font-size:9px;color:#64748b;word-break:break-all;">UA: ${escHtml(rec.userAgent)}</div>` : '')
       );
     }
@@ -3289,9 +3234,11 @@
         const topBadge = r.inTop ? '' : ' <span style="font-size:9px;color:#38bdf8;border:1px solid rgba(56,189,248,0.35);border-radius:4px;padding:0 3px;">БД</span>';
         const onlDot = r.onlineNow ? '🟢 ' : '';
         const devShort = r.device ? ` • ${escHtml(r.device)}` : '';
+        const seenTs = r.lastSeenTs || r.ts || 0;
+        const seenTxt = r.onlineNow ? '<span style="color:#4ade80;">в сети</span>' : `🕐 ${escHtml(fmtAdmAgo(seenTs))}`;
         return `<button class="q-btn" data-admuid="${escHtml(r.uid)}" style="display:flex;justify-content:space-between;align-items:center;text-align:left;padding:6px 8px;font-size:11px;${selCls}">
-          <span>${onlDot}<strong>${escHtml(r.name || 'Астроном')}</strong>${topBadge} ${isHid ? '👻' : ''} ${isBan ? '🚫' : ''}<br><span style="font-size:9.5px;color:#94a3b8;">${escHtml(r.uid)} • 🔭 ${r.atlasCount || 0}${devShort}</span></span>
-          <span style="color:#fde047;font-weight:800;">✨ ${Number(r.points || 0).toLocaleString('ru-RU')}</span>
+          <span>${onlDot}<strong>${escHtml(r.name || 'Астроном')}</strong>${topBadge} ${isHid ? '👻' : ''} ${isBan ? '🚫' : ''}<br><span style="font-size:9.5px;color:#94a3b8;">${seenTxt} • ${escHtml(r.uid)} • 🔭 ${r.atlasCount || 0}${devShort}</span></span>
+          <span style="color:#fde047;font-weight:800;white-space:nowrap;">✨ ${Number(r.points || 0).toLocaleString('ru-RU')}</span>
         </button>`;
       }).join(''));
       listEl.querySelectorAll('[data-admuid]').forEach(btn => {
@@ -3694,10 +3641,13 @@
       showToast(`👻 ${val} скрыт из топа`);
     });
 
-    adminBtn.addEventListener('click', () => { if (!isOwnerAdmin()) return; renderAdminTargets(); adminModal.classList.add('open'); });
-    document.getElementById('closeAdminBtn').addEventListener('click', () => adminModal.classList.remove('open'));
-    document.getElementById('admAddPtsBtn').addEventListener('click', () => { if (!isOwnerAdmin()) return; points += 10000; saveState(); updateAllUI(); showToast('+10 000 ✨'); });
-    document.getElementById('admUnlockAllBtn').addEventListener('click', () => {
+    if (adminBtn && adminModal) adminBtn.addEventListener('click', () => { if (!isOwnerAdmin()) return; renderAdminTargets(); adminModal.classList.add('open'); });
+    const _closeAdmBtn = document.getElementById('closeAdminBtn');
+    if (_closeAdmBtn && adminModal) _closeAdmBtn.addEventListener('click', () => adminModal.classList.remove('open'));
+    const _admAddPtsBtn = document.getElementById('admAddPtsBtn');
+    if (_admAddPtsBtn) _admAddPtsBtn.addEventListener('click', () => { if (!isOwnerAdmin()) return; points += 10000; saveState(); updateAllUI(); showToast('+10 000 ✨'); });
+    const _admUnlockAllBtn = document.getElementById('admUnlockAllBtn');
+    if (_admUnlockAllBtn) _admUnlockAllBtn.addEventListener('click', () => {
       if (!isOwnerAdmin()) return;
       ownedTripods = TRIPODS.map(t => t.id);
       equippedTripod = 'tripod_omni360';
@@ -3706,7 +3656,8 @@
       ownedLocations = LOCATIONS.map(l => l.id);
       saveState(); updateAllUI(); showToast('🔓 Всё открыто!');
     });
-    document.getElementById('admSnapFocusBtn').addEventListener('click', () => {
+    const _admSnapFocusBtn = document.getElementById('admSnapFocusBtn');
+    if (_admSnapFocusBtn) _admSnapFocusBtn.addEventListener('click', () => {
       if (!isOwnerAdmin()) return;
       const { obj } = getNearestObjectInView();
       if (!obj) return showToast('Наведи на объект');
@@ -3714,7 +3665,8 @@
       document.getElementById('focusSlider').value = focusVal;
       updateAllUI();
     });
-    document.getElementById('admSpawnEventBtn').addEventListener('click', () => {
+    const _admSpawnEventBtn = document.getElementById('admSpawnEventBtn');
+    if (_admSpawnEventBtn && adminModal) _admSpawnEventBtn.addEventListener('click', () => {
       if (!isOwnerAdmin()) return;
       spawnRareEvent();
       const oc = getObjectCoords(activeRareEvent);
@@ -3933,6 +3885,13 @@
     window.addEventListener('pagehide', () => {
       try {
         const uid = getPlayerUid();
+        const exitTs = Date.now();
+        fetch(`${FB_AS_URL}/agentscope_players/${encodeURIComponent(uid)}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ts: exitTs }),
+          keepalive: true
+        }).catch(() => {});
         fetch(`${FB_AS_URL}/agentscope_online/${encodeURIComponent(uid)}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
       } catch {}
     });
@@ -4721,7 +4680,8 @@
       a.remove();
       showToast('💾 Отправлено в Загрузки (если в TG — зажми фото пальцем)');
     });
-    document.getElementById('admNextTargetBtn').addEventListener('click', () => {
+    const _admNextTargetBtn = document.getElementById('admNextTargetBtn');
+    if (_admNextTargetBtn && adminModal) _admNextTargetBtn.addEventListener('click', () => {
       if (!isOwnerAdmin()) return;
       const idx = Math.floor(Math.random() * CELESTIAL_OBJECTS.length);
       const o = CELESTIAL_OBJECTS[idx];

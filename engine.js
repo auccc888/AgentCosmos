@@ -347,7 +347,7 @@
       }
       window._animFrame = (window._animFrame || 0) + 1;
       const isOrbitLocNow = (typeof getLocation === 'function' && getLocation().id === 'orbit');
-      const laptopLive = nakedEyeMode && !isOrbitLocNow && laptopScreenMesh && ownedOptics.includes('videocam') && videoCamActive;
+      const laptopLive = nakedEyeMode && laptopScreenMesh && ownedOptics.includes('videocam') && videoCamActive;
       if (laptopLive) {
         const lapStep = laptopViewMode ? 2 : 15;
         if (window._animFrame % lapStep === 0 || laptopScreenMesh.material.map !== laptopRT.texture) {
@@ -545,6 +545,12 @@
         if (skyDomeMat.uniforms.uStarApGain) skyDomeMat.uniforms.uStarApGain.value = orbStarGain;
         catalogStarMat.uniforms.uOpacity.value = 1.0;
         mwStarMat.opacity = Math.min(0.96, Math.max(0.42, sc.mw * 0.80));
+        if (scene.background && scene.background.isColor) scene.background.setHex(loc.skyTint);
+        scene.fog = null;
+        const showGroundLights = nakedEyeMode || !!window._3dSwapViewing;
+        hemiLight.intensity = showGroundLights ? 0.65 : 0.0;
+        moonDirLight.intensity = showGroundLights ? 1.25 : 0.0;
+        cloudDome.visible = false;
         sunGroup.visible = true;
         sunGroup.position.copy(azAltToVec(sol.az, sol.alt, 180));
         sunGroup.lookAt(0, 0, 0);

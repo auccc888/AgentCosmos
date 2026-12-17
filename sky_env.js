@@ -1408,6 +1408,7 @@
       skyDomeMat.uniforms.uHor.value.setHex(sc.hor);
       skyDomeMat.uniforms.uMwStrength.value = sc.mw;
       if (typeof mwStarMat !== 'undefined') mwStarMat.opacity = Math.min(0.96, Math.max(0.42, sc.mw * 0.80));
+      if (typeof build3DTelescopeModel === 'function') build3DTelescopeModel();
       catalogStarMat.uniforms.uOpacity.value = loc.id === 'balcony' ? 0.55 : loc.id === 'meadow' ? 0.88 : 1.0;
       catalogStarMat.uniforms.uHorizonFade.value = loc.id === 'orbit' ? 0.0 : 1.0;
       skyDomeMat.uniforms.uHorizonFade.value = loc.id === 'orbit' ? 0.0 : 1.0;
@@ -2067,43 +2068,6 @@
           mast.position.set(bx, -2.14, bz);
           groundGroup.add(mast);
         });
-
-        // JWST-style 7-segment Gold Beryllium Calibration Mirror Array + Tripod on back-left deck
-        const mirrorGrp = new THREE.Group();
-        mirrorGrp.position.set(-1.95, -0.82, -2.35);
-        mirrorGrp.rotation.y = 0.58;
-        mirrorGrp.rotation.x = -0.22;
-        const hexMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.10, metalness: 0.96, emissive: 0x78350f, emissiveIntensity: 0.12 });
-        const hexOffsets = [[0, 0]];
-        for (let k = 0; k < 6; k++) {
-          const ka = (k * Math.PI) / 3;
-          hexOffsets.push([Math.cos(ka) * 0.38, Math.sin(ka) * 0.38]);
-        }
-        hexOffsets.forEach(([hx, hy]) => {
-          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.035, 6), hexMat);
-          seg.rotation.x = Math.PI / 2;
-          seg.position.set(hx, hy, 0);
-          const back = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.04, 6), carbonMat);
-          back.rotation.x = Math.PI / 2;
-          back.position.set(hx, hy, -0.03);
-          mirrorGrp.add(seg, back);
-        });
-        const mPed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.85, 8), trussMat);
-        mPed.position.set(0, -0.45, -0.15);
-        mirrorGrp.add(mPed);
-        for (let st = 0; st < 3; st++) {
-          const sa = (st * Math.PI * 2) / 3 + Math.PI / 6;
-          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.92, 6), carbonMat);
-          strut.position.set(Math.cos(sa) * 0.24, Math.sin(sa) * 0.24, 0.42);
-          strut.lookAt(0, 0, 0.86);
-          strut.rotateX(Math.PI / 2);
-          mirrorGrp.add(strut);
-        }
-        const secMirror = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.05, 12), hexMat);
-        secMirror.rotation.x = Math.PI / 2;
-        secMirror.position.set(0, 0, 0.86);
-        mirrorGrp.add(secMirror);
-        groundGroup.add(mirrorGrp);
 
         // Dual Optical Star-Tracker Baffles on front deck edge
         [-0.75, 0.75].forEach((sx, si) => {

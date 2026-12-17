@@ -6,8 +6,8 @@
       if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
     }
 
-    const APP_VERSION = '5.46.88';
-    const LAST_UPDATED_AT = '17.12.2026 18:00';
+    const APP_VERSION = '5.47.0';
+    const LAST_UPDATED_AT = '17.12.2026 18:39';
     function safeJsonParse(raw, fallback) {
       if (!raw) return fallback;
       try {
@@ -1426,6 +1426,7 @@ function isGotoActive() { return ownedOptics.includes('goto_mount') && isScopeRi
       localStorage.setItem('ss_atlas', JSON.stringify(atlas));
       localStorage.setItem('ss_guide', guideEnabled ? '1' : '0');
       localStorage.setItem('ss_lang', currentLang);
+      if (typeof window._scheduleCloudSave === 'function' && !window._suppressCloudSave) window._scheduleCloudSave();
     }
 
     function showToast(msg, dur = 2200) {

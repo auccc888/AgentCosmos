@@ -1747,6 +1747,7 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div style="font-weight:800;color:#7dd3fc;">📋 История обновлений</div><button class="q-btn" id="openTechLogBtn" style="padding:4px 9px;font-size:11px;white-space:nowrap;">🔧 Тех. обновления</button></div>
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            <strong>v5.47</strong> — <strong>Облачная синхронизация аккаунта</strong>: один прогресс в Telegram, Chrome, Safari и на ПК! В разделе «Настройки» можно получить одноразовый 6-значный код и привязать любое устройство без пароля и потери покупок.<br>
             <strong>v5.46</strong> — Большой апгрейд реализма и локаций: <strong>Балкон</strong> стал стартовой локацией, переработаны <strong>Горы</strong> (50 гранёных 3D-пиков со снегом), <strong>Орбита L2</strong> (космическая тумба, герметичный пульт с монитором и живой трансляцией CMOS), добавлены <strong>Атакама (ALMA)</strong> и <strong>Арктическая станция</strong>; реальная светосила апертуры и оптические фильтры (включая ND5 с пятнами и протуберанцами на Солнце), цикл Суперлуния/Микролуния, 3D-кратеры карликовых планет (Церера, Макемаке и др.) и разнесённые орбиты спутников, кинематографичная Чёрная дыра, Конская Голова, обучение для новичков и живой счётчик онлайна.<br>
             <strong>v5.45</strong> — Быстрый выбор окуляра и линзы Барлоу по тапу на верхний HUD, фильтр «Над горизонтом» в GoTo и мини-превью после снимка.<br>
             <strong>v5.44</strong> — Улучшена детализация туманностей, галактик и карликовых планет (кроме Плутона), добавлены индикатор Seeing <code>S: X/10</code>, быстрый слайдер времени по компасу, шкала фокуса, подписи на радаре и серия дня в Атласе.<br>
@@ -2842,6 +2843,16 @@
       }, { passive: false });
     }
     if (skyCanvasEl) {
+      const _blockPullDismiss = (ev) => { if (ev.cancelable) ev.preventDefault(); };
+      skyCanvasEl.addEventListener('touchstart', _blockPullDismiss, { passive: false });
+      skyCanvasEl.addEventListener('touchmove', _blockPullDismiss, { passive: false });
+      const _tabScopeEl = document.getElementById('tab-scope');
+      if (_tabScopeEl) {
+        _tabScopeEl.addEventListener('touchmove', (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest('.hud-box, .scope-controls, .modal-card, button, input, select')) return;
+          if (ev.cancelable) ev.preventDefault();
+        }, { passive: false });
+      }
       let lastTapTs = 0, tapDownX = 0, tapDownY = 0;
       skyCanvasEl.addEventListener('pointerdown', e => {
         tapDownX = e.clientX; tapDownY = e.clientY;
@@ -4615,7 +4626,7 @@
         _focusGaugeTimer = setTimeout(() => fg.classList.remove('show'), 1400);
       }
     });
-    const WHATS_NEW_VERSION = '5.46';
+    const WHATS_NEW_VERSION = '5.47';
     function dismissWhatsNew() {
       localStorage.setItem('ss_seen_major_ver', WHATS_NEW_VERSION);
       document.getElementById('whatsNewModal').classList.remove('open');
@@ -4629,9 +4640,9 @@
       if (localStorage.getItem('ss_seen_major_ver') === WHATS_NEW_VERSION) return;
       document.getElementById('whatsNewTitle').innerHTML = formatAsIcons(`🚀 Что нового в v${WHATS_NEW_VERSION}`);
       document.getElementById('whatsNewBody').innerHTML = formatAsIcons(`
-        • <strong>🪐 Чёткие Сатурн и Марс:</strong> 2K/8K-рельеф Марса, 1024×512 базовые карты и контрастные кольца Сатурна с резким делением Кассини и щелями Энке/Килера.<br>
-        • <strong>🌌 Бритвенная резкость Ориона и Конской Головы:</strong> 7-октавный GPU-шейдер с ridged-волокнами и рваным силуэтом пыли.<br>
-        • <strong>🎛️ Удобство (v5.45):</strong> быстрый выбор окуляра по тапу на верхний HUD, фильтр GoTo «Над горизонтом» и превью постера после фото.
+        • <strong>☁️ Один аккаунт везде:</strong> облачная синхронизация в Firebase между Telegram, Chrome, Safari, Threads и ПК.<br>
+        • <strong>🔑 Вход без пароля:</strong> в «Настройках» нажми «Получить код» и введи 6 цифр на втором устройстве — прогресс объединится без потерь.<br>
+        • <strong>🛰️ Орбита L2 и кратеры (v5.46):</strong> титановая тумба, герметичный пульт с экраном, 3D-кратеры карликовых планет и разнесённые орбиты спутников.
       `);
       document.getElementById('whatsNewModal').classList.add('open');
     }
@@ -5300,3 +5311,292 @@
         }
       });
     }
+
+    // Hint for Meta in-app browsers (Threads/Instagram/Facebook) where downward swipe closes the sheet
+    try {
+      const uaNow = navigator.userAgent || '';
+      const isTgNow = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+      const isMetaInApp = !isTgNow && /(Barcelona|Threads|Instagram|FBAN|FBAV)/i.test(uaNow);
+      const hintEl = document.getElementById('inAppBrowserHint');
+      const hintTxt = document.getElementById('inAppBrowserHintText');
+      const hintClose = document.getElementById('closeInAppHintBtn');
+      if (isMetaInApp && hintEl && hintTxt && !sessionStorage.getItem('as_inapp_hint_closed')) {
+        hintTxt.textContent = currentLang === 'en'
+          ? 'To keep swiping up smoothly, tap ⋯ at the top and choose "Open in browser".'
+          : currentLang === 'ua'
+            ? 'Щоб гра не закривалась при свайпі вгору, натисни ⋯ зверху → «Відкрити в браузері».'
+            : 'Чтобы игра не закрывалась при свайпе вверх, нажми ⋯ сверху → «Открыть в браузере».';
+        hintEl.style.display = 'flex';
+        if (hintClose) hintClose.addEventListener('click', () => {
+          hintEl.style.display = 'none';
+          try { sessionStorage.setItem('as_inapp_hint_closed', '1'); } catch {}
+        });
+      }
+    } catch {}
+
+    // === Cloud Account Sync & 6-Digit Pairing Code (v5.47.0) ===
+    (function initCloudSync() {
+      let _cloudSaveTimer = null;
+      let _codeTimerInt = null;
+      let _activeCloudId = localStorage.getItem('ss_cloud_id') || '';
+
+      function getCloudId() {
+        if (!_activeCloudId) {
+          _activeCloudId = getPlayerUid();
+          localStorage.setItem('ss_cloud_id', _activeCloudId);
+        }
+        return _activeCloudId;
+      }
+      function setCloudStatus(txt, col) {
+        const el = document.getElementById('cloudSyncStatus');
+        if (el) { el.textContent = txt; if (col) el.style.color = col; }
+        const idEl = document.getElementById('cloudIdMeta');
+        if (idEl) idEl.textContent = 'ID: ' + getCloudId();
+      }
+      function packSaveState() {
+        return {
+          updatedAt: Date.now(),
+          points: Math.floor(points || 0),
+          ownedScopes: Array.isArray(ownedScopes) ? ownedScopes : ['binoc'],
+          equippedScope: equippedScope || 'binoc',
+          ownedTripods: Array.isArray(ownedTripods) ? ownedTripods : ['tripod_light'],
+          equippedTripod: equippedTripod || 'tripod_light',
+          ownedLocations: Array.isArray(ownedLocations) ? ownedLocations : ['balcony'],
+          equippedLocation: equippedLocation || 'balcony',
+          ownedOptics: Array.isArray(ownedOptics) ? ownedOptics : ['ep25'],
+          equippedEp: equippedEp || 'ep25',
+          equippedBarlow: equippedBarlow || 'none',
+          equippedFilter: equippedFilter || 'none',
+          atlas: (atlas && typeof atlas === 'object') ? atlas : {},
+          unlockedAch: (unlockedAch && typeof unlockedAch === 'object') ? unlockedAch : {},
+          favTargets: Array.isArray(favTargets) ? favTargets : [],
+          maxMagEver: Number(maxMagEver || 0),
+          totalShotsEver: Number(totalShotsEver || 0),
+          questDayKey: questDayKey || '',
+          questProgress: (questProgress && typeof questProgress === 'object') ? questProgress : {},
+          uiTheme: uiTheme || 'cyan',
+          currentLang: currentLang || 'ru'
+        };
+      }
+      function mergeStates(local, remote) {
+        if (!remote || typeof remote !== 'object') return local;
+        const uniq = (a, b) => Array.from(new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]));
+        const mAtlas = { ...(local.atlas || {}) };
+        Object.entries(remote.atlas || {}).forEach(([k, v]) => {
+          if (!mAtlas[k]) mAtlas[k] = v;
+          else if (v && typeof v === 'object') {
+            mAtlas[k] = { ...mAtlas[k], ...v, count: Math.max(mAtlas[k].count || 1, v.count || 1) };
+          }
+        });
+        const mAch = { ...(local.unlockedAch || {}), ...(remote.unlockedAch || {}) };
+        const useRemoteEq = (remote.updatedAt || 0) >= (local.updatedAt || 0);
+        const eqSrc = useRemoteEq ? remote : local;
+        return {
+          updatedAt: Date.now(),
+          points: Math.max(Number(local.points || 0), Number(remote.points || 0)),
+          ownedScopes: uniq(local.ownedScopes, remote.ownedScopes),
+          equippedScope: eqSrc.equippedScope || 'binoc',
+          ownedTripods: uniq(local.ownedTripods, remote.ownedTripods),
+          equippedTripod: eqSrc.equippedTripod || 'tripod_light',
+          ownedLocations: uniq(local.ownedLocations, remote.ownedLocations),
+          equippedLocation: eqSrc.equippedLocation || 'balcony',
+          ownedOptics: uniq(local.ownedOptics, remote.ownedOptics),
+          equippedEp: eqSrc.equippedEp || 'ep25',
+          equippedBarlow: eqSrc.equippedBarlow || 'none',
+          equippedFilter: eqSrc.equippedFilter || 'none',
+          atlas: mAtlas,
+          unlockedAch: mAch,
+          favTargets: uniq(local.favTargets, remote.favTargets),
+          maxMagEver: Math.max(Number(local.maxMagEver || 0), Number(remote.maxMagEver || 0)),
+          totalShotsEver: Math.max(Number(local.totalShotsEver || 0), Number(remote.totalShotsEver || 0)),
+          questDayKey: eqSrc.questDayKey || local.questDayKey || '',
+          questProgress: useRemoteEq ? (remote.questProgress || local.questProgress || {}) : (local.questProgress || {}),
+          uiTheme: eqSrc.uiTheme || local.uiTheme || 'cyan',
+          currentLang: local.currentLang || remote.currentLang || 'ru'
+        };
+      }
+      function applyStateObj(st) {
+        if (!st || typeof st !== 'object') return;
+        const prevLoc = equippedLocation;
+        points = Number(st.points || 0);
+        ownedScopes = Array.isArray(st.ownedScopes) && st.ownedScopes.length ? st.ownedScopes : ['binoc'];
+        equippedScope = ownedScopes.includes(st.equippedScope) ? st.equippedScope : ownedScopes[0];
+        ownedTripods = Array.isArray(st.ownedTripods) && st.ownedTripods.length ? st.ownedTripods : ['tripod_light'];
+        equippedTripod = ownedTripods.includes(st.equippedTripod) ? st.equippedTripod : ownedTripods[0];
+        ownedLocations = Array.isArray(st.ownedLocations) && st.ownedLocations.length ? st.ownedLocations : ['balcony'];
+        equippedLocation = ownedLocations.includes(st.equippedLocation) ? st.equippedLocation : ownedLocations[0];
+        ownedOptics = Array.isArray(st.ownedOptics) && st.ownedOptics.length ? st.ownedOptics : ['ep25'];
+        equippedEp = st.equippedEp || 'ep25';
+        equippedBarlow = st.equippedBarlow || 'none';
+        equippedFilter = st.equippedFilter || 'none';
+        atlas = (st.atlas && typeof st.atlas === 'object') ? st.atlas : {};
+        unlockedAch = (st.unlockedAch && typeof st.unlockedAch === 'object') ? st.unlockedAch : {};
+        favTargets = Array.isArray(st.favTargets) ? st.favTargets : [];
+        maxMagEver = Number(st.maxMagEver || 0);
+        totalShotsEver = Number(st.totalShotsEver || 0);
+        if (st.questDayKey) questDayKey = st.questDayKey;
+        if (st.questProgress && typeof st.questProgress === 'object') questProgress = st.questProgress;
+        if (st.uiTheme) uiTheme = st.uiTheme;
+        window._suppressCloudSave = true;
+        try { saveState(); } finally { window._suppressCloudSave = false; }
+        localStorage.setItem('ss_cloud_updated_at', String(st.updatedAt || Date.now()));
+        if (prevLoc !== equippedLocation && typeof buildEnvironment === 'function') buildEnvironment();
+        else if (typeof build3DTelescopeModel === 'function') build3DTelescopeModel();
+        if (typeof updateAllUI === 'function') updateAllUI();
+      }
+      async function pushCloudNow() {
+        try {
+          const cid = getCloudId();
+          const payload = packSaveState();
+          setCloudStatus('⏳ Сохранение...', '#fde047');
+          const res = await fetch(`${FB_AS_URL}/agentscope_cloud/${encodeURIComponent(cid)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            localStorage.setItem('ss_cloud_updated_at', String(payload.updatedAt));
+            setCloudStatus('☁️ Синхронизировано', '#4ade80');
+          } else {
+            setCloudStatus('Ошибка сети', '#fca5a5');
+          }
+          return payload;
+        } catch {
+          setCloudStatus('Офлайн', '#94a3b8');
+          return null;
+        }
+      }
+      async function pullCloud(silent = true) {
+        try {
+          const baseUid = getPlayerUid();
+          // 1) Check if this Telegram/browser UID is already linked to a canonical cloudId
+          const linkRes = await fetch(`${FB_AS_URL}/agentscope_links/${encodeURIComponent(baseUid)}.json`).catch(() => null);
+          if (linkRes && linkRes.ok) {
+            const linkObj = await linkRes.json();
+            if (linkObj && linkObj.cloudId) {
+              _activeCloudId = String(linkObj.cloudId);
+              localStorage.setItem('ss_cloud_id', _activeCloudId);
+            }
+          }
+          const cid = getCloudId();
+          const res = await fetch(`${FB_AS_URL}/agentscope_cloud/${encodeURIComponent(cid)}.json`).catch(() => null);
+          if (!res || !res.ok) {
+            if (!silent) showToast('⚠️ Не удалось связаться с облаком');
+            return;
+          }
+          const remote = await res.json();
+          const localTs = Number(localStorage.getItem('ss_cloud_updated_at') || '0');
+          if (!remote) {
+            await pushCloudNow();
+            if (!silent) showToast('☁️ Облачная копия создана');
+            return;
+          }
+          if ((remote.updatedAt || 0) > localTs + 1500) {
+            const merged = mergeStates(packSaveState(), remote);
+            applyStateObj(merged);
+            setCloudStatus('☁️ Синхронизировано', '#4ade80');
+            if (!silent) showToast('✅ Прогресс подтянут из облака!');
+          } else {
+            setCloudStatus('☁️ Синхронизировано', '#4ade80');
+            if (!silent) showToast('☁️ У тебя уже актуальный прогресс');
+          }
+        } catch {
+          if (!silent) showToast('⚠️ Ошибка синхронизации');
+        }
+      }
+
+      window._scheduleCloudSave = function() {
+        clearTimeout(_cloudSaveTimer);
+        _cloudSaveTimer = setTimeout(() => { pushCloudNow(); }, 2500);
+      };
+
+      const genBtn = document.getElementById('cloudGenCodeBtn');
+      const pullBtn = document.getElementById('cloudPullNowBtn');
+      const linkBtn = document.getElementById('cloudLinkBtn');
+      const codeInput = document.getElementById('cloudCodeInput');
+      const codeDisp = document.getElementById('cloudCodeDisplay');
+      const codeVal = document.getElementById('cloudCodeValue');
+      const codeTimer = document.getElementById('cloudCodeTimer');
+
+      if (genBtn) genBtn.addEventListener('click', async () => {
+        genBtn.disabled = true;
+        try {
+          const cid = getCloudId();
+          await pushCloudNow();
+          const code = String(Math.floor(100000 + Math.random() * 900000));
+          const exp = Date.now() + 10 * 60 * 1000;
+          const res = await fetch(`${FB_AS_URL}/agentscope_pair_codes/${code}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cloudId: cid, createdAt: Date.now(), expiresAt: exp })
+          });
+          if (!res.ok) throw new Error('pair fail');
+          const fmt = code.slice(0, 3) + '-' + code.slice(3);
+          if (codeVal) codeVal.textContent = fmt;
+          if (codeDisp) codeDisp.style.display = 'block';
+          try { await navigator.clipboard.writeText(code); showToast(`🔑 Код ${fmt} скопирован!`); } catch { showToast(`🔑 Код привязки: ${fmt}`); }
+          clearInterval(_codeTimerInt);
+          const tick = () => {
+            const left = Math.max(0, Math.floor((exp - Date.now()) / 1000));
+            const mm = String(Math.floor(left / 60)).padStart(2, '0');
+            const ss = String(left % 60).padStart(2, '0');
+            if (codeTimer) codeTimer.textContent = left > 0 ? `Действует ${mm}:${ss} • одноразовый` : 'Код истёк — нажми «Получить код»';
+            if (left <= 0) clearInterval(_codeTimerInt);
+          };
+          tick();
+          _codeTimerInt = setInterval(tick, 1000);
+        } catch {
+          showToast('⚠️ Не удалось создать код');
+        } finally {
+          genBtn.disabled = false;
+        }
+      });
+
+      if (pullBtn) pullBtn.addEventListener('click', () => pullCloud(false));
+
+      if (linkBtn && codeInput) linkBtn.addEventListener('click', async () => {
+        const raw = (codeInput.value || '').replace(/\D+/g, '');
+        if (raw.length !== 6) {
+          showToast('⚠️ Введи 6 цифр кода');
+          return;
+        }
+        linkBtn.disabled = true;
+        try {
+          const pRes = await fetch(`${FB_AS_URL}/agentscope_pair_codes/${raw}.json`);
+          const pair = (pRes && pRes.ok) ? await pRes.json() : null;
+          if (!pair || !pair.cloudId) {
+            showToast('⚠️ Код не найден или уже использован');
+            return;
+          }
+          if (pair.expiresAt && Date.now() > pair.expiresAt) {
+            showToast('⚠️ Срок кода истёк — сгенерируй новый');
+            return;
+          }
+          const targetCid = String(pair.cloudId);
+          const rRes = await fetch(`${FB_AS_URL}/agentscope_cloud/${encodeURIComponent(targetCid)}.json`);
+          const remote = (rRes && rRes.ok) ? await rRes.json() : null;
+          const merged = mergeStates(packSaveState(), remote || {});
+          _activeCloudId = targetCid;
+          localStorage.setItem('ss_cloud_id', targetCid);
+          const baseUid = getPlayerUid();
+          await fetch(`${FB_AS_URL}/agentscope_links/${encodeURIComponent(baseUid)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cloudId: targetCid, linkedAt: Date.now() })
+          });
+          applyStateObj(merged);
+          await pushCloudNow();
+          fetch(`${FB_AS_URL}/agentscope_pair_codes/${raw}.json`, { method: 'DELETE' }).catch(() => {});
+          codeInput.value = '';
+          setCloudStatus('☁️ Связано!', '#4ade80');
+          showToast('✅ Аккаунт успешно синхронизирован!');
+        } catch {
+          showToast('⚠️ Ошибка привязки аккаунта');
+        } finally {
+          linkBtn.disabled = false;
+        }
+      });
+
+      setCloudStatus('Облако: авто', '#94a3b8');
+      setTimeout(() => pullCloud(true), 2800);
+    })();

@@ -160,6 +160,8 @@
     #tab-scope {
       overflow: hidden;
       position: relative;
+      touch-action: none;
+      overscroll-behavior: none;
     }
 
     html, body {
@@ -1494,6 +1496,10 @@
   </style>
 </head>
 <body>
+  <div id="inAppBrowserHint" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:8px;right:8px;z-index:9990;background:rgba(15,23,42,0.96);border:1px solid rgba(56,189,248,0.55);border-radius:12px;padding:8px 10px;color:#e2e8f0;font-size:11.5px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,0.45);align-items:center;justify-content:space-between;gap:8px;">
+    <span id="inAppBrowserHintText"></span>
+    <button id="closeInAppHintBtn" type="button" style="flex:0 0 auto;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">✕</button>
+  </div>
   <script>
     window._jsErrs = [];
     window.addEventListener('error', function(e) {
@@ -1515,7 +1521,7 @@
         </div>
       </div>
       <div class="splash-title">AgentScope 3D</div>
-      <div id="splashSub" style="font-size:10.5px;color:#64748b;font-weight:700;margin-top:5px;letter-spacing:0.6px;text-transform:uppercase;">Симулятор телескопов и реального неба • v5.46.88</div>
+      <div id="splashSub" style="font-size:10.5px;color:#64748b;font-weight:700;margin-top:5px;letter-spacing:0.6px;text-transform:uppercase;">Симулятор телескопов и реального неба • v5.47.0</div>
       <div class="splash-progress-block">
         <div class="splash-bar-outer">
           <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splashBarFill"></div></div>
@@ -1696,7 +1702,7 @@
       };
       const bootLang = detectBootLang();
       const subEl = document.getElementById('splashSub');
-      if (subEl) subEl.textContent = (bootLang === 'en' ? '3D Telescope & Real Sky Simulator • v5.46.88' : bootLang === 'ua' ? 'Симулятор телескопів та реального неба • v5.46.88' : 'Симулятор телескопов и реального неба • v5.46.88');
+      if (subEl) subEl.textContent = (bootLang === 'en' ? '3D Telescope & Real Sky Simulator • v5.47.0' : bootLang === 'ua' ? 'Симулятор телескопів та реального неба • v5.47.0' : 'Симулятор телескопов и реального неба • v5.47.0');
       document.title = bootLang === 'en' ? 'AgentScope 3D — Telescope Simulator' : bootLang === 'ua' ? 'AgentScope 3D — Симулятор телескопа' : 'AgentScope 3D — Симулятор телескопа';
       const fill = document.getElementById('splashBarFill');
       const glow = document.getElementById('splashBarGlow');
@@ -1841,7 +1847,7 @@
       <div class="brand">
         <div class="brand-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10-5 5 2 2 5-5"/><path d="m14 6 4 4-6 6-4-4Z"/><path d="m17 3 4 4-2 2-4-4Z"/><path d="M12 13v8"/><path d="m9 21 3-4 3 4"/></svg></div>
         <span>AgentScope 3D</span>
-        <span class="ver-pill" id="appVersionBadge">v5.46.88</span>
+        <span class="ver-pill" id="appVersionBadge">v5.47.0</span>
       </div>
       <div class="wallet-row">
 <button class="ver-pill" id="openLeaderboardBtn" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.16);color:#fde047;cursor:pointer;" title="Leaderboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></button>
@@ -2045,6 +2051,28 @@
 
       <!-- 4. SETTINGS -->
       <div class="tab-pane pad-scroll" id="tab-settings">
+        <div class="card" id="cloudSyncCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:800;color:#7dd3fc;">☁️ Синхронизация аккаунта</span>
+            <span id="cloudSyncStatus" style="font-size:10.5px;color:#94a3b8;">Облако: авто</span>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;line-height:1.4;margin-bottom:8px;">
+            Один прогресс в Telegram, Chrome, Safari и на ПК — без пароля. Сгенерируй код на одном устройстве и введи на другом.
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+            <button class="q-btn" id="cloudGenCodeBtn" style="flex:1;padding:7px 8px;font-size:11.5px;border-color:rgba(56,189,248,0.5);color:#7dd3fc;">🔑 Получить код</button>
+            <button class="q-btn" id="cloudPullNowBtn" style="flex:0 0 auto;padding:7px 10px;font-size:11.5px;">↻</button>
+          </div>
+          <div id="cloudCodeDisplay" style="display:none;text-align:center;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.45);border-radius:10px;padding:8px;margin-bottom:8px;">
+            <div id="cloudCodeValue" style="font-family:monospace;font-size:20px;font-weight:900;letter-spacing:2px;color:#f8fafc;">000-000</div>
+            <div id="cloudCodeTimer" style="font-size:10px;color:#94a3b8;margin-top:2px;">Действует 10 минут • одноразовый</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="cloudCodeInput" type="text" inputmode="numeric" maxlength="7" placeholder="Код: 123-456" style="flex:1;background:rgba(10,16,30,0.92);color:#f8fafc;border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:7px 10px;font-size:12px;font-family:monospace;outline:none;" />
+            <button class="q-btn" id="cloudLinkBtn" style="flex:0 0 auto;padding:7px 12px;font-size:11.5px;border-color:rgba(74,222,128,0.5);color:#86efac;">Войти</button>
+          </div>
+          <div id="cloudIdMeta" style="font-size:9.5px;color:#64748b;margin-top:6px;">ID: —</div>
+        </div>
         <div class="card">
           <div style="font-size:13px;font-weight:800;margin-bottom:8px;" id="lblLangTitle"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg> Язык / Мова / Language</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
@@ -2465,6 +2493,9 @@
         <button class="q-btn" id="closeTechLogBtn" style="padding:4px 9px;"><svg class="as-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+                                                                <strong>v5.47.0</strong> — Добавлена облачная синхронизация аккаунта через Firebase и вход по одноразовому 6-значному коду привязки (работает в обе стороны: Telegram ↔ Chrome/Safari/Threads/ПК, с умным объединением прогресса без потери очков и покупок).<br>
+                                                                <strong>v5.46.90</strong> — Добавлена компактная закрываемая подсказка для встроенных браузеров Threads/Instagram/Facebook с советом открыть игру в обычном браузере (чтобы свайп не сворачивал страницу).<br>
+                                                                <strong>v5.46.89</strong> — Усилена защита от случайного закрытия/свайпа вниз во встроенных браузерах (Threads/Instagram/Chrome): добавлен <code>preventDefault()</code> на <code>touchmove</code> по небу и <code>touch-action: none</code> на <code>#tab-scope</code>.<br>
                                                                 <strong>v5.46.88</strong> — Критический фикс запуска в браузере и WebView: добавлена защита обработчиков при отсутствии необязательных элементов DOM (устранена ошибка <code>addEventListener</code> и цикл <code>activeMeteor</code>).<br>
                                                                 <strong>v5.46.87</strong> — Восстановлены оригинальные номера версий в «Тех. обновлениях» (убраны дубли <code>v5.46.48</code> и <code>v5.41.0</code>).<br>
                                                                 <strong>v5.46.86</strong> — Очищена «История обновлений» от всех технических патчей (<code>v5.46.x</code>, <code>v5.45.x</code>, <code>v5.44.x</code>, <code>v5.42.x</code>, <code>v5.41.x</code> свёрнуты в чистые релизы <code>v5.46</code>–<code>v5.44</code>).<br>
@@ -2715,15 +2746,15 @@
 
   <div class="toast" id="toast"></div>
 
-  <link rel="preload" as="script" href="data_astro.js?v=5.46.88" />
-  <link rel="preload" as="script" href="sky_env.js?v=5.46.88" />
-  <link rel="preload" as="script" href="textures_rig.js?v=5.46.88" />
-  <link rel="preload" as="script" href="celestial.js?v=5.46.88" />
-  <link rel="preload" as="script" href="ui.js?v=5.46.88" />
-  <link rel="preload" as="script" href="engine.js?v=5.46.88" />
+  <link rel="preload" as="script" href="data_astro.js?v=5.47.0" />
+  <link rel="preload" as="script" href="sky_env.js?v=5.47.0" />
+  <link rel="preload" as="script" href="textures_rig.js?v=5.47.0" />
+  <link rel="preload" as="script" href="celestial.js?v=5.47.0" />
+  <link rel="preload" as="script" href="ui.js?v=5.47.0" />
+  <link rel="preload" as="script" href="engine.js?v=5.47.0" />
   <script>
     (function(){
-      var ver = '5.46.88';
+      var ver = '5.47.0';
       var queue = [
         ['data_astro.js', 22, 0],
         ['sky_env.js', 38, 1],
